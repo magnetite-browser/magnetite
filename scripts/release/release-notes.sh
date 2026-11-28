@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Write the "Install" section of a release's notes from its packages: a table
-# with a download link for each package there is, and how to install them.
+# with a download link for each package there is, how to install them, and
+# the Chromium version and CEF build the release is built on.
 #
 #   scripts/release/release-notes.sh <version> <folder> >> notes.md
 #
@@ -55,6 +56,11 @@ for arch in x86_64 aarch64; do
 done
 [[ -n $mac$linux$windows ]] || die "no packages of version $version in $dir"
 
+# The CEF build scripts/cef.sh pins: "156.0.31+ge603d97+chromium-156.0.8078.122".
+cef="$(sed -n 's/^NAME="cef_binary_\(.*\)"$/\1/p' "$ROOT/scripts/cef.sh")"
+cef_release="$(sed -n 's/^RELEASE=//p' "$ROOT/scripts/cef.sh")"
+[[ $cef == *+chromium-* && -n $cef_release ]] || die "no CEF build pinned in scripts/cef.sh"
+
 printf '## Install\n\n| System | Packages |\n| --- | --- |\n'
 if [[ -n $mac ]]; then printf '%s\n' "$mac"; fi
 if [[ -n $linux ]]; then printf '%s\n' "$linux"; fi
@@ -71,3 +77,5 @@ if [[ -n $windows ]]; then
 fi
 echo
 echo "\`SHA256SUMS\` lists the checksums of all packages."
+echo
+echo "Built on Chromium ${cef#*+chromium-} (CEF ${cef%%+*}, [Magnetite's CEF build $cef_release](https://github.com/magnetite-browser/magnetite-cef/releases/tag/$cef_release))."

@@ -385,3 +385,40 @@ panel instead of Chromium's bubble at the page's top left (`prompts.rs`).
   packages. Then it only says that a newer version is out and how the system
   installs it; opening the software centre starts one of a fixed list of
   programs, found on `PATH`.
+
+## Chromium's security fixes
+
+Chromium's fixes reach Magnetite with its CEF build
+([magnetite-cef](https://github.com/magnetite-browser/magnetite-cef)),
+which `scripts/cef.sh` pins.
+
+- Magnetite is built on one Chromium branch at a time: the branch of
+  Chrome's Extended Stable channel (Windows and macOS), which CEF supports.
+  Chrome's Stable channel moves to newer branches in between. A fix that
+  Chromium does not merge back to Magnetite's branch arrives only with the
+  next one.
+- Chrome ships a fix as a newer version of the branch
+  (`156.0.8078.122`); the [Chrome Releases
+  blog](https://chromereleases.googleblog.com/) names it. magnetite-cef
+  builds that Chromium version with CEF's newest commit for the branch, as
+  another build of the same CEF release (`156.0.31-11`). CEF's patches and
+  ours are applied on top; CEF's interface and the Rust bindings stay as
+  they are. The browser pins the build in `scripts/cef.sh`, and a release
+  follows.
+- The aim: a Magnetite release within three days of Chrome's. For a bug
+  that Chrome reports as exploited in the wild, within one day: the build
+  starts at once, and the release does not wait for other work. A copy
+  that updates itself offers the release within a day ("Updates" above).
+- A maintainer compares Chrome's releases and Chromium's tags for the
+  branch with the version `scripts/cef.sh` pins. magnetite-cef builds the
+  newest tag, which can be ahead of what Chrome serves.
+- If a patch, CEF's or ours, does not apply to the newer Chromium version,
+  the build stops: CEF has to follow first, or our patch is made to fit.
+- Moving to the next branch needs CEF's release for it, the bindings for
+  that CEF version in our cef-rs fork (ADR-0001, "Our fork"), and our
+  patches made to apply. Magnetite moves before Chrome stops fixing the
+  current branch.
+- Settings → About shows the Chromium and CEF versions of the running copy,
+  read from the CEF it was built with (`engine_versions`). Each release's
+  notes name its Chromium version and CEF build; magnetite-cef's release
+  notes name the build's CEF commit and settings.

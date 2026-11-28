@@ -372,8 +372,8 @@ tap stays for those who installed from it.
   starts with GitHub's list of the pull requests since the last release:
   rewrite that part ("Fixed", "New", with links to the issues) and add what
   users should know about this version. The "Install" section below it is
-  made from the release's packages (`scripts/release/release-notes.sh`);
-  leave it as it is.
+  made from the release's packages and the CEF build `scripts/cef.sh` pins
+  (`scripts/release/release-notes.sh`); leave it as it is.
 
 Then publish (not as a pre-release, unless it is one) and run "Update cask"
 in the tap (above).

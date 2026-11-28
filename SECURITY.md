@@ -29,7 +29,9 @@ to fix the issue before you disclose it.
 - Chromium and CEF bugs: report them upstream
   ([Chromium](https://issues.chromium.org),
   [CEF](https://github.com/chromiumembedded/cef/issues)). Magnetite pins a CEF
-  version, so upstream fixes reach Magnetite when we update CEF. Tell us if a
+  version, so upstream fixes reach Magnetite when we update CEF. How soon
+  that happens, and where to see the Chromium version of a release:
+  `docs/design/security.md`, "Chromium's security fixes". Tell us if a
   release we pin is affected.
 - Out of scope: issues that need a development-only switch, such as
   `MAGNETITE_DEVTOOLS_PORT` (ignored by release builds) or `--mock-keychain`.
