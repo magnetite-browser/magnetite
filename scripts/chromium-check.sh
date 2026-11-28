@@ -66,11 +66,12 @@ if newer "$served" "$released"; then
   since="$(jq -r --arg r "$released" 'def v: split(".") | map(tonumber);
     [.[] | select((.version | v) > ($r | v)) | .start] | min' <<<"$served_json")"
 
-  # Bugs the Chrome Releases blog reports as exploited in the wild (in the
-  # Stable post; the Extended Stable post may only list the CVE) that may be
+  # Bugs the Chrome Releases blog reports as exploited in the wild (in a
+  # desktop post; the Extended Stable post may only list the CVE) that may be
   # missing from ours: reported since a day before Chrome's first newer
   # release, or fixed by an Extended Stable post on this branch newer than
-  # ours. A CVE that an Extended Stable post up to our version fixed is in.
+  # ours. A CVE that an Extended Stable post on this branch up to our version
+  # fixed is in.
   feed="$(fetch -G https://chromereleases.googleblog.com/feeds/posts/default -d alt=json -d max-results=50)"
   wild="$(jq -r --arg b "${branch//./\\.}\\.[0-9]+" --arg r "$released" --arg since "$since" '
     def v: split(".") | map(tonumber);
@@ -80,10 +81,10 @@ if newer "$served" "$released"; then
     ($since | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601 - 86400 | strftime("%Y-%m-%d")) as $from
     | [.feed.entry[] | {title: .title."$t", day: .published."$t"[:10], link: link, text: text}] as $posts
     | [$posts[] | select(.title | test("Extended Stable"))
-        | {newest: ([.text | scan($b)] | map(v) | max // [0]), cves: (.text | cves)}] as $extended
+        | {newest: ([.text | scan($b)] | map(v) | max), cves: (.text | cves)} | select(.newest)] as $extended
     | ([$extended[] | select(.newest <= ($r | v)) | .cves[]] | unique) as $have
     | ([$extended[] | select(.newest > ($r | v)) | .cves[]] | unique) as $newer
-    | [$posts[] | . as $p | .text | splits("\\. ") | select(test("in the wild")) | cves[]
+    | [$posts[] | select(.title | test("for Desktop")) | . as $p | .text | splits("\\. ") | select(test("in the wild")) | cves[]
         | {cve: ., day: $p.day, link: $p.link, recent: ($p.day >= $from)}]
     | map(select((.recent or (.cve as $c | $newer | index($c))) and (.cve as $c | $have | index($c) | not)))
     | unique_by(.cve)
