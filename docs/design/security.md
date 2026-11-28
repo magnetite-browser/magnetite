@@ -409,9 +409,16 @@ which `scripts/cef.sh` pins.
   that Chrome reports as exploited in the wild, within one day: the build
   starts at once, and the release does not wait for other work. A copy
   that updates itself offers the release within a day ("Updates" above).
-- A maintainer compares Chrome's releases and Chromium's tags for the
-  branch with the version `scripts/cef.sh` pins. magnetite-cef builds the
-  newest tag, which can be ahead of what Chrome serves.
+- Every hour the Chromium workflow (`.github/workflows/chromium.yml`,
+  `scripts/chromium-check.sh`) compares Chrome's desktop releases on the
+  branch with the Chromium version of the latest release. While Chrome
+  serves a newer one, an issue labelled `chromium-update` stays open: it
+  gives the deadline, a fixed bug the Chrome Releases blog reports as
+  exploited in the wild, and the steps still to do, with the command that
+  builds the branch's newest tag in magnetite-cef. The tag can be ahead of
+  what Chrome serves. The issue also opens when Chrome's Extended Stable
+  channel serves a newer branch, and it closes once a release has caught
+  up.
 - If a patch, CEF's or ours, does not apply to the newer Chromium version,
   the build stops: CEF has to follow first, or our patch is made to fit.
 - Moving to the next branch needs CEF's release for it, the bindings for

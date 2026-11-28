@@ -1,0 +1,37 @@
+# Keeps an issue (label chromium-update) open while Magnetite is behind on
+# Chromium's security fixes: Chrome serves a newer version of the Chromium
+# branch than the latest release is built on, or Chrome's Extended Stable
+# channel moved to a newer branch. The issue gives the deadline, a bug that
+# the Chrome Releases blog reports as exploited in the wild, and what is still
+# to do; it closes once a release has caught up (scripts/chromium-check.sh,
+# docs/design/security.md "Chromium's security fixes").
+#
+# Hourly: Chrome releases at any time, and the aim for a bug exploited in the
+# wild is a release within one day.
+name: Chromium
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: chromium
+
+jobs:
+  check:
+    name: Compare with Chrome's releases
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/chromium-check.sh --issue
