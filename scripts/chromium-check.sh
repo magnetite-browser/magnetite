@@ -43,12 +43,14 @@ main="${main_pin#*+chromium-}"
 branch="${released%.*}" # 156.0.8078
 build="${branch##*.}"
 
-# Chrome's desktop releases on that branch, newest first (other platforms
-# number their builds of it apart).
+# Chrome's desktop releases on that branch in its Stable and Extended Stable
+# channels, newest first (other platforms number their builds of it apart).
+# A release name reads chrome/platforms/<platform>/channels/<channel>/...
 served_json="$(fetch -G "$history/all/channels/all/versions/all/releases" \
   --data-urlencode "filter=version>=$branch.0,version<${branch%.*}.$((build + 1)).0" \
   --data-urlencode "order_by=version desc" --data-urlencode "pageSize=1000" |
-  jq '[.releases[] | select(.name | split("/")[2] | test("^(win|win64|win_arm64|mac|mac_arm64|linux)$"))
+  jq '[.releases[] | (.name | split("/")) as $n
+       | select(($n[2] | test("^(win|win64|win_arm64|mac|mac_arm64|linux)$")) and ($n[4] | test("^(stable|extended)$")))
        | {version, start: .serving.startTime}]')"
 served="$(jq -r '.[0].version // empty' <<<"$served_json")"
 [[ -n $served ]] || die "Chrome lists no desktop release of $branch"
@@ -64,19 +66,28 @@ if newer "$served" "$released"; then
   since="$(jq -r --arg r "$released" 'def v: split(".") | map(tonumber);
     [.[] | select((.version | v) > ($r | v)) | .start] | min' <<<"$served_json")"
 
-  # Bugs the Chrome Releases blog reports as exploited in the wild, and the
-  # Extended Stable posts on this branch, newer than ours, that fix one.
+  # Bugs the Chrome Releases blog reports as exploited in the wild (in the
+  # Stable post; the Extended Stable post may only list the CVE) that may be
+  # missing from ours: reported since a day before Chrome's first newer
+  # release, or fixed by an Extended Stable post on this branch newer than
+  # ours. A CVE that an Extended Stable post up to our version fixed is in.
   feed="$(fetch -G https://chromereleases.googleblog.com/feeds/posts/default -d alt=json -d max-results=50)"
-  wild="$(jq -r --arg b "${branch//./\\.}\\.[0-9]+" --arg r "$released" '
+  wild="$(jq -r --arg b "${branch//./\\.}\\.[0-9]+" --arg r "$released" --arg since "$since" '
     def v: split(".") | map(tonumber);
     def text: .content."$t" | gsub("<[^>]*>"; " ");
-    ([.feed.entry[] | text | splits("\\. ") | select(test("in the wild")) | scan("CVE-[0-9]+-[0-9]+")] | unique) as $wild
-    | .feed.entry[]
-    | select(.title."$t" | test("Extended Stable"))
-    | select([text | scan($b)] | map(v) | max // [0] | . > ($r | v))
-    | ([text | scan("CVE-[0-9]+-[0-9]+")] | unique | map(select(. as $c | $wild | index($c)))) as $hit
-    | select($hit | length > 0)
-    | "\($hit | join(", ")) ([Chrome Releases, \(.published."$t"[:10])](\(.link[] | select(.rel == "alternate") | .href)))"
+    def cves: [scan("CVE-[0-9]+-[0-9]+")] | unique;
+    def link: .link[] | select(.rel == "alternate") | .href;
+    ($since | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601 - 86400 | strftime("%Y-%m-%d")) as $from
+    | [.feed.entry[] | {title: .title."$t", day: .published."$t"[:10], link: link, text: text}] as $posts
+    | [$posts[] | select(.title | test("Extended Stable"))
+        | {newest: ([.text | scan($b)] | map(v) | max // [0]), cves: (.text | cves)}] as $extended
+    | ([$extended[] | select(.newest <= ($r | v)) | .cves[]] | unique) as $have
+    | ([$extended[] | select(.newest > ($r | v)) | .cves[]] | unique) as $newer
+    | [$posts[] | . as $p | .text | splits("\\. ") | select(test("in the wild")) | cves[]
+        | {cve: ., day: $p.day, link: $p.link, recent: ($p.day >= $from)}]
+    | map(select((.recent or (.cve as $c | $newer | index($c))) and (.cve as $c | $have | index($c) | not)))
+    | unique_by(.cve)
+    | map("\(.cve) ([Chrome Releases, \(.day)](\(.link)))") | join(", ")
   ' <<<"$feed")"
 
   # What magnetite-cef should build: the newest tag of the branch, with the
@@ -94,13 +105,14 @@ if newer "$served" "$released"; then
   # "x" when version $1 has what Chrome serves.
   box() { if newer "$1" "$served" || [[ $1 == "$served" ]]; then echo x; else echo " "; fi; }
   if [[ -n $wild ]]; then
-    title="Chromium $served is out, with a fix exploited in the wild: release by $(deadline "$since" 1)"
+    title="Chromium $served is out, with a fix for a bug exploited in the wild: release by $(deadline "$since" 1)"
   else
     title="Chromium $served is out: release by $(deadline "$since" 3)"
   fi
-  body="Chrome serves Chromium $served on the desktop since $(deadline "$since" 0); Magnetite ${tag#v} is built on $released. The aim is a release within three days of Chrome's, within one day for a bug exploited in the wild (\`docs/design/security.md\`, \"Chromium's security fixes\")."
+  body="Chrome serves Chromium $served on the desktop; its first release newer than Magnetite ${tag#v} ($released) came on $(deadline "$since" 0)."
+  body+=" The aim is a release within three days of Chrome's, within one day for a bug exploited in the wild (\`docs/design/security.md\`, \"Chromium's security fixes\")."
   if [[ -n $wild ]]; then
-    body+=$'\n\n'"Exploited in the wild, fixed on this branch: $wild."
+    body+=$'\n\n'"Reported exploited in the wild, and maybe not fixed in Magnetite ${tag#v}: $wild."
   fi
   if [[ $(box "${built:-0}") == x ]]; then
     body+=$'\n\n'"- [x] magnetite-cef has a build of it (Chromium $built)"
