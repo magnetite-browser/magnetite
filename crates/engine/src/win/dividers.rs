@@ -1,7 +1,7 @@
 //! Dividers in the gaps between split pages, between a page and its docked
-//! `DevTools`, and the resize handles of a page in device mode: drag to
-//! resize, double-click to even out or go back to the default size (what
-//! `MagnetiteDividerView` in `mac/chrome.rs` does).
+//! `DevTools`, beside a web panel, and the resize handles of a page in
+//! device mode: drag to resize, double-click to even out or go back to the
+//! default size (what `MagnetiteDividerView` in `mac/chrome.rs` does).
 //!
 //! Each divider is a small window of the frame, all but invisible, that
 //! takes the mouse: the gap behind it shows the frame's chrome. The frame
@@ -86,6 +86,8 @@ const TME_LEAVE: u32 = 2;
 const WM_MOUSELEAVE: u32 = 0x2A3;
 const SWP_NOACTIVATE: u32 = 0x10;
 const SWP_SHOWWINDOW: u32 = 0x40;
+/// Only this window changes its place, not the others of its owner.
+const SWP_NOOWNERZORDER: u32 = 0x200;
 const WM_SETCURSOR: u32 = 0x20;
 const WM_MOUSEACTIVATE: u32 = 0x21;
 const WM_MOUSEMOVE: u32 = 0x200;
@@ -115,6 +117,8 @@ pub enum DividerKey {
     DevTools { id: ContentId, row: bool },
     /// Beside page `id` in device mode, to resize it (`device.rs`).
     Device { id: ContentId, edge: Edge },
+    /// Beside the web panel's far edge, over the page (`content.rs`).
+    WebPanel,
 }
 
 impl DividerKey {
@@ -123,6 +127,7 @@ impl DividerKey {
         match self {
             Self::Split { row, .. } | Self::DevTools { row, .. } => *row,
             Self::Device { edge, .. } => *edge != Edge::Bottom,
+            Self::WebPanel => true,
         }
     }
 
@@ -425,6 +430,34 @@ fn report(key: DividerKey, action: DividerAction) {
         // Device handles move with both coordinates (`WM_MOUSEMOVE`); here
         // only letting go counts.
         DividerKey::Device { id, edge } => engine.device_handle(id, edge, 0, 0, action),
+        DividerKey::WebPanel => engine.web_panel_divider(action),
+    }
+}
+
+/// Put the web panel's grip right below the panel's window `panel` (which
+/// was just raised): above the pages it lies on, below what is above the
+/// panel.
+pub fn put_panel_grip_below(panel: cef::sys::cef_window_handle_t) {
+    let panel: Hwnd = panel.0.cast();
+    let grip = DIVIDERS.with(|list| {
+        let list = list.try_borrow().ok()?;
+        list.iter()
+            .find(|d| d.key == DividerKey::WebPanel)
+            .map(|d| d.hwnd)
+    });
+    if let Some(grip) = grip.filter(|_| !panel.is_null()) {
+        // SAFETY: our own window, placed after a live window of the frame.
+        unsafe {
+            SetWindowPos(
+                grip,
+                panel,
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER,
+            );
+        }
     }
 }
 

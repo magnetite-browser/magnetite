@@ -1,17 +1,16 @@
 //! The close button of a web panel outside macOS: a cross on a disc beside
-//! the panel's top corner, over the page next to or under it, always in the
-//! same place. It is an overlay view of that page's own window, so it needs
+//! the panel's top corner, over the page under it, always in the same
+//! place. It is an overlay view of that page's own window, so it needs
 //! no place in the stacking order. While no page is there, the page behind
-//! the tabs draws the button, and on Windows the gap that resizes a docked
-//! panel (`Empty.tsx`). On macOS the button is a native window
-//! (`mac::set_panel_close`).
+//! the tabs draws the button (`Empty.tsx`). On macOS the button is a native
+//! window (`mac::set_panel_close`).
 //!
-//! On Linux the panel floats over the page, and the strip to resize it is
-//! part of the panel's own window: a slim page of our UI, an overlay along
-//! the window's far edge, beyond the panel's page, where the gap beside a
-//! docked panel would be. So it needs no place among the windows, goes
+//! On Linux the strip to resize the panel is part of the panel's own
+//! window: a slim page of our UI, an overlay along the window's far edge,
+//! beyond the panel's page. So it needs no place among the windows, goes
 //! wherever the panel goes, and the pointer is measured from an edge that
-//! stays put while the panel's width changes.
+//! stays put while the panel's width changes. On macOS and Windows the
+//! grip is a native divider (`show_dividers`).
 
 use cef::*;
 
@@ -20,7 +19,7 @@ use crate::SidebarSide;
 use crate::client::MagnetiteClient;
 #[cfg(target_os = "linux")]
 use crate::content::PageView;
-use crate::content::{SPLIT_GAP, WEB_PANEL_DOCKED, web_panel_rect};
+use crate::content::{SPLIT_GAP, web_panel_rect};
 use crate::engine::Engine;
 use crate::events::{ContentId, EngineEvent};
 use crate::glyphs::Glyph;
@@ -301,11 +300,8 @@ impl Engine {
         }
     }
 
-    /// The page the button lies over, and where in it. Beside a docked
-    /// panel on the left: by the top left corner of the page alone on
-    /// screen or of the first of a split. Beside one on the right, as
-    /// beyond a floating one. Beyond a floating one, which puts it in the same
-    /// place: in the page under that place, which in a split of narrow
+    /// The page the button lies over, and where in it: beyond the panel's
+    /// far edge, in the page under that place, which in a split of narrow
     /// panes is not the first. None without a panel.
     fn panel_close_place(&self) -> Option<(ContentId, Insets)> {
         let (panel, width, pages) = {
@@ -319,17 +315,9 @@ impl Engine {
         };
         let pages: Vec<_> = pages.into_iter().filter(|id| *id != panel).collect();
         let first = *pages.first()?;
-        let corner = Insets {
-            top: MARGIN - PAD,
-            left: MARGIN - PAD,
-            ..Default::default()
-        };
         let sidebar = self.sidebar_side();
-        if WEB_PANEL_DOCKED && sidebar == SidebarSide::Left {
-            return Some((first, corner));
-        }
         // The disc's top left, on the screen.
-        let area = self.page_area();
+        let area = self.content_rect();
         let panel_width = web_panel_rect(&area, width, sidebar).width;
         let size = i32::from(SIZE);
         let x = match sidebar {

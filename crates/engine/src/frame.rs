@@ -266,27 +266,10 @@ impl Engine {
     }
 
     /// Screen rectangle (DIP) the content windows must cover: the content
-    /// panel minus an inset so the page floats inside the frame, and
-    /// without what a docked web panel takes (`WEB_PANEL_DOCKED`). With the
-    /// sidebar hidden and no top bar the pages cover the window's own
-    /// buttons: the floating sidebar has them then.
+    /// panel minus an inset so the page floats inside the frame. A web
+    /// panel lies over it. With the sidebar hidden and no top bar the pages
+    /// cover the window's own buttons: the floating sidebar has them then.
     pub fn content_rect(&self) -> Rect {
-        let area = self.page_area();
-        // Its own statement: `page_area` locks too.
-        let (docked, side) = {
-            let inner = self.lock();
-            let docked = (inner.win.web_panel).map(|_| inner.win.web_panel_width);
-            (docked, inner.sidebar_side)
-        };
-        match docked.filter(|_| crate::content::WEB_PANEL_DOCKED) {
-            Some(width) => crate::content::beside_web_panel(&area, width, side),
-            None => area,
-        }
-    }
-
-    /// `content_rect` with the room a docked web panel takes: the whole
-    /// page area, which the panel is placed in.
-    pub(crate) fn page_area(&self) -> Rect {
         self.inset(&self.content_panel_in_screen())
     }
 
@@ -307,11 +290,10 @@ impl Engine {
 
     /// The corner radius page `id` has where it is placed now: square
     /// without the frame, unless it floats over the pages (a peek, a web
-    /// panel that is not docked).
+    /// panel).
     pub(crate) fn corner_radius(&self, id: ContentId) -> i32 {
         let inner = self.lock();
-        let floats = inner.win.peek == Some(id)
-            || (!crate::content::WEB_PANEL_DOCKED && inner.win.web_panel == Some(id));
+        let floats = inner.win.peek == Some(id) || inner.win.web_panel == Some(id);
         if floats || Self::page_frame_shows(&inner) {
             Self::PAGE_RADIUS
         } else {
@@ -369,11 +351,10 @@ impl Engine {
         }
     }
 
-    /// What the page behind the tabs shows by a web panel outside macOS, in
-    /// the window (`Empty.tsx`): the gap beyond a docked one, which is the
-    /// grip to resize it (a floating one on Linux has its own strip there),
-    /// and the button to close it, in reach while no page lies over it.
-    fn docked_controls_in_window(&self) -> Option<[Rect; 2]> {
+    /// Where the page behind the tabs draws a web panel's close button
+    /// outside macOS, in the window (`Empty.tsx`): beyond the panel's far
+    /// edge, in reach while no page lies over it.
+    fn panel_close_in_window(&self) -> Option<Rect> {
         let (width, side) = {
             let inner = self.lock();
             inner.win.web_panel.filter(|_| !cfg!(target_os = "macos"))?;
@@ -384,44 +365,23 @@ impl Engine {
         let gap = crate::content::SPLIT_GAP;
         let disc = i32::from(crate::panel_close::SIZE);
         let margin = crate::panel_close::MARGIN;
-        // Beyond the panel's far edge: the gap, then the button.
-        let (grip_x, button_x) = match side {
-            SidebarSide::Left => {
-                let grip_x = panel.x + panel.width;
-                (grip_x, grip_x + gap + margin)
-            }
-            SidebarSide::Right => {
-                let grip_x = panel.x - gap;
-                (grip_x, grip_x - margin - disc)
-            }
-        };
-        let grip = Rect {
-            x: grip_x,
-            width: gap,
-            ..panel.clone()
-        };
-        let button = Rect {
-            x: button_x,
+        Some(Rect {
+            x: match side {
+                SidebarSide::Left => panel.x + panel.width + gap + margin,
+                SidebarSide::Right => panel.x - gap - margin - disc,
+            },
             y: panel.y + margin,
             width: disc,
             height: disc,
-        };
-        Some([grip, button])
-    }
-
-    /// A docked web panel opened, closed or changed its width: the pages
-    /// take the room beside it, and the gap between them is the grip.
-    pub(crate) fn dock_web_panel(&self) {
-        self.reposition_contents();
-        self.apply_drag_regions();
+        })
     }
 
     /// Draggable areas of the frame: the top bar's and the sidebar page's
     /// `app-region: drag` zones plus the whole content panel. Pages sit in
     /// child windows above the panel, so only the gaps around them (top
-    /// edge, sides, split gutters) end up moving the window. Not the gap
-    /// and the button beside a docked web panel: a drag in the gap resizes
-    /// the panel, a click on the button closes it.
+    /// edge, sides, split gutters) end up moving the window. Not the button
+    /// beside a web panel while no page is under it: a click on it closes
+    /// the panel.
     pub(crate) fn apply_drag_regions(&self) {
         let (window, sidebar, top_bar, sidebar_x) = {
             let inner = self.lock();
@@ -482,8 +442,7 @@ impl Engine {
                 draggable: 0,
             });
         }
-        let controls = self.docked_controls_in_window().into_iter().flatten();
-        regions.extend(controls.map(|bounds| DraggableRegion {
+        regions.extend(self.panel_close_in_window().map(|bounds| DraggableRegion {
             bounds,
             draggable: 0,
         }));
@@ -1067,7 +1026,7 @@ impl Engine {
         // The pages the peek's dim and buttons are over may have moved.
         #[cfg(target_os = "linux")]
         self.sync_peek_backdrop();
-        if panel.is_some() && !crate::content::WEB_PANEL_DOCKED {
+        if panel.is_some() {
             // The panel moved or changed its width: its grip and button
             // follow.
             self.show_dividers();

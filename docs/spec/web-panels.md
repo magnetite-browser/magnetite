@@ -27,30 +27,29 @@ behind it stays as it is, and a second click puts the panel away again.
 - A round button with a cross beside the panel's top corner, on the
   side of the pages, closes it, whether or not panels close by
   themselves, and always in the same place. Outside macOS it is part of
-  the page next to or under the panel: of a split beside a docked panel
-  on the left, the first; otherwise the pane under the button's place.
+  the page under it: of a split, the pane under the button's place.
 - "Open or close the web panel" (`Cmd+Option+P`, `Ctrl+Alt+P` outside
   macOS; Settings → Shortcuts, the View menu and the command bar) closes
   the open panel, or opens the one used last: of the favorites and the
   pinned tabs of the space in front. The page may claim the key
   (`shortcuts.md`).
 - The panel is 420 points wide, less in a narrow window, and as high as
-  the page area. On macOS and Linux it lies over the pages, which keep
-  their size under it. On Linux it is kept above them by
-  `panel_stack.rs`: under X11 it is transient for the page in front,
-  under Wayland it is shown again after a page was. How well that holds
-  under X11 depends on the window manager: under `KWin` the panel can end
-  up behind a pane of a split or behind the page after a tab switch. On Windows it sits
-  beside the pages, which take the room that is left, with a gap between.
+  the page area. It lies over the pages, which keep their size under it.
+  On Windows a click into a page raises that page's window, and the
+  panel goes back above it once the page has the keyboard. On Linux it
+  is kept above them by `panel_stack.rs`: under X11 it is transient for
+  the page in front, under Wayland it is shown again after a page was.
+  How well that holds under X11 depends on the window manager: under
+  `KWin` the panel can end up behind a pane of a split or behind the page
+  after a tab switch.
 - Dragging the panel's far edge changes its width, between 280 points and
-  all but 80 points of the page area: on macOS a thin strip beside it, over
-  the page; on Linux a strip beyond it that is part of the panel's window:
-  see-through, with the panel's shadow on the page and its corners round,
+  all but 80 points of the page area: on macOS and Windows a thin strip
+  beside it, over the page (on Windows not while a peek is open); on
+  Linux a strip beyond it that is part of the panel's window: see-through, with the panel's shadow on the page and its corners round,
   as on macOS, with magnetite-cef's `transparent-pages.patch` in the CEF in
   use, else in the colour of the gap between split pages (and a CEF without
   `window-resize-border.patch` keeps the outer 4 points of a window for
-  itself, so only the strip's inner half takes the pointer); on Windows the
-  gap beside it. In a
+  itself, so only the strip's inner half takes the pointer). In a
   window too narrow for both, the room left
   for the pages counts and the panel is narrower than 280 points. Each
   panel keeps its own width; a double click there gives it the usual one
@@ -105,12 +104,12 @@ open is kept in memory only: after a restart none is.
 Code: `crates/app/src/app/panels.rs` (`open_web_panel`, `settle_web_panel`),
 `crates/app/src/state/panels.rs` (`settle_panels`, `latest_web_panel`),
 `tabs.rs` (`activate_tab`), `crates/engine/src/content.rs`
-(`show_web_panel`, `web_panel_rect`, `WEB_PANEL_DOCKED`,
-`resize_web_panel`), `panel_stack.rs` (the panel above the pages on
-Linux), `mac/chrome.rs` (`set_panel_close`, the close button on macOS),
+(`show_web_panel`, `web_panel_rect`, `resize_web_panel`,
+`keep_web_panel_above`), `panel_stack.rs` (the panel above the pages on
+Linux), `win/dividers.rs` (the grip on Windows), `mac/chrome.rs`
+(`set_panel_close`, the close button on macOS),
 `panel_close.rs` (the close button elsewhere, the strip on Linux),
 `device.rs` (`set_mobile_view`),
 `crates/ui/web/src/Rows.tsx` (the favorite's click and menu entry),
-`PanelGrip.tsx` (the strip on Linux), `Empty.tsx` (`PanelResizer`, the
-close button while no page is there, and on Windows the gap beside the
-panel).
+`PanelGrip.tsx` (the strip on Linux), `Empty.tsx` (`PanelClose`, the
+close button while no page is there).

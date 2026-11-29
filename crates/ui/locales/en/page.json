@@ -155,9 +155,7 @@
   },
   "empty": {
     "hint": "Press {keys} to open a tab",
-    "close_panel": "Close the panel",
-    "panel_width": "Web panel width",
-    "panel_resize_hint": "Drag to resize the panel · double-click to reset"
+    "close_panel": "Close the panel"
   },
   "shared": {
     "title": "Shared folder",

@@ -155,9 +155,7 @@
   },
   "empty": {
     "hint": "Drücke {keys}, um einen Tab zu öffnen",
-    "close_panel": "Panel schließen",
-    "panel_width": "Breite des Web-Panels",
-    "panel_resize_hint": "Ziehen ändert die Breite · Doppelklick setzt sie zurück"
+    "close_panel": "Panel schließen"
   },
   "shared": {
     "title": "Geteilter Ordner",

@@ -735,11 +735,8 @@ textarea.field.code { display: block; width: 100%; height: auto; min-height: 96p
    a space with a brighter look (tint, an effect) does. */
 .page-shadows { position: fixed; inset: 0; pointer-events: none; }
 .page-shadows > div { position: absolute; box-shadow: 0 2px 10px 1px rgb(0 0 0 / 0.3); }
-/* The gap beside a docked web panel (outside macOS): drag to resize it. */
-.panel-resizer { position: fixed; z-index: 60; cursor: col-resize; border-radius: 3px; }
-.panel-resizer:hover, .panel-resizer:active { background: var(--space-soft, rgba(255,255,255,0.08)); }
-/* The round button beside a docked web panel's top corner that closes it,
-   as the pages beside the panel have it (`panel_close.rs`). */
+/* The round button beside a web panel's top corner that closes it while no
+   page is there, as the pages under that place have it (`panel_close.rs`). */
 .panel-close { position: fixed; z-index: 60; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(31,31,31,0.94); color: rgba(255,255,255,0.88); cursor: default; }
 .panel-close:hover { background: rgb(60,60,62); }
 /* The strip beyond a floating web panel on Linux (PanelGrip.tsx), part of

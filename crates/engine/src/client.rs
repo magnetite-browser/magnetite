@@ -412,10 +412,15 @@ wrap_focus_handler! {
                 engine.update_focus_ring(Some(id));
                 #[cfg(target_os = "linux")]
                 engine.keep_web_panel_above(id);
-                // Not from inside the focus change: a window hides.
+                // Not from inside the focus change: a window hides, and on
+                // Windows the click that raised the page is done.
                 Engine::post(Box::new(move || {
                     let engine = Engine::global();
-                    engine.in_window(home, || engine.page_took_keyboard());
+                    engine.in_window(home, || {
+                        engine.page_took_keyboard();
+                        #[cfg(target_os = "windows")]
+                        engine.keep_web_panel_above(id);
+                    });
                 }));
                 engine.emit(EngineEvent::ContentFocused { id });
             }

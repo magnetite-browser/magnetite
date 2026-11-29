@@ -16,7 +16,7 @@ mod video;
 pub(crate) mod webview2;
 
 pub use default_browser::{handles, open_default_apps};
-pub use dividers::{DividerKey, set_dividers};
+pub use dividers::{DividerKey, put_panel_grip_below, set_dividers};
 pub use edge::set_edge_zone;
 pub use hotkey::set_quick_search_hotkey;
 pub use layers::{hide_peek_backdrop, set_focus_ring, show_peek_backdrop};

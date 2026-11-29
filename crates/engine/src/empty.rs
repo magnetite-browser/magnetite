@@ -65,10 +65,10 @@ impl Engine {
     /// panel, whose size goes along, and so does the gap the pages keep
     /// from its edges (none without the frame): the page can then hold on
     /// to the panel's edges while the window is resized, and place a web
-    /// panel's grip where the pages leave it. A peek and a web panel
-    /// over the pages are left out: they lie on pages, not on the frame. A
-    /// docked web panel, or a floating one with no page under it, lies on
-    /// the frame and has a shadow like them.
+    /// panel's close button where the pages leave it. A peek and a web
+    /// panel over the pages are left out: they lie on pages, not on the
+    /// frame. A web panel with no page under it lies on the frame and has a
+    /// shadow like them (outside macOS: there its window casts one of its own).
     pub(crate) fn update_page_shadows(&self) {
         let Some(frame) = self.empty_browser().and_then(|b| b.main_frame()) else {
             return;
@@ -82,7 +82,7 @@ impl Engine {
                 Some(t) if t.pane_count() > 1 => t.ids(),
                 _ => win.shown.into_iter().collect(),
             };
-            if crate::content::WEB_PANEL_DOCKED || (!cfg!(target_os = "macos") && ids.is_empty()) {
+            if !cfg!(target_os = "macos") && ids.is_empty() {
                 ids.extend(win.web_panel);
             }
             ids.iter()

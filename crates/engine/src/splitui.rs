@@ -27,8 +27,9 @@ impl Engine {
     }
 
     /// Show the split dividers and one beside each docked `DevTools` on
-    /// screen, and the resize handles of pages in device mode (native
-    /// windows on macOS and Windows; Linux has none yet).
+    /// screen, the grip beside an open web panel, and the resize handles of
+    /// pages in device mode (native windows on macOS and Windows; Linux has
+    /// none yet, but a strip in the web panel's window).
     pub(crate) fn show_dividers(&self) {
         #[cfg(target_os = "macos")]
         {
@@ -85,7 +86,7 @@ impl Engine {
         }
         #[cfg(target_os = "windows")]
         {
-            let (wanted, frame) = {
+            let (wanted, frame, peek) = {
                 let inner = self.lock();
                 let row = inner.devtools_dock != crate::DevToolsDock::Bottom;
                 let split = inner.win.split_dividers.iter().map(|d| {
@@ -114,14 +115,27 @@ impl Engine {
                             .iter()
                             .map(move |(r, edge)| (r.clone(), key(*edge)))
                     });
-                // Windows places its windows in pixels.
-                let wanted: Vec<_> = split
-                    .chain(devtools)
-                    .chain(handles)
-                    .map(|(r, key)| (display_convert_screen_rect_to_pixels(Some(&r)), key))
-                    .collect();
-                (wanted, inner.win.frame.as_ref().map(|f| f.window.clone()))
+                let wanted: Vec<_> = split.chain(devtools).chain(handles).collect();
+                let frame = inner.win.frame.as_ref().map(|f| f.window.clone());
+                (wanted, frame, inner.win.peek.is_some())
             };
+            // The grip beside an open web panel, to resize it; it goes right
+            // below the panel (`web_panel_above_dividers`). Not under a peek:
+            // a window made now would be above it.
+            let mut wanted = wanted;
+            let side = self.sidebar_side();
+            let panel = self.web_panel_bounds().filter(|_| !peek);
+            wanted.extend(panel.map(|p| {
+                (
+                    crate::content::web_panel_grip(&p, side),
+                    crate::win::DividerKey::WebPanel,
+                )
+            }));
+            // Windows places its windows in pixels.
+            let wanted: Vec<_> = wanted
+                .into_iter()
+                .map(|(r, key)| (display_convert_screen_rect_to_pixels(Some(&r)), key))
+                .collect();
             if let Some(frame) = frame {
                 crate::win::set_dividers(frame.window_handle(), &wanted);
             }

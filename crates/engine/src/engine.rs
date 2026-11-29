@@ -51,8 +51,8 @@ pub(crate) struct WindowState {
     pub web_panel: Option<ContentId>,
     /// The width asked for the web panel, in points; none: the usual.
     pub web_panel_width: Option<u32>,
-    /// The close button of a docked web panel, and the page whose window
-    /// it is an overlay of (`panel_close.rs`).
+    /// The close button of the web panel outside macOS, and the page whose
+    /// window it is an overlay of (`panel_close.rs`).
     pub panel_close: Option<(ContentId, OverlayController)>,
     /// The dim behind the open peek and its buttons on Linux, overlays of
     /// the windows behind it (`peek_backdrop.rs`).

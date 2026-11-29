@@ -10,7 +10,7 @@ use magnetite_core::split::{Bounds, SplitNode};
 use crate::SidebarSide;
 use crate::client::{Kind, MagnetiteClient};
 use crate::engine::Engine;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 use crate::events::DividerAction;
 use crate::events::{ContentId, EngineEvent, ExtensionTabPlace, OpenedBy, Shortcut};
 
@@ -783,6 +783,8 @@ impl Engine {
         #[cfg(target_os = "windows")]
         if ended {
             crate::win::hide_peek_backdrop();
+            // The web panel's grip, left out under the peek, is back.
+            self.show_dividers();
         }
         #[cfg(target_os = "linux")]
         if ended {
@@ -854,12 +856,10 @@ impl Engine {
             hide_before();
             return;
         };
-        if WEB_PANEL_DOCKED {
-            // The pages make room beside it.
-            self.dock_web_panel();
-        } else {
-            self.place(id, &self.web_panel_window_place(width));
-        }
+        self.place(id, &self.web_panel_window_place(width));
+        // Its close button on the page behind the tabs takes clicks.
+        #[cfg(not(target_os = "macos"))]
+        self.apply_drag_regions();
         // A shadow sets it off from the page it lies on.
         #[cfg(target_os = "macos")]
         crate::mac::round_window_corners(window.window_handle(), 10.0, true);
@@ -1000,6 +1000,22 @@ impl Engine {
         }
     }
 
+    /// Page `id` got the keyboard. On Windows a click into a page that was
+    /// not active raises its window, over the web panel lying on it: the
+    /// panel goes back above, with its grip and docked `DevTools`. Called
+    /// once the click is done, so the page is raised by then.
+    #[cfg(target_os = "windows")]
+    pub(crate) fn keep_web_panel_above(&self, id: ContentId) {
+        // Under a peek it stays where it is.
+        let raise = {
+            let inner = self.lock();
+            (inner.win.web_panel).is_some_and(|p| p != id && inner.win.peek.is_none())
+        };
+        if raise {
+            self.raise_web_panel(false);
+        }
+    }
+
     /// Under X11, after a page was newly shown, a peek ended, or a pane of
     /// a split got the keyboard. `KWin` finishes mapping a page after the
     /// panel was raised and then has it on top, and does not restack the
@@ -1063,10 +1079,14 @@ impl Engine {
         // back here.
         if let Some((window, _)) = self.content_handles(id) {
             window.bring_to_top();
+            // Its grip lies on the page beside it: right below the panel,
+            // so above the pages, and below what is above the panel.
+            #[cfg(target_os = "windows")]
+            crate::win::put_panel_grip_below(window.window_handle());
         }
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     /// Where the open web panel lies over the pages, once it has a window
     /// (a page waiting for its profile has none yet).
     pub(crate) fn web_panel_bounds(&self) -> Option<Rect> {
@@ -1079,7 +1099,7 @@ impl Engine {
         Some(self.web_panel_place(width))
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     /// The grip at the web panel's edge was dragged to screen position
     /// `Move` (the panel follows), let go or double-clicked (the usual
     /// width again).
@@ -1101,7 +1121,7 @@ impl Engine {
     /// Where the current window's web panel lies, `width` points wide (none:
     /// the usual width): at the page area's edge on the sidebar's side.
     pub(crate) fn web_panel_place(&self, width: Option<u32>) -> Rect {
-        web_panel_rect(&self.page_area(), width, self.sidebar_side())
+        web_panel_rect(&self.content_rect(), width, self.sidebar_side())
     }
 
     /// Where the current window's web panel's window goes: its place, and on
@@ -1114,7 +1134,7 @@ impl Engine {
     /// points wide, at `x` on the screen: from the page area's edge on the
     /// sidebar's side to the grip.
     pub(crate) fn web_panel_width_at(&self, x: i32, grip: i32) -> i32 {
-        let area = self.page_area();
+        let area = self.content_rect();
         match self.sidebar_side() {
             SidebarSide::Left => x - area.x - grip / 2,
             SidebarSide::Right => area.x + area.width - x - grip / 2,
@@ -1128,24 +1148,20 @@ impl Engine {
         let Some(id) = self.lock().win.web_panel else {
             return;
         };
-        let (area, side) = (self.page_area(), self.sidebar_side());
+        let (area, side) = (self.content_rect(), self.sidebar_side());
         // What it comes to within the bounds, so a drag past them does not
         // leave a width to drag back from.
         let width =
             width.and_then(|w| u32::try_from(web_panel_rect(&area, Some(w), side).width).ok());
         self.lock().win.web_panel_width = width;
-        if WEB_PANEL_DOCKED {
-            self.dock_web_panel();
-        } else {
-            self.place(
-                id,
-                &web_panel_window_rect(&web_panel_rect(&area, width, side), side),
-            );
-            self.show_dividers();
-            // The gap and button of the page behind the tabs moved with it.
-            #[cfg(target_os = "linux")]
-            self.apply_drag_regions();
-        }
+        self.place(
+            id,
+            &web_panel_window_rect(&web_panel_rect(&area, width, side), side),
+        );
+        self.show_dividers();
+        // The button of the page behind the tabs moved with it.
+        #[cfg(not(target_os = "macos"))]
+        self.apply_drag_regions();
         if done {
             self.emit(EngineEvent::WebPanelResized { id, width });
             // A drag or double click on the strip, which took the keyboard
@@ -1178,12 +1194,10 @@ impl Engine {
             crate::panel_stack::release(&window, &frame);
         }
         if ended.is_some() {
-            // Its grip goes with it.
+            // Its grip and button go with it.
             self.show_dividers();
-            if WEB_PANEL_DOCKED {
-                // The pages take its room again.
-                self.dock_web_panel();
-            }
+            #[cfg(not(target_os = "macos"))]
+            self.apply_drag_regions();
         }
     }
 
@@ -1275,13 +1289,11 @@ impl Engine {
             (home, inner.contents.remove(&id), shares)
         };
         if let Some(home) = panel_of {
-            // A panel that closed itself: its grip and button go with it,
-            // and beside a docked one the pages take its room again.
+            // A panel that closed itself: its grip and button go with it.
             self.in_window(home, || {
                 self.show_dividers();
-                if WEB_PANEL_DOCKED {
-                    self.dock_web_panel();
-                }
+                #[cfg(not(target_os = "macos"))]
+                self.apply_drag_regions();
             });
         }
         if matches!(&state, Some(c) if matches!(c.view, PageView::System(_))) {
@@ -1882,11 +1894,12 @@ const WEB_PANEL_MIN: i32 = 280;
 /// The least of the page behind a web panel that stays in sight.
 const WEB_PANEL_REST: i32 = 80;
 /// Width of the grip beside a web panel's far edge: the native divider on
-/// macOS, the strip in the panel's window on Linux (`panel_close.rs`).
+/// macOS and Windows, the strip in the panel's window on Linux
+/// (`panel_close.rs`).
 pub(crate) const WEB_PANEL_GRIP: i32 = 8;
-/// Where the grip to resize web panel `panel` lies on macOS: a strip
-/// beside its far edge from the sidebar's `side`, over the page.
-#[cfg(target_os = "macos")]
+/// Where the grip to resize web panel `panel` lies on macOS and Windows: a
+/// strip beside its far edge from the sidebar's `side`, over the page.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) fn web_panel_grip(panel: &Rect, side: SidebarSide) -> Rect {
     Rect {
         x: match side {
@@ -1897,11 +1910,6 @@ pub(crate) fn web_panel_grip(panel: &Rect, side: SidebarSide) -> Rect {
         ..panel.clone()
     }
 }
-
-/// Whether a web panel sits beside the pages, which make room for it,
-/// instead of lying over them: on Windows, where floating is not built
-/// yet. macOS orders child windows itself, Linux has `panel_stack.rs`.
-pub(crate) const WEB_PANEL_DOCKED: bool = cfg!(target_os = "windows");
 
 /// A web panel's place: the full height of the content area, at the edge
 /// the sidebar is on (`side`), `width` points wide (none: the usual width)
@@ -1940,25 +1948,10 @@ pub(crate) fn web_panel_window_rect(panel: &Rect, side: SidebarSide) -> Rect {
     }
 }
 
-/// What a docked web panel, `width` points wide (none: the usual width),
-/// leaves of `area` for the pages: the rest beyond the panel and a gap,
-/// where the grip to resize it is (`Empty.tsx`).
-pub(crate) fn beside_web_panel(area: &Rect, width: Option<u32>, side: SidebarSide) -> Rect {
-    let taken = web_panel_rect(area, width, side).width + SPLIT_GAP;
-    Rect {
-        x: match side {
-            SidebarSide::Left => area.x + taken,
-            SidebarSide::Right => area.x,
-        },
-        width: (area.width - taken).max(1),
-        ..area.clone()
-    }
-}
-
 /// 86% of the content area, centred.
 pub(crate) fn peek_rect(area: &Rect) -> Rect {
     // Room on both sides for the peek's button column (mac::show_peek_backdrop).
-    // In a narrow area (beside a wide docked web panel) it keeps half of it.
+    // In a narrow area it keeps half of it.
     let w = (area.width * 86 / 100)
         .min(area.width - 2 * 52)
         .max(area.width / 2);
@@ -2160,24 +2153,5 @@ mod tests {
         // With the sidebar on the right, at the area's right edge.
         let right = web_panel_rect(&area(1000), Some(500), Right);
         assert_eq!((right.x, right.width), (200 + 1000 - 500, 500));
-    }
-
-    #[test]
-    fn pages_get_the_rest_beside_a_docked_web_panel() {
-        let area = Rect {
-            x: 200,
-            y: 10,
-            width: 1000,
-            height: 800,
-        };
-        let rest = beside_web_panel(&area, Some(500), Left);
-        assert_eq!(
-            (rest.x, rest.width),
-            (200 + 500 + SPLIT_GAP, 500 - SPLIT_GAP)
-        );
-        assert_eq!((rest.y, rest.height), (10, 800));
-        // The panel on the right: the pages keep the left part.
-        let rest = beside_web_panel(&area, Some(500), Right);
-        assert_eq!((rest.x, rest.width), (200, 500 - SPLIT_GAP));
     }
 }
