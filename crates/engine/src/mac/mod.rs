@@ -321,10 +321,14 @@ pub fn pin_window(handle: cef::sys::cef_window_handle_t) {
 /// - AppKit calls a frameless window that can take the keyboard a dialog,
 ///   which window switchers (`AltTab`) list next to the frame: one more
 ///   "Magnetite" for every loaded page. Hence the subrole.
-/// - Tools that move or resize "the window under the pointer" walk up from
-///   the element there to the first `AXWindow` and set its position. As a
-///   group whose parent is the frame, a page leads them to the frame; as a
-///   window it was moved out of the frame alone.
+/// - Tools that move or resize "the window under the pointer" find it in
+///   one of two ways. Walking up from the element there to the first
+///   `AXWindow`, they reach the frame: a page is a group whose parent is the
+///   frame. Asking the element for its `AXWindow` instead, they get the
+///   page's own window (Chromium answers that itself): its place and size
+///   are the frame's, and setting them moves or resizes the frame. As a
+///   window of its own, a page was moved out of the frame alone and stayed
+///   there until the frame next moved.
 pub fn mark_as_part(handle: cef::sys::cef_window_handle_t) {
     if handle.is_null() {
         return;
@@ -380,12 +384,39 @@ fn whole_of(window: &NSWindow) -> Option<Retained<NSWindow>> {
 
 type RoleImp = unsafe extern "C-unwind" fn(&NSWindow, Sel) -> *const objc2_foundation::NSString;
 type ParentImp = unsafe extern "C-unwind" fn(&NSWindow, Sel) -> *mut AnyObject;
+type FrameImp = unsafe extern "C-unwind" fn(&NSWindow, Sel) -> NSRect;
+type SettableImp = unsafe extern "C-unwind" fn(&NSWindow, Sel, &objc2_foundation::NSString) -> Bool;
+type SetValueImp =
+    unsafe extern "C-unwind" fn(&NSWindow, Sel, *mut AnyObject, &objc2_foundation::NSString);
 
-/// AppKit's own answers, which unmarked windows keep.
-static WINDOW_ACCESSIBILITY: std::sync::OnceLock<(RoleImp, ParentImp)> = std::sync::OnceLock::new();
+/// AppKit's own accessibility methods that `teach_windows_parts` replaces,
+/// which unmarked windows keep.
+struct WindowAccessibility {
+    role: RoleImp,
+    parent: ParentImp,
+    frame: FrameImp,
+    settable: SettableImp,
+    set_value: SetValueImp,
+}
 
-/// Make every `NSWindow` answer accessibility's role and parent as a part of
-/// its parent window while it is one (`whole_of`); once per process.
+static WINDOW_ACCESSIBILITY: std::sync::OnceLock<WindowAccessibility> = std::sync::OnceLock::new();
+
+/// AppKit's methods, kept before the replacements were installed.
+fn appkit_accessibility() -> &'static WindowAccessibility {
+    WINDOW_ACCESSIBILITY
+        .get()
+        .expect("kept before the replacements are installed")
+}
+
+/// Make every `NSWindow` answer accessibility as a part of its parent window
+/// while it is one (`whole_of`); once per process:
+///
+/// - its role and parent: a group in its parent;
+/// - its place and size: those of the window it is a part of, however
+///   deep (`whole_window`), and setting them moves or resizes that window.
+///   Accessibility reads a window's place and size from its frame
+///   (`accessibilityFrame`) and turns a new position into an origin with
+///   it, so a window tool sees one window and moves all of it.
 ///
 /// On `NSWindow` and by a mark, not by AppKit's setters or a subclass of the
 /// window's class: the parent has to be asked for each time (a page window
@@ -394,32 +425,66 @@ static WINDOW_ACCESSIBILITY: std::sync::OnceLock<(RoleImp, ParentImp)> = std::sy
 fn teach_windows_parts() {
     use objc2::ffi::{class_getInstanceMethod, class_replaceMethod, method_getTypeEncoding};
     use objc2::runtime::Imp;
+    use objc2_foundation::NSString;
 
-    extern "C-unwind" fn role(this: &NSWindow, cmd: Sel) -> *const objc2_foundation::NSString {
+    extern "C-unwind" fn role(this: &NSWindow, cmd: Sel) -> *const NSString {
         if whole_of(this).is_some() {
             return part_role();
         }
-        let (original, _) = WINDOW_ACCESSIBILITY
-            .get()
-            .expect("kept before the replacements are installed");
         // SAFETY: AppKit's method, called as AppKit would.
-        unsafe { original(this, cmd) }
+        unsafe { (appkit_accessibility().role)(this, cmd) }
     }
     extern "C-unwind" fn parent(this: &NSWindow, cmd: Sel) -> *mut AnyObject {
         if let Some(whole) = whole_of(this) {
             return Retained::autorelease_ptr(whole).cast();
         }
-        let (_, original) = WINDOW_ACCESSIBILITY
-            .get()
-            .expect("kept before the replacements are installed");
         // SAFETY: AppKit's method, called as AppKit would.
-        unsafe { original(this, cmd) }
+        unsafe { (appkit_accessibility().parent)(this, cmd) }
+    }
+    extern "C-unwind" fn frame(this: &NSWindow, cmd: Sel) -> NSRect {
+        if let Some(whole) = whole_of(this).map(whole_window) {
+            // SAFETY: an NSWindow getter without arguments; `whole` is no
+            // part, so AppKit's own method answers.
+            return unsafe { msg_send![&*whole, accessibilityFrame] };
+        }
+        // SAFETY: AppKit's method, called as AppKit would.
+        unsafe { (appkit_accessibility().frame)(this, cmd) }
+    }
+    extern "C-unwind" fn settable(this: &NSWindow, cmd: Sel, attribute: &NSString) -> Bool {
+        if let Some(whole) = place_or_size_owner(this, attribute) {
+            // SAFETY: as AppKit's method is called, on a window that is no part.
+            return unsafe { msg_send![&*whole, accessibilityIsAttributeSettable: attribute] };
+        }
+        // SAFETY: AppKit's method, called as AppKit would.
+        unsafe { (appkit_accessibility().settable)(this, cmd, attribute) }
+    }
+    extern "C-unwind" fn set_value(
+        this: &NSWindow,
+        cmd: Sel,
+        value: *mut AnyObject,
+        attribute: &NSString,
+    ) {
+        if let Some(whole) = place_or_size_owner(this, attribute) {
+            // SAFETY: as AppKit's method is called, on a window that is no
+            // part. The value was made with `frame`, the whole window's.
+            unsafe {
+                let _: () =
+                    msg_send![&*whole, accessibilitySetValue: value, forAttribute: attribute];
+            }
+            return;
+        }
+        // SAFETY: AppKit's method, called as AppKit would.
+        unsafe { (appkit_accessibility().set_value)(this, cmd, value, attribute) }
     }
 
     static INSTALLED: std::sync::Once = std::sync::Once::new();
     let class = NSWindow::class();
-    let (role_sel, parent_sel) = (sel!(accessibilityRole), sel!(accessibilityParent));
-    // AppKit's answers are kept before either replacement is in place: a
+    let role_sel = sel!(accessibilityRole);
+    let parent_sel = sel!(accessibilityParent);
+    let frame_sel = sel!(accessibilityFrame);
+    let settable_sel = sel!(accessibilityIsAttributeSettable:);
+    let set_value_sel = sel!(accessibilitySetValue:forAttribute:);
+    // AppKit's methods are kept before any replacement is in place: a
     // replacement may be called the moment it is.
     WINDOW_ACCESSIBILITY.get_or_init(|| {
         let implementation = |sel: Sel| {
@@ -428,15 +493,18 @@ fn teach_windows_parts() {
                 .expect("NSWindow answers the accessibility protocol")
                 .implementation()
         };
-        // SAFETY: these are the implementations of the two getters.
+        // SAFETY: each is the implementation of the method its type names.
         unsafe {
-            (
-                std::mem::transmute::<Imp, RoleImp>(implementation(role_sel)),
-                std::mem::transmute::<Imp, ParentImp>(implementation(parent_sel)),
-            )
+            WindowAccessibility {
+                role: std::mem::transmute::<Imp, RoleImp>(implementation(role_sel)),
+                parent: std::mem::transmute::<Imp, ParentImp>(implementation(parent_sel)),
+                frame: std::mem::transmute::<Imp, FrameImp>(implementation(frame_sel)),
+                settable: std::mem::transmute::<Imp, SettableImp>(implementation(settable_sel)),
+                set_value: std::mem::transmute::<Imp, SetValueImp>(implementation(set_value_sel)),
+            }
         }
     });
-    // SAFETY: the replacements have the types of the getters they replace,
+    // SAFETY: the replacements have the types of the methods they replace,
     // and are installed on `NSWindow` itself even where it only inherits
     // the method.
     INSTALLED.call_once(|| unsafe {
@@ -444,11 +512,34 @@ fn teach_windows_parts() {
         for (sel, imp) in [
             (role_sel, std::mem::transmute::<RoleImp, Imp>(role)),
             (parent_sel, std::mem::transmute::<ParentImp, Imp>(parent)),
+            (frame_sel, std::mem::transmute::<FrameImp, Imp>(frame)),
+            (
+                settable_sel,
+                std::mem::transmute::<SettableImp, Imp>(settable),
+            ),
+            (
+                set_value_sel,
+                std::mem::transmute::<SetValueImp, Imp>(set_value),
+            ),
         ] {
             let types = method_getTypeEncoding(class_getInstanceMethod(class, sel));
             class_replaceMethod(class, sel, imp, types);
         }
     });
+}
+
+/// The window that answers for `window`'s `attribute`: the window it is a
+/// part of, however deep, when `attribute` is its place or size.
+fn place_or_size_owner(
+    window: &NSWindow,
+    attribute: &objc2_foundation::NSString,
+) -> Option<Retained<NSWindow>> {
+    use objc2_foundation::ns_string;
+    let place_or_size = [ns_string!("AXPosition"), ns_string!("AXSize")];
+    if !place_or_size.iter().any(|a| attribute.isEqualToString(a)) {
+        return None;
+    }
+    whole_of(window).map(whole_window)
 }
 
 /// `window`, or the window it is a part of (`mark_as_part`), however deep.
