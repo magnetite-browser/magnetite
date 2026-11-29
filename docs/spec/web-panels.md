@@ -44,7 +44,8 @@ behind it stays as it is, and a second click puts the panel away again.
   after a tab switch.
 - Dragging the panel's far edge changes its width, between 280 points and
   all but 80 points of the page area: on macOS and Windows a thin strip
-  beside it, over the page (on Windows not while a peek is open); on
+  beside it, over the page (on Windows it carries the panel's shadow on
+  the page, as on Linux, and is gone while a peek is open); on
   Linux a strip beyond it that is part of the panel's window: see-through, with the panel's shadow on the page and its corners round,
   as on macOS, with magnetite-cef's `transparent-pages.patch` in the CEF in
   use, else in the colour of the gap between split pages (and a CEF without

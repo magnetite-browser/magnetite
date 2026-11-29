@@ -8,13 +8,16 @@
 //! itself cannot take it there, because its page area drags the window.
 //! Under the pointer it shows a short line (a grip), longer and in brass
 //! while dragged, as on macOS; the handles of a page in device mode show
-//! theirs faintly all the time, so that they can be found.
+//! theirs faintly all the time, so that they can be found. The web panel's
+//! grip carries the panel's shadow on the page, which marks the edge to
+//! drag (as the strip on Linux does, `PanelGrip.tsx`).
 
 use std::cell::RefCell;
 use std::ffi::c_void;
 
 use cef::{Point, Rect, display_convert_screen_point_from_pixels};
 
+use crate::SidebarSide;
 use crate::device::Edge;
 use crate::engine::Engine;
 use crate::events::{ContentId, DividerAction, EngineEvent};
@@ -117,8 +120,9 @@ pub enum DividerKey {
     DevTools { id: ContentId, row: bool },
     /// Beside page `id` in device mode, to resize it (`device.rs`).
     Device { id: ContentId, edge: Edge },
-    /// Beside the web panel's far edge, over the page (`content.rs`).
-    WebPanel,
+    /// Beside the web panel's far edge, over the page (`content.rs`); the
+    /// panel lies on the sidebar's `side` of it.
+    WebPanel { side: SidebarSide },
 }
 
 impl DividerKey {
@@ -127,7 +131,7 @@ impl DividerKey {
         match self {
             Self::Split { row, .. } | Self::DevTools { row, .. } => *row,
             Self::Device { edge, .. } => *edge != Edge::Bottom,
-            Self::WebPanel => true,
+            Self::WebPanel { .. } => true,
         }
     }
 
@@ -198,11 +202,43 @@ const HANDLE_LONG: i32 = 48;
 /// for resizing does.
 const STRIPE: i32 = 2;
 
+/// Alpha (of 255) of the web panel's shadow along the panel's edge: the
+/// 22 % of the strip on Linux (`PanelGrip.tsx`).
+const PANEL_SHADOW: i32 = 56;
+
+/// The web panel's shadow at `x`, `y` of its grip, `grip` pixels wide and
+/// high, the panel on its `side`: darkest along the panel's edge, gone at
+/// the grip's far one. Towards both ends it fades over `fade` pixels, so
+/// that it stays beside the panel's round corners instead of reaching past
+/// them.
+fn panel_shadow(x: i32, y: i32, grip: (i32, i32), side: SidebarSide, fade: i32) -> u8 {
+    let (width, height) = grip;
+    let from_panel = match side {
+        SidebarSide::Left => x,
+        SidebarSide::Right => width - 1 - x,
+    };
+    let across = (width - from_panel).clamp(0, width);
+    let end = y.min(height - 1 - y).clamp(0, fade);
+    let alpha = PANEL_SHADOW * across / width.max(1) * end / fade.max(1);
+    u8::try_from(alpha).unwrap_or(u8::MAX)
+}
+
+/// `top` laid over `below`, both BGRA with the colours multiplied by the
+/// alpha.
+fn over(top: [u8; 4], below: [u8; 4]) -> [u8; 4] {
+    let keep = 255 - u16::from(top[3]);
+    std::array::from_fn(|i| {
+        let below = u8::try_from(u16::from(below[i]) * keep / 255).unwrap_or(u8::MAX);
+        top[i].saturating_add(below)
+    })
+}
+
 /// Fill `pixels` (BGRA with the colours already multiplied by the alpha,
 /// `size` wide and high) with the grip of a divider: a line in the middle,
-/// along the divider; slanted stripes in the lower right half for the
-/// corner handle. The rest has an alpha of 1 of 255: nothing to see, yet
-/// the window takes the mouse there (a fully clear one does not).
+/// along the divider, on the web panel's shadow for its grip; slanted
+/// stripes in the lower right half for the corner handle. The rest has an
+/// alpha of at least 1 of 255: nothing to see, yet the window takes the
+/// mouse there (a fully clear one does not).
 fn grip_pixels(pixels: &mut [u8], size: (i32, i32), key: &DividerKey, look: Look, dpi: i32) {
     let scaled = |points: i32| (points * dpi / 96).max(1);
     let handle = matches!(key, DividerKey::Device { .. });
@@ -236,10 +272,17 @@ fn grip_pixels(pixels: &mut [u8], size: (i32, i32), key: &DividerKey, look: Look
         (Look::Hover, false) => [89, 89, 89, 89],
         (Look::Dragging, _) => [102, 166, 214, 255],
     };
+    // The panel's shadow fades out along its round corners.
+    let fade = scaled(2 * Engine::PAGE_RADIUS);
     let columns = usize::try_from(size.0).unwrap_or(0).max(1);
     for (i, pixel) in pixels.as_chunks_mut::<4>().0.iter_mut().enumerate() {
         let x = i32::try_from(i % columns).unwrap_or(i32::MAX);
         let y = i32::try_from(i / columns).unwrap_or(i32::MAX);
+        let below = match key {
+            DividerKey::WebPanel { side } => panel_shadow(x, y, size, *side, fade),
+            _ => 0,
+        };
+        let below = [0, 0, 0, below.max(1)];
         let inside = if corner {
             // From the diagonal to the lower right corner, every other stripe.
             let along = x + y - (size.0.min(size.1) - 1);
@@ -247,7 +290,7 @@ fn grip_pixels(pixels: &mut [u8], size: (i32, i32), key: &DividerKey, look: Look
         } else {
             x >= left && x < left + width && y >= top && y < top + height
         };
-        *pixel = if inside { colour } else { [0, 0, 0, 1] };
+        *pixel = if inside { over(colour, below) } else { below };
     }
 }
 
@@ -430,7 +473,7 @@ fn report(key: DividerKey, action: DividerAction) {
         // Device handles move with both coordinates (`WM_MOUSEMOVE`); here
         // only letting go counts.
         DividerKey::Device { id, edge } => engine.device_handle(id, edge, 0, 0, action),
-        DividerKey::WebPanel => engine.web_panel_divider(action),
+        DividerKey::WebPanel { .. } => engine.web_panel_divider(action),
     }
 }
 
@@ -442,7 +485,7 @@ pub fn put_panel_grip_below(panel: cef::sys::cef_window_handle_t) {
     let grip = DIVIDERS.with(|list| {
         let list = list.try_borrow().ok()?;
         list.iter()
-            .find(|d| d.key == DividerKey::WebPanel)
+            .find(|d| matches!(d.key, DividerKey::WebPanel { .. }))
             .map(|d| d.hwnd)
     });
     if let Some(grip) = grip.filter(|_| !panel.is_null()) {

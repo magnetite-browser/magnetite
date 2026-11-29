@@ -128,7 +128,7 @@ impl Engine {
             wanted.extend(panel.map(|p| {
                 (
                     crate::content::web_panel_grip(&p, side),
-                    crate::win::DividerKey::WebPanel,
+                    crate::win::DividerKey::WebPanel { side },
                 )
             }));
             // Windows places its windows in pixels.
