@@ -344,10 +344,11 @@ impl Engine {
 
 /// The pane of `panes` (on screen) that draws the disc whose top left
 /// corner would be at `x`, `y`, beyond a web panel on the sidebar's `side`:
-/// the first pane at that height, counted away from the panel, that reaches
-/// past the disc. Where the disc's place crosses the gap between two
-/// panes, it moves into the pane beyond, `MARGIN` from that pane's edge:
-/// one window draws all of it, and the panel does not cover it. The pane,
+/// the first pane at that height, counted away from the panel, that holds
+/// all of the disc. Where the disc's place crosses the gap between two
+/// panes, it moves into the pane beyond, `MARGIN` from that pane's edge
+/// (past a pane too narrow for it): one window draws all of it, and the
+/// panel does not cover it. The pane,
 /// its bounds and the disc's left edge then; None if no pane is there.
 fn disc_host(
     panes: &[(ContentId, Rect)],
@@ -365,11 +366,10 @@ fn disc_host(
     });
     row.into_iter().find_map(|(id, b)| {
         let x = match side {
-            SidebarSide::Left if x + disc <= b.x + b.width => x.max(b.x + MARGIN),
-            SidebarSide::Right if b.x <= x => x.min(b.x + b.width - MARGIN - disc),
-            _ => return None,
+            SidebarSide::Left => x.max(b.x + MARGIN),
+            SidebarSide::Right => x.min(b.x + b.width - MARGIN - disc),
         };
-        Some((*id, b.clone(), x))
+        (b.x <= x && x + disc <= b.x + b.width).then(|| (*id, b.clone(), x))
     })
 }
 
@@ -459,6 +459,10 @@ mod tests {
         let at = |x, side| disc_host(&panes, x, 8, side).map(|(id, _, x)| (id, x));
         assert_eq!(at(436, SidebarSide::Left), Some((2, 462)));
         assert_eq!(at(436, SidebarSide::Right), Some((1, 446 - MARGIN - 32)));
+        // Past a pane too narrow for it, into the next.
+        let narrow = [(1, rect(0, 446)), (2, rect(454, 36)), (3, rect(498, 402))];
+        let found = disc_host(&narrow, 436, 8, SidebarSide::Left).map(|(id, _, x)| (id, x));
+        assert_eq!(found, Some((3, 506)));
         // Inside one pane it stays where it is.
         assert_eq!(at(600, SidebarSide::Left), Some((2, 600)));
         assert_eq!(at(100, SidebarSide::Right), Some((1, 100)));
