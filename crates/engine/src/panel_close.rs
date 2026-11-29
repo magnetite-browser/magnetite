@@ -325,11 +325,12 @@ impl Engine {
             SidebarSide::Right => area.x + area.width - panel_width - SPLIT_GAP - MARGIN - size,
         };
         let y = area.y + MARGIN;
-        let (host, page) = pages
+        let bounds: Vec<_> = pages
             .iter()
             .filter_map(|id| Some((*id, self.page_window(*id)?.bounds())))
-            .find(|(_, b)| b.x <= x && x + size <= b.x + b.width && b.y <= y && y < b.y + b.height)
-            .or_else(|| Some((first, self.page_window(first)?.bounds())))?;
+            .collect();
+        let (host, page, x) = disc_host(&bounds, x, y, sidebar)
+            .or_else(|| Some((first, self.page_window(first)?.bounds(), x)))?;
         Some((
             host,
             Insets {
@@ -339,6 +340,37 @@ impl Engine {
             },
         ))
     }
+}
+
+/// The pane of `panes` (on screen) that draws the disc whose top left
+/// corner would be at `x`, `y`, beyond a web panel on the sidebar's `side`:
+/// the first pane at that height, counted away from the panel, that reaches
+/// past the disc. Where the disc's place crosses the gap between two
+/// panes, it moves into the pane beyond, `MARGIN` from that pane's edge:
+/// one window draws all of it, and the panel does not cover it. The pane,
+/// its bounds and the disc's left edge then; None if no pane is there.
+fn disc_host(
+    panes: &[(ContentId, Rect)],
+    x: i32,
+    y: i32,
+    side: SidebarSide,
+) -> Option<(ContentId, Rect, i32)> {
+    let disc = i32::from(SIZE);
+    let mut row: Vec<_> = (panes.iter())
+        .filter(|(_, b)| b.y <= y && y < b.y + b.height)
+        .collect();
+    row.sort_by_key(|(_, b)| match side {
+        SidebarSide::Left => b.x,
+        SidebarSide::Right => -(b.x + b.width),
+    });
+    row.into_iter().find_map(|(id, b)| {
+        let x = match side {
+            SidebarSide::Left if x + disc <= b.x + b.width => x.max(b.x + MARGIN),
+            SidebarSide::Right if b.x <= x => x.min(b.x + b.width - MARGIN - disc),
+            _ => return None,
+        };
+        Some((*id, b.clone(), x))
+    })
 }
 
 /// Where the strip goes in web panel window `window`, the sidebar on its
@@ -402,5 +434,33 @@ wrap_button_delegate! {
                 Engine::global().emit(EngineEvent::WebPanelClose);
             }));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const fn rect(x: i32, width: i32) -> Rect {
+        Rect {
+            x,
+            y: 0,
+            width,
+            height: 600,
+        }
+    }
+
+    /// A 420-point panel over two panes split at 446 | 454: the disc's
+    /// place (436 to 468) crosses the gap, so it goes whole into the right
+    /// pane on a left sidebar, and into the left one on a right sidebar.
+    #[test]
+    fn the_disc_moves_into_one_pane_across_a_split_gap() {
+        let panes = [(1, rect(0, 446)), (2, rect(454, 446))];
+        let at = |x, side| disc_host(&panes, x, 8, side).map(|(id, _, x)| (id, x));
+        assert_eq!(at(436, SidebarSide::Left), Some((2, 462)));
+        assert_eq!(at(436, SidebarSide::Right), Some((1, 446 - MARGIN - 32)));
+        // Inside one pane it stays where it is.
+        assert_eq!(at(600, SidebarSide::Left), Some((2, 600)));
+        assert_eq!(at(100, SidebarSide::Right), Some((1, 100)));
     }
 }
