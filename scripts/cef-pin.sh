@@ -13,7 +13,8 @@
 #
 # The Chromium workflow (.github/workflows/chromium.yml) runs it with --pr
 # every hour. It opens one pull request per release: once that one is merged
-# or closed, it waits for the next release. Needs curl, jq, git and gh.
+# or closed, it waits for the next release. A newer release's pull request
+# closes the one before. Needs curl, jq, git and gh.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
@@ -25,6 +26,7 @@ case $mode in
 esac
 
 repo="$(repo_slug)"
+bot_email='41898282+github-actions[bot]@users.noreply.github.com'
 cef_repo="${repo%%/*}/magnetite-cef"
 platforms=(macosarm64 macosx64 linux64 linuxarm64 windows64)
 files=(scripts/cef.sh THIRD_PARTY_NOTICES.md docs/legal/license-compatibility.md)
@@ -37,18 +39,21 @@ old="$(sed -n 's/^NAME="cef_binary_\(.*\)"$/\1/p' scripts/cef.sh)"
 cef="${old%%+chromium-*}"
 old_chromium="${old##*+chromium-}"
 
-# magnetite-cef's releases of that CEF version: the newest Chromium, then the
-# latest revision of it.
+# magnetite-cef's releases of that CEF version that its build workflow made
+# (one built by hand has no attestation): the newest Chromium, then the
+# latest revision of it. Their names end up in scripts/cef.sh, so only
+# versions pass.
 releases="$(gh api "repos/$cef_repo/releases?per_page=100")"
-read -r release chromium commit < <(jq -r --arg p "cef_binary_$cef+chromium-" '
-  [.[] | select((.draft or .prerelease) | not)
+pick="$(jq -r --arg p "cef_binary_$cef+chromium-" --arg built "Built by https://github.com/$cef_repo/actions/runs/" '
+  [.[] | select((.draft or .prerelease) | not) | select((.body // "") | contains($built))
     | {tag: .tag_name,
        chromium: ([.assets[].name | select(startswith($p)) | ltrimstr($p) | split("_")[0]] | first),
        commit: ((.body // "") | capture("from (?<c>[0-9a-f]{40})").c // "-")}
-    | select(.chromium)]
+    | select((.tag | test("^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9]+)?$")) and (.chromium // "" | test("^[0-9]+(\\.[0-9]+){3}$")))]
   | sort_by((.chromium | split(".") | map(tonumber)), (.tag | split("-")[1] // "1" | tonumber))
-  | last // empty | "\(.tag) \(.chromium) \(.commit)"' <<<"$releases") || true
-if [[ -z ${chromium:-} ]] || ! newer "$chromium" "$old_chromium"; then
+  | last // empty | "\(.tag) \(.chromium) \(.commit)"' <<<"$releases")"
+read -r release chromium commit <<<"${pick:-- - -}"
+if [[ $chromium == - ]] || ! newer "$chromium" "$old_chromium"; then
   echo "up to date: $old_release (Chromium $old_chromium) is the newest build of CEF ${cef%%+*}"
   exit 0
 fi
@@ -57,18 +62,39 @@ new="$cef+chromium-$chromium"
 branch="build/cef-$release"
 title="build: CEF $release (Chromium $chromium)"
 
+# Starts CI on commit $1 of the branch, unless GitHub Actions has checks on
+# it already: a pull request opened with the workflow's token starts no
+# workflow by itself.
+start_ci() {
+  local runs
+  runs="$(gh api "repos/$repo/commits/$1/check-runs" --jq '[.check_runs[] | select(.app.slug == "github-actions")] | length')"
+  if [[ $runs == 0 ]]; then gh workflow run ci.yml --repo "$repo" --ref "$branch"; fi
+}
+
 if [[ $mode == --pr ]]; then
-  existing="$(gh pr list --repo "$repo" --head "$branch" --state all --json state,url --jq '.[0] // empty | "\(.state) \(.url)"')"
+  # This repository's pull request from that branch; one from a fork with
+  # the same branch name does not count.
+  existing="$(gh pr list --repo "$repo" --head "$branch" --state all --json state,url,headRefOid,isCrossRepository \
+    --jq 'map(select(.isCrossRepository | not))[0] // empty | "\(.state) \(.headRefOid) \(.url)"')"
   if [[ -n $existing ]]; then
-    echo "$release has its pull request: $existing"
+    read -r state sha url <<<"$existing"
+    echo "$release has its pull request: $state $url"
+    if [[ $state == OPEN ]]; then start_ci "$sha"; fi
     exit 0
+  fi
+  # A branch without a pull request is left from a run that failed after
+  # pushing it: pushed again below. One with someone else's commit stays.
+  remote="$(git ls-remote "https://github.com/$repo.git" "refs/heads/$branch" | cut -f1)"
+  if [[ -n $remote ]]; then
+    author="$(gh api "repos/$repo/commits/$remote" --jq .commit.author.email)"
+    [[ $author == "$bot_email" ]] || die "the branch $branch exists with a commit by $author and has no pull request"
   fi
   git diff --quiet HEAD -- "${files[@]}" || die "uncommitted changes in ${files[*]}"
   git switch -c "$branch"
 fi
 
-# Every archive: built by magnetite-cef's workflow from its main branch, and
-# its SHA-256.
+# Every archive: built under this name by magnetite-cef's workflow from its
+# main branch, and its SHA-256.
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 sums=""
@@ -76,10 +102,13 @@ for platform in "${platforms[@]}"; do
   archive="cef_binary_${new}_${platform}_minimal.tar.bz2"
   log "checking $archive"
   gh release download "$release" --repo "$cef_repo" --pattern "$archive" --dir "$tmp"
-  gh attestation verify "$tmp/$archive" --repo "$cef_repo" \
-    --signer-workflow "$cef_repo/.github/workflows/build.yml" --source-ref refs/heads/main >/dev/null ||
+  sha="$(sha256_of "$tmp/$archive")"
+  attested="$(gh attestation verify "$tmp/$archive" --repo "$cef_repo" --format json \
+    --signer-workflow "$cef_repo/.github/workflows/build.yml" --source-ref refs/heads/main)" ||
     die "$archive: no attestation from magnetite-cef's build workflow on main"
-  sums+="$platform $(sha256_of "$tmp/$archive") "
+  jq -e --arg n "$archive" --arg d "$sha" 'any(.[].verificationResult.statement.subject[]; .name == $n and .digest.sha256 == $d)' \
+    <<<"$attested" >/dev/null || die "$archive: its attestation is for a file of another name"
+  sums+="$platform $sha "
   rm "$tmp/$archive"
 done
 
@@ -116,14 +145,19 @@ replace docs/legal/license-compatibility.md "$old_chromium" "$chromium"
 # there is none and when that was checked.
 tarball="https://commondatastorage.googleapis.com/chromium-browser-official/chromium-$chromium.tar.xz"
 tarball_note=""
-if curl -fsIL --retry 3 "$tarball" >/dev/null 2>&1; then
-  tarball_note="Google has a source tarball for Chromium $chromium ($tarball): the \"CEF source\" paragraph of \`docs/legal/license-compatibility.md\` says there is none and needs rewording."
-  log "$tarball_note"
-else
-  checked="$(grep -o '(checked [0-9-]*)' docs/legal/license-compatibility.md | head -1)"
-  [[ -n $checked ]] || die "docs/legal/license-compatibility.md has no \"(checked <date>)\""
-  replace docs/legal/license-compatibility.md "$checked" "(checked $(date -u +%Y-%m-%d))"
-fi
+status="$(curl -sIL --retry 3 -o /dev/null -w '%{http_code}' "$tarball")" || true
+case $status in
+  200)
+    tarball_note="Google has a source tarball for Chromium $chromium ($tarball): the \"CEF source\" paragraph of \`docs/legal/license-compatibility.md\` says there is none and needs rewording."
+    log "$tarball_note"
+    ;;
+  404)
+    checked="$(grep -om1 '(checked [0-9-]*)' docs/legal/license-compatibility.md)" ||
+      die "docs/legal/license-compatibility.md has no \"(checked <date>)\""
+    replace docs/legal/license-compatibility.md "$checked" "(checked $(date -u +%Y-%m-%d))"
+    ;;
+  *) die "could not tell whether Google has a source tarball for Chromium $chromium (HTTP ${status:-none}): $tarball" ;;
+esac
 
 if [[ $mode != --pr ]]; then
   log "pinned $release (Chromium $chromium) in ${files[*]}"
@@ -131,10 +165,10 @@ if [[ $mode != --pr ]]; then
 fi
 
 git add -- "${files[@]}"
-git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-  commit -q -m "$title"
+git -c user.name='github-actions[bot]' -c user.email="$bot_email" commit -q -m "$title"
+# Forced: a branch that is there already is this workflow's (checked above).
 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
-  push -q "https://github.com/$repo.git" "HEAD:refs/heads/$branch"
+  push -q "https://github.com/$repo.git" "+HEAD:refs/heads/$branch"
 
 gitiles=https://chromium.googlesource.com/chromium/src
 body="## Problem
@@ -165,5 +199,13 @@ CI on this branch builds and tests with the new archives on macOS, Linux and Win
 
 Opened by the Chromium workflow (\`scripts/cef-pin.sh\`)."
 
-gh pr create --repo "$repo" --base main --head "$branch" --title "$title" --body "$body"
-gh workflow run ci.yml --repo "$repo" --ref "$branch"
+url="$(gh pr create --repo "$repo" --base main --head "$branch" --title "$title" --body "$body")"
+echo "$url"
+start_ci "$(git rev-parse HEAD)"
+
+# This workflow's pull requests for older releases are superseded.
+older="$(gh pr list --repo "$repo" --state open --author app/github-actions --json number,headRefName |
+  jq -r --arg b "$branch" '.[] | select((.headRefName | startswith("build/cef-")) and .headRefName != $b) | .number')"
+for number in $older; do
+  gh pr close "$number" --repo "$repo" --delete-branch --comment "Superseded by $url."
+done
