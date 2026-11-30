@@ -67,10 +67,11 @@ pub(crate) struct WindowState {
     /// The page or panel that had the keyboard last, on Linux.
     #[cfg(target_os = "linux")]
     pub last_focused: Option<ContentId>,
-    /// The page or panel that had the keyboard when another program took
-    /// it, until the frame gets it back (`page_keyboard.rs`).
+    /// The page, panel or docked `DevTools` that had the keyboard when
+    /// another program took it, until the frame gets it back
+    /// (`page_keyboard.rs`).
     #[cfg(target_os = "linux")]
-    pub keyboard_left: Option<ContentId>,
+    pub keyboard_left: Option<crate::page_keyboard::KeyboardPlace>,
     /// When the keyboard last went to another page or panel by itself (a
     /// click into it), and where it was before (`panel_strip_pressed`).
     #[cfg(target_os = "linux")]

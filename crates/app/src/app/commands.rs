@@ -913,6 +913,9 @@ pub(super) enum UiCommand {
     /// A press on the top bar or the developer bar (Linux): the page gets
     /// the keyboard.
     BarPressed,
+    /// A press on the docked sidebar (Linux): the sidebar keeps the
+    /// keyboard.
+    SidebarPressed,
     /// Slide the floating sidebar out or hide it (its page leaves on pointer-out).
     FloatSidebar {
         show: bool,
@@ -2355,6 +2358,10 @@ impl MagnetiteApp {
             UiCommand::BarPressed => {
                 #[cfg(target_os = "linux")]
                 engine.bar_pressed();
+            }
+            UiCommand::SidebarPressed => {
+                #[cfg(target_os = "linux")]
+                engine.sidebar_pressed();
             }
             UiCommand::FloatSidebar { show, touch } => {
                 let had_focus = engine.float_sidebar_shown() && !show;

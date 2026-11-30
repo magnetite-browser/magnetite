@@ -704,6 +704,8 @@ export type Command =
   | { cmd: "focus_sidebar" }
   /** A press on the top bar or the developer bar (Linux only): the page gets the keyboard. */
   | { cmd: "bar_pressed" }
+  /** A press on the docked sidebar (Linux only): the sidebar keeps the keyboard. */
+  | { cmd: "sidebar_pressed" }
   | { cmd: "float_sidebar"; show: boolean; touch?: boolean }
   | { cmd: "set_space_color"; id: Id; color: Color | null }
   | { cmd: "set_space_icon_image"; id: Id; data: string | null }

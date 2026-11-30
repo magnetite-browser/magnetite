@@ -491,7 +491,8 @@ page sees the key.
 On Linux under Wayland the page keeps the keyboard for its own keys (space
 to play a video): a click on a top bar button leaves it with the page, and
 a window that comes back from another program gives it to whichever had
-it, the page or the sidebar.
+it: the page, its docked DevTools or the sidebar. Coming back by a click
+into the sidebar gives it to the sidebar, to the field clicked into.
 
 `Ctrl+Tab` goes to the tab used before this one, and pressed again, back:
 the tabs are taken by last use, the favorites and the tabs of the current

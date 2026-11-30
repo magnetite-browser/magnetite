@@ -86,6 +86,14 @@ export function App() {
   }, []);
   // For the order of cameras and microphones in Settings; the floating sidebar is the same window's.
   useEffect(() => (FLOAT ? undefined : reportMediaDevices()), []);
+  // A press anywhere on the docked sidebar, its library views included: Chromium does not tell which part of
+  // the window a press went to (`page_keyboard.rs`).
+  useEffect(() => {
+    if (!IS_LINUX || FLOAT) return;
+    const pressed = () => void send({ cmd: "sidebar_pressed" });
+    window.addEventListener("pointerdown", pressed, true);
+    return () => window.removeEventListener("pointerdown", pressed, true);
+  }, []);
   useSidebarShortcuts(FLOAT, closePanel);
   // Text size and density of this page, set before it paints.
   const textScale = state?.settings.appearance.text_scale;

@@ -6,18 +6,23 @@
 //! and with it the sidebar or the top bar. A page's keys (space to play a
 //! video) then do nothing until a click into the page.
 //!
-//! - A page that loses the keyboard to nothing of its own window (the frame,
-//!   another page or panel, docked `DevTools`) lost it to another program,
-//!   or to a window of ours above it such as the command bar: it is
-//!   remembered (`page_lost_keyboard`), and gets the keyboard back when the
-//!   frame is next activated (`frame_got_keyboard`). Not when a page
-//!   clicked into on the way back has it already, nor when the sidebar is
-//!   given the keyboard on purpose (`focus_sidebar`).
-//! - The top bar and the developer bar have no field to type in: a press on
-//!   one of them gives the keyboard to the page (`bar_pressed`), and the
-//!   frame's own keyboard stays with the sidebar (`keyboard_off_the_bars`):
-//!   the frame gives it back to the view that had it last whenever it is
-//!   activated, wherever the click that activated it was.
+//! - A page or its docked `DevTools` that lose the keyboard to nothing of
+//!   their own window (the frame, another page or panel, docked `DevTools`)
+//!   lost it to another program, or to a window of ours above them such as
+//!   the command bar: they are remembered (`lost_keyboard`), and get the
+//!   keyboard back when the frame is next activated (`frame_got_keyboard`).
+//!   Not when a page clicked into on the way back has it already, nor when
+//!   the sidebar is given the keyboard on purpose (`focus_sidebar`) or
+//!   pressed (`sidebar_pressed`).
+//! - Chromium does not tell where a press that activates the frame went:
+//!   the frame gives the keyboard back to the view that had it last, the
+//!   sidebar or a bar, wherever the press was. So the sidebar's and the
+//!   bars' pages tell of their own presses. A press on the sidebar keeps the
+//!   keyboard there, a field clicked into on the way back included
+//!   (`sidebar_pressed`). The top bar and the developer bar have no field to
+//!   type in: a press on one of them gives the keyboard to the page
+//!   (`bar_pressed`), and the frame's own keyboard stays with the sidebar
+//!   (`keyboard_off_the_bars`).
 //!
 //! Under X11 a page is a window of its own, and the window manager gives
 //! the keyboard back to the one that had it.
@@ -27,6 +32,25 @@ use cef::{ImplView, ImplWindow, View};
 use crate::cef_app::runs_on_x11;
 use crate::engine::{Engine, WindowId};
 use crate::events::ContentId;
+
+/// Where the keyboard was when another program took it, until the frame
+/// gets it back (`keyboard_left`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum KeyboardPlace {
+    /// Page or panel `0`.
+    Page(ContentId),
+    /// The docked `DevTools` of page or panel `0`.
+    DevTools(ContentId),
+}
+
+impl KeyboardPlace {
+    /// The page or panel the place belongs to.
+    fn page(self) -> ContentId {
+        match self {
+            Self::Page(id) | Self::DevTools(id) => id,
+        }
+    }
+}
 
 impl Engine {
     /// The keyboard goes to page or panel `had` if it is on screen, else to
@@ -50,19 +74,35 @@ impl Engine {
         }
     }
 
-    /// Page `id`'s window is no longer the active one: remembered, unless
-    /// the keyboard stayed in its window. Call it once the turn that said
-    /// so is over (posted): by then the frame, page or `DevTools` it moved
-    /// to is the active one.
-    pub(crate) fn page_lost_keyboard(&self, id: ContentId) {
+    /// The window of a page or of its docked `DevTools` (`place`) is no
+    /// longer the active one: remembered, unless the keyboard stayed in its
+    /// window. Call it once the turn that said so is over (posted): by then
+    /// the frame, page or `DevTools` it moved to is the active one.
+    pub(crate) fn lost_keyboard(&self, place: KeyboardPlace) {
         if runs_on_x11() {
             return;
         }
-        let home = self.lock().home_of(id);
+        let home = self.lock().home_of(place.page());
         self.in_window(home, || {
             let stayed = self.keyboard_in_window();
-            self.lock().win.keyboard_left = (!stayed).then_some(id);
+            self.lock().win.keyboard_left = (!stayed).then_some(place);
         });
+    }
+
+    /// The keyboard goes to page `id`'s docked `DevTools` if they are on
+    /// screen in the current window, else to the page (`keyboard_to_page`).
+    fn keyboard_to_devtools(&self, id: ContentId) {
+        let tools = {
+            let inner = self.lock();
+            let here = inner.home_of(id) == inner.current;
+            (inner.docked.get(&id))
+                .filter(|d| here && d.shown && !d.separate)
+                .and_then(|d| Some((d.window.clone()?, d.view.clone())))
+        };
+        match tools.filter(|(w, _)| w.is_visible() != 0) {
+            Some((_, view)) => view.request_focus(),
+            None => self.keyboard_to_page(Some(id)),
+        }
     }
 
     /// Whether the current window has the keyboard: its frame, one of its
@@ -86,12 +126,12 @@ impl Engine {
         frame.into_iter().chain(windows).any(|w| w.is_active() != 0)
     }
 
-    /// Window `win`'s frame was activated: the page that lost the keyboard
-    /// to another program gets it back, unless the frame lost it again in
-    /// the meantime (a click into a page on the way back). Posted: the
-    /// keyboard moves again, which is not for inside the activation, and a
-    /// page that lost the keyboard in this turn has said so by then
-    /// (`page_lost_keyboard`).
+    /// Window `win`'s frame was activated: the page or `DevTools` that lost
+    /// the keyboard to another program get it back, unless the frame lost
+    /// it again in the meantime (a click into a page on the way back).
+    /// Posted: the keyboard moves again, which is not for inside the
+    /// activation, and a page that lost the keyboard in this turn has said
+    /// so by then (`lost_keyboard`).
     pub(crate) fn frame_got_keyboard(win: WindowId) {
         if runs_on_x11() {
             return;
@@ -101,11 +141,30 @@ impl Engine {
             engine.in_window(win, || {
                 let left = engine.lock().win.keyboard_left.take();
                 let active = engine.frame_window().is_some_and(|w| w.is_active() != 0);
-                if left.is_some() && active {
-                    engine.keyboard_to_page(left);
+                match left.filter(|_| active) {
+                    Some(KeyboardPlace::Page(id)) => engine.keyboard_to_page(Some(id)),
+                    Some(KeyboardPlace::DevTools(id)) => engine.keyboard_to_devtools(id),
+                    None => {}
                 }
             });
         }));
+    }
+
+    /// A press on the docked sidebar of the current window, told by the
+    /// sidebar's page: the keyboard stays there. A press that brought the
+    /// window back from another program has usually given it to the page or
+    /// `DevTools` that had it before by the time the sidebar's page tells
+    /// (`frame_got_keyboard`): the sidebar takes it back, for the field
+    /// clicked into.
+    pub fn sidebar_pressed(&self) {
+        if runs_on_x11() {
+            return;
+        }
+        self.lock().win.keyboard_left = None;
+        let frame_active = self.frame_window().is_some_and(|w| w.is_active() != 0);
+        if !frame_active && self.keyboard_in_window() {
+            self.focus_sidebar();
+        }
     }
 
     /// A press on the top bar or the developer bar of the current window,

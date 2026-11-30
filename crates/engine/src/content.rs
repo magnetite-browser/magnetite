@@ -1867,7 +1867,8 @@ wrap_window_delegate! {
             #[cfg(target_os = "linux")]
             if active == 0 && self.mini.is_none() {
                 let id = self.id;
-                Engine::post(Box::new(move || Engine::global().page_lost_keyboard(id)));
+                let place = crate::page_keyboard::KeyboardPlace::Page(id);
+                Engine::post(Box::new(move || Engine::global().lost_keyboard(place)));
             }
             #[cfg(not(target_os = "linux"))]
             let _ = active;

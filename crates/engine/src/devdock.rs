@@ -676,6 +676,18 @@ wrap_window_delegate! {
         fn can_minimize(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { self.separate.into() }
         fn can_close(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { 1 }
         fn window_runtime_style(&self) -> RuntimeStyle { RuntimeStyle::CHROME }
+        // Docked `DevTools` that lose the keyboard may get it back by
+        // themselves, as their page does (`page_keyboard.rs`). A separate
+        // window gets it back from the system. Posted, as for the page.
+        fn on_window_activation_changed(&self, _window: Option<&mut Window>, active: ::std::os::raw::c_int) {
+            #[cfg(target_os = "linux")]
+            if active == 0 && !self.separate {
+                let place = crate::page_keyboard::KeyboardPlace::DevTools(self.id);
+                Engine::post(Box::new(move || Engine::global().lost_keyboard(place)));
+            }
+            #[cfg(not(target_os = "linux"))]
+            let _ = active;
+        }
     }
 }
 
