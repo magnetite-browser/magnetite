@@ -1270,6 +1270,21 @@ export function accentCss(c?: Color, alpha = 1): string {
   return `rgba(${f(red)}, ${f(green)}, ${f(blue)}, ${alpha})`;
 }
 
+type Named = Pick<Snapshot["profiles"][number], "name" | "is_default">;
+
+/**
+ * The name profile `p` goes by, wherever it shows. The default profile
+ * cannot be renamed and has one name in every place, in the language
+ * Magnetite runs in: the name it was saved with (in the language of the
+ * day it was made, or another browser's from an import) is never shown.
+ * No profile gives none, for the caller's own word.
+ */
+export function profileName(p: Named): string;
+export function profileName(p: Named | undefined): string | undefined;
+export function profileName(p: Named | undefined): string | undefined {
+  return p && (p.is_default ? t("spaces.profile_name.main") : p.name);
+}
+
 export function hostOf(url: string): string {
   try {
     return new URL(url).host.replace(/^www\./, "") || url;

@@ -85,7 +85,8 @@ pub(super) fn default_sidebar() -> SidebarSnapshot {
     let mut snap = SidebarSnapshot::new();
     snap.profiles.push(Profile {
         id: "default".into(),
-        name: magnetite_ui::t!("app.names.default_profile").into(),
+        // Never shown: the UI names the default profile in the language it runs in.
+        name: magnetite_ui::t!("spaces.profile_name.main").into(),
         is_default: true,
         ephemeral: false,
         color: None,

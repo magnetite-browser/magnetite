@@ -6,10 +6,10 @@
 // lists what only other profiles have with a button that opens its store
 // page in the profile chosen.
 import { useEffect, useState } from "react";
-import { send, type ExtensionInfo } from "../bridge";
+import { profileName, send, type ExtensionInfo } from "../bridge";
 import { language, t } from "../i18n";
 import { Field, Group, Switch } from "./fields";
-import { ProfilePick, profileName } from "./SpacesSection";
+import { ProfilePick } from "./SpacesSection";
 import type { Info } from "./types";
 
 export function ExtensionsSection({ info, reload }: { info: Info; reload: () => Promise<unknown> }) {
@@ -24,7 +24,7 @@ export function ExtensionsSection({ info, reload }: { info: Info; reload: () => 
   const inFront = info.spaces.find((s) => s.id === info.active_space)?.profile_id;
   const [chosen, setChosen] = useState<string>();
   const profile = (profiles.find((p) => p.id === chosen) ?? profiles.find((p) => p.id === inFront) ?? profiles.find((p) => p.is_default))?.id;
-  const name = profileName(profiles.find((p) => p.id === profile));
+  const name = profileName(profiles.find((p) => p.id === profile)) ?? t("spaces.profile_name.gone");
   const own = info.profile_extensions.find((x) => x.profile === profile);
   const here = own?.extensions ?? [];
   // The pins of the profile chosen; a change shows at once, the app's answer follows.
@@ -43,7 +43,7 @@ export function ExtensionsSection({ info, reload }: { info: Info; reload: () => 
     for (const extension of extensions) {
       if (here.some((e) => e.id === extension.id)) continue;
       const entry = elsewhere.get(extension.id) ?? { extension, inProfiles: [] };
-      entry.inProfiles.push(profileName(profiles.find((p) => p.id === other)));
+      entry.inProfiles.push(profileName(profiles.find((p) => p.id === other)) ?? t("spaces.profile_name.gone"));
       elsewhere.set(extension.id, entry);
     }
   }

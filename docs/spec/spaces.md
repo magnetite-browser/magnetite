@@ -139,7 +139,10 @@ background.
 
 A profile is an isolated browsing context: cookies, logins, site storage and
 extensions. Every space uses exactly one profile, and several spaces may
-share one. The default profile always exists.
+share one. The default profile always exists. It is called "Main"
+(German: "Hauptprofil") wherever a profile is named, in the sidebar, its
+menus, the command bar and Settings alike, and cannot be renamed; the name
+follows the language Magnetite runs in.
 
 - Changing a space's profile (space menu, or Settings → Spaces) closes
   the pages of that space; they load again in the new profile when shown.
@@ -161,7 +164,7 @@ Favorites) choose one of:
 
 | Choice | Profile | Logins |
 |---|---|---|
-| Main profile | the default profile | The main logins, shared by everything in the main profile. |
+| Main | the default profile | The main logins, shared by everything in the main profile. |
 | A profile by its name | a persistent profile | Its own logins, kept between restarts, shared by all that choose it. "A new profile" makes one named after the item. |
 | Private | a profile in memory | Its own logins, gone when Magnetite quits. Created per item and removed once nothing uses it. |
 

@@ -4,7 +4,7 @@
 import { SEPARATOR, type MenuItem, type MenuLeaf } from "./ContextMenu";
 import { SpaceIcon } from "./Glyphs";
 import type { RowContext, Section } from "./Rows";
-import { accentCss, IS_MAC, keyLabel, send, type Snapshot, type Space, type TabItem } from "./bridge";
+import { accentCss, IS_MAC, keyLabel, profileName, send, type Snapshot, type Space, type TabItem } from "./bridge";
 import { t } from "./i18n";
 import { keysLabel } from "./settings/shortcutKeys";
 
@@ -41,10 +41,10 @@ export function menuOf(groups: Partial<Record<Group, Entry[]>>): MenuItem[] {
 export function profileRow(profiles: Snapshot["profiles"], current: string | undefined, choose: (profile: Snapshot["profiles"][number]) => void, fresh: { title: string; run: () => void }): MenuItem {
   return {
     label: t("sidebar.tab_menu.profile"),
-    hint: profiles.find((p) => p.id === current)?.name,
+    hint: profileName(profiles.find((p) => p.id === current)),
     items: [
       ...profiles.map((p): MenuLeaf => ({
-        label: p.name,
+        label: profileName(p),
         dot: p.color ? accentCss(p.color) : "",
         selected: p.id === current,
         onClick: () => p.id !== current && choose(p),
@@ -69,7 +69,7 @@ export function moveRow(ctx: RowContext, move: (space: Space) => void): MenuItem
   const targets = movable.filter((sp) => sp.id !== ctx.spaceId);
   const showProfile = new Set(movable.map((sp) => sp.profile_id)).size > 1;
   const moveTo = (sp: Space) => ({
-    tag: showProfile ? (profiles.find((p) => p.id === sp.profile_id)?.name ?? t("sidebar.profile.fallback")) : undefined,
+    tag: showProfile ? (profileName(profiles.find((p) => p.id === sp.profile_id)) ?? t("sidebar.profile.fallback")) : undefined,
     onClick: () => move(sp),
   });
   const [first, ...others] = targets;

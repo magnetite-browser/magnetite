@@ -6,7 +6,7 @@ import { AdblockIcon, Archive, Back, BookmarkIcon, BracesIcon, CameraIcon, Close
 import { SEARCH_ENGINES } from "./settings/searchEngines";
 import { EXTERNAL_LINKS } from "./settings/externalLinks";
 import { ARCHIVE_AFTER, UNLOAD_AFTER } from "./settings/tabTimes";
-import { accentCss, applyAppearance, IS_MAC, keyLabel, send, type DefaultBrowser, type LinkRule, type Settings, type SiteSearch } from "./bridge";
+import { accentCss, applyAppearance, IS_MAC, keyLabel, profileName, send, type DefaultBrowser, type LinkRule, type Settings, type SiteSearch } from "./bridge";
 import { About } from "./settings/AboutSection";
 import { AdblockSection } from "./settings/AdblockSection";
 import { AutofillSection } from "./settings/AutofillSection";
@@ -23,7 +23,7 @@ import { SearchedSection, SearchResults } from "./settings/SearchResults";
 import { ShortcutsSection } from "./settings/ShortcutsSection";
 import { SiteCodeSection } from "./settings/SiteCodeSection";
 import { Favicon } from "./Favicon";
-import { favoriteName, FavoritesSection, ProfilePick, profileName, ProfilesSection, spaceOptions, SpacesSection } from "./settings/SpacesSection";
+import { favoriteName, FavoritesSection, ProfilePick, ProfilesSection, spaceOptions, SpacesSection } from "./settings/SpacesSection";
 import { SmartFoldersSection } from "./settings/SmartFoldersSection";
 import { SyncSection, type SyncJob } from "./settings/SyncSection";
 import type { Info, SettingsPatch } from "./settings/types";

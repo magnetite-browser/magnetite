@@ -8,7 +8,7 @@ import { Favicon } from "../Favicon";
 import { iconUrl, storeIcon } from "../backgrounds";
 import { Glyph, GLYPH_NAMES, glyphFor, SpaceIcon } from "../Glyphs";
 import { Forward } from "../Icons";
-import { accentCss, hostOf, send } from "../bridge";
+import { accentCss, hostOf, profileName, send } from "../bridge";
 import { useArmed } from "../dismiss";
 import { t } from "../i18n";
 import { ColourSwatches, OwnImage, SpaceLookFields } from "./AppearanceSection";
@@ -20,9 +20,6 @@ import type { Info, SettingsPatch } from "./types";
 
 type Space = Info["spaces"][number];
 type Profile = Info["profiles"][number];
-
-/** The name a profile goes by: the default one has none of its own. */
-export const profileName = (p: Profile | undefined) => (!p ? t("spaces.profile_name.gone") : p.is_default ? t("spaces.profile_name.main") : p.name);
 
 /** Choices of a profile list that are no profile: make one. */
 const NEW = "\u0000new";
@@ -308,7 +305,7 @@ function SpaceList({ info, reload, open }: { info: Info; reload: () => Promise<u
             {/* The rest of the row opens the space's page; the keyboard has the arrow for that. */}
             <button className="set-space-open" tabIndex={-1} aria-hidden="true" onClick={() => open("spaces", sp.id)} title={t("spaces.everything_about", { name: sp.title })}>
               <span className="set-hint block truncate" style={{ marginTop: 0 }}>
-                {isPrivate ? t("spaces.list.private_profile") : profileName(profile)}
+                {isPrivate ? t("spaces.list.private_profile") : (profileName(profile) ?? t("spaces.profile_name.gone"))}
                 {!sp.synced && ` · ${t("spaces.list.only_device")}`}
                 {sp.keys && ` · ${keysLabel(sp.keys)}`}
                 {sp.id === info.active_space && ` · ${t("spaces.list.current")}`}
@@ -497,7 +494,7 @@ function ProfileList({ info, reload, open }: { info: Info; reload: () => Promise
                 <Grip />
               </span>
               <span className="set-space-icon"><ProfileDot profile={p} /></span>
-              <span className="sr-only" data-search-name>{p.is_default ? name : t("spaces.profiles.search_name", { name: p.name })}</span>
+              <span className="sr-only" data-search-name>{t("spaces.profiles.search_name", { name })}</span>
               {p.is_default ? (
                 <span className="set-space-name set-label">{name}</span>
               ) : (
@@ -782,7 +779,7 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
         const heads = lists > 1 && (i === 0 || profileOf(info.favorites[i - 1]!) !== profileOf(f));
         return (
           <Fragment key={f.id}>
-          {heads && <div className="set-row set-fav-head">{profileName(info.profiles.find((p) => p.id === profileOf(f)))}</div>}
+          {heads && <div className="set-row set-fav-head">{profileName(info.profiles.find((p) => p.id === profileOf(f))) ?? t("spaces.profile_name.gone")}</div>}
           <div
             className="set-row set-space"
             data-search-row

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { byName } from "./byName";
 import { SpaceIcon } from "./Glyphs";
 import { MaskIcon } from "./Icons";
-import { IS_MAC, accentCss, send, type Space, type UiState } from "./bridge";
+import { IS_MAC, accentCss, profileName, send, type Space, type UiState } from "./bridge";
 import { useDismiss } from "./dismiss";
 import { keysLabel } from "./settings/shortcutKeys";
 import { rich, t } from "./i18n";
@@ -92,7 +92,7 @@ export function SpacePicker({ state, onClose }: { state: UiState; onClose: () =>
                 <div className="min-w-0 flex-1 truncate">{space.title}</div>
                 {(current || showProfile) && (
                   <span className="meta">
-                    {[current && t("sidebar.space_picker.current"), showProfile && profiles.find((p) => p.id === space.profile_id)?.name].filter(Boolean).join(" · ")}
+                    {[current && t("sidebar.space_picker.current"), showProfile && profileName(profiles.find((p) => p.id === space.profile_id))].filter(Boolean).join(" · ")}
                   </span>
                 )}
                 {keys && <kbd>{keysLabel(keys)}</kbd>}

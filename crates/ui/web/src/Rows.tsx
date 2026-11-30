@@ -6,7 +6,7 @@ import { Glyph, glyphFor } from "./Glyphs";
 import { dragging, dropIndex, endDrag, indexAfterTaking, movedIds, overRowMiddle, rowZone, sideOf, splittable, startDrag } from "./dnd";
 import { UnreadCount } from "./UnreadCount";
 import { countLabel } from "./DevBar";
-import { accentCss, findTab, hostOf, send, splitGroup, splitIds, type DeviceTab, type FavoriteList, type Folder, type SidebarNode, type Side, type Snapshot, type Snoozed, type SplitNode, type TabItem, type TabRuntime, type UiState } from "./bridge";
+import { accentCss, findTab, hostOf, profileName, send, splitGroup, splitIds, type DeviceTab, type FavoriteList, type Folder, type SidebarNode, type Side, type Snapshot, type Snoozed, type SplitNode, type TabItem, type TabRuntime, type UiState } from "./bridge";
 import { SEPARATOR, type MenuItem } from "./ContextMenu";
 import { MAX_PANES, menuOf, moveRow, tabMenu } from "./menus";
 import { language, t } from "./i18n";
@@ -268,7 +268,7 @@ export function FavoriteLists({ ctx, lists }: { ctx: RowContext; lists: Favorite
           before={before?.list === list.profile_id ? before.index : null}
           joining={joining?.list === list.profile_id ? joining : null}
           color={profileColor(profiles, list.profile_id)}
-          profile={mixed ? (profile(list.profile_id)?.name ?? t("sidebar.profile.fallback")) : undefined}
+          profile={mixed ? (profileName(profile(list.profile_id)) ?? t("sidebar.profile.fallback")) : undefined}
         />
       ))}
       {tipped && (

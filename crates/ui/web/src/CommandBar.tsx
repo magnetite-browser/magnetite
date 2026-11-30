@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { TIMEZONES } from "./DevBar";
 import { Favicon } from "./Favicon";
 import { Arrow, Command as CommandIcon } from "./Icons";
-import { IS_MAC, findTab, findTabInSpace, hostOf, send, type Command, type DevServer, type PaletteMode, type SearchResult, type Side, type SiteSearch, type UiState } from "./bridge";
+import { IS_MAC, findTab, findTabInSpace, hostOf, profileName, send, type Command, type DevServer, type PaletteMode, type SearchResult, type Side, type SiteSearch, type UiState } from "./bridge";
 import { useDismiss } from "./dismiss";
 import { rich, t } from "./i18n";
 import type { English } from "./i18n/english.gen";
@@ -111,7 +111,7 @@ function tabActions(state: UiState): Action[] {
     const home = owner ?? favorites.find((f) => f.items.some((item) => item.id === id));
     const own = (profiles.find((p) => p.id === tab.profile_id) ?? profiles.find((p) => p.id === home?.profile_id))?.id;
     for (const p of profiles) {
-      if (p.id !== own && !p.ephemeral) actions.push({ id: `split_as_${p.id}`, title: t("commandBar.tab_commands.split_as.title", { profile: p.name }), keywords: tabKeywords("split_as"), cmd: { cmd: "dev_split_as", profile: p.id } });
+      if (p.id !== own && !p.ephemeral) actions.push({ id: `split_as_${p.id}`, title: t("commandBar.tab_commands.split_as.title", { profile: profileName(p) }), keywords: tabKeywords("split_as"), cmd: { cmd: "dev_split_as", profile: p.id } });
     }
   }
   const duplicate = t("commandBar.tab_commands.duplicate.title");

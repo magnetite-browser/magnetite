@@ -16,7 +16,7 @@ import { NewMenu } from "./NewMenu";
 import { ExtensionBar, PinnedExtensions } from "./PinnedExtensions";
 import { DeviceTabRow, FavoriteLists, NodeList, RenameInput, SplitRow, TabRow, countTabs, dropAmongPinned, movedUnder, profileColor, type RowContext } from "./Rows";
 import { windowBackground } from "./backgrounds";
-import { IS_LINUX, IS_MAC, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, findTab, findTabInSpace, hostOf, onNotice, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
+import { IS_LINUX, IS_MAC, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, findTab, findTabInSpace, hostOf, onNotice, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, profileName, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
 import { IconPicker, SpaceIcon } from "./Glyphs";
 import { SpaceSwitcher } from "./SpaceSwitcher";
 import { dragging, endDrag, indexAfterTaking, movedIds } from "./dnd";
@@ -268,7 +268,7 @@ export function App() {
           ) : (
             <span className="truncate">{space.title}</span>
           )}
-          {spaceProfile && renamingSpace !== space.id && <span className="space-profile" data-profile={profileColor(state.sidebar.profiles, spaceProfile.id) ? true : undefined} style={{ ["--profile" as string]: profileColor(state.sidebar.profiles, spaceProfile.id) }} title={t("sidebar.space.profile", { name: spaceProfile.name })}>{spaceProfile.name}</span>}
+          {spaceProfile && renamingSpace !== space.id && <span className="space-profile" data-profile={profileColor(state.sidebar.profiles, spaceProfile.id) ? true : undefined} style={{ ["--profile" as string]: profileColor(state.sidebar.profiles, spaceProfile.id) }} title={t("sidebar.space.profile", { name: profileName(spaceProfile) })}>{profileName(spaceProfile)}</span>}
           <button className="ib sm ml-auto opacity-0 group-hover:opacity-100" title={t("sidebar.space.options")} onClick={(e) => spaceMenu(e.clientX, e.clientY)}><Dots width={14} height={14} /></button>
         </div>
         )}
