@@ -11,7 +11,8 @@ use magnetite_engine::{ContentId, MediaState, MemoryPressure};
 use super::history::page_of;
 use super::settings::{MAX_ARCHIVE_DAYS, NEVER_ARCHIVE};
 use super::{
-    AppState, ArchivedTab, ChosenProfile, NewTabPlace, Peek, PeekOver, TabRuntime, new_id, now,
+    AppState, ArchivedTab, ChosenProfile, NewTabPlace, Peek, PeekOver, TabRuntime, TodayEnd,
+    new_id, now,
 };
 
 /// The page of `split` whose row shows the split in space `sp`: the first
@@ -355,13 +356,13 @@ impl AppState {
         }
     }
 
-    /// Tab `id`, just opened at the top of Today by the page of tab
-    /// `opener`, goes below that tab's row if Settings → Links says so and
-    /// both are in the Today list of one space (a pinned tab's or a
-    /// favorite's new tab stays at the top, as does one that went to
-    /// another space). A split the opener is in is one row, at its first
-    /// page with a row in the space (`split_row`): the tab goes below it,
-    /// or stays at the top when that row is a pinned one. The tabs the
+    /// Tab `id`, just opened in Today by the page of tab `opener`, goes
+    /// below that tab's row if Settings → Links says so and both are in the
+    /// Today list of one space (a pinned tab's or a favorite's new tab stays
+    /// with the other new tabs, as does one that went to another space). A
+    /// split the opener is in is one row, at its first page with a row in
+    /// the space (`split_row`): the tab goes below it, or stays with the
+    /// other new tabs when that row is a pinned one. The tabs the
     /// row's pages opened before, and the tabs those opened, stay between,
     /// so links opened one after the other read from the top down.
     pub fn place_below_opener(&mut self, id: &str, opener: &str) {
@@ -406,7 +407,7 @@ impl AppState {
         self.runtime.entry(id.to_string()).or_default().opener = Some(opener.to_string());
     }
 
-    /// Page `p` becomes a Today tab at the top of space `space`: its window
+    /// Page `p` becomes a new Today tab of space `space`: its window
     /// and what is known about it carry over, and it stays in its profile
     /// (its page already runs there), also when that is not the space's.
     /// The tab's title comes without the page's unread count, which its
@@ -580,8 +581,9 @@ impl AppState {
         None
     }
 
-    /// A new tab at the top of Today of space `space_id`. In the private
-    /// space it gets a profile of its own (`private.rs`).
+    /// A new tab of space `space_id`, at the end of Today that Settings
+    /// names (`new_tabs_at`). In the private space it gets a profile of its
+    /// own (`private.rs`).
     pub fn new_today_tab(&mut self, space_id: &str, url: &str, title: &str) -> Id {
         let id = new_id();
         let profile_id =
@@ -592,8 +594,9 @@ impl AppState {
             profile_id,
             ..TabItem::new(id.clone(), url, title)
         };
+        let bottom = self.settings.new_tabs_at == TodayEnd::Bottom;
         if let Some(s) = self.space_mut(space_id) {
-            s.today.insert(0, tab);
+            s.today.insert(if bottom { s.today.len() } else { 0 }, tab);
         }
         id
     }
@@ -1094,6 +1097,25 @@ mod tests {
         let elsewhere = s.new_today_tab("two", "https://example.org/", "far");
         s.place_below_opener(&elsewhere, "c");
         assert_eq!(s.space("two").unwrap().today[0].id, elsewhere);
+    }
+
+    #[test]
+    fn new_tabs_go_to_the_end_of_today_settings_name() {
+        let mut s = state();
+        let space = s.active_space.clone();
+        let today = |s: &AppState| -> Vec<String> {
+            let tabs = s.active_space().today.iter();
+            tabs.map(|t| t.title.clone()).collect()
+        };
+        s.new_today_tab(&space, "https://example.org/", "top");
+        s.settings.new_tabs_at = TodayEnd::Bottom;
+        s.new_today_tab(&space, "https://example.org/", "bottom");
+        assert_eq!(today(&s), ["top", "a", "b", "c", "bottom"]);
+        // Below its opener still puts a page's tab right under that tab.
+        s.settings.new_tab_place = NewTabPlace::Below;
+        let id = s.new_today_tab(&space, "https://example.org/", "a1");
+        s.place_below_opener(&id, "a");
+        assert_eq!(today(&s), ["top", "a", "a1", "b", "c", "bottom"]);
     }
 
     #[test]

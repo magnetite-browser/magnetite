@@ -314,6 +314,13 @@ export function SettingsPage() {
           </Field>
           </Group>
           <Group title={t("settings.tabs.getting_around.title")}>
+          <Field side label={t("settings.tabs.getting_around.new_tabs.label")} hint={t("settings.tabs.getting_around.new_tabs.hint")}>
+            <div className="seg">
+              {([["top", t("settings.tabs.getting_around.new_tabs.top")], ["bottom", t("settings.tabs.getting_around.new_tabs.bottom")]] as const).map(([end, label]) => (
+                <button key={end} data-on={settings.new_tabs_at === end || undefined} aria-pressed={settings.new_tabs_at === end} onClick={() => update({ new_tabs_at: end })}>{label}</button>
+              ))}
+            </div>
+          </Field>
           <Field side label={t("settings.tabs.getting_around.ctrl_tab.label", { ctrl })} hint={t("settings.tabs.getting_around.ctrl_tab.hint", { ctrl })}>
             <div className="seg">
               {([["recent", t("settings.tabs.getting_around.ctrl_tab.recent")], ["sidebar", t("settings.tabs.getting_around.ctrl_tab.sidebar")]] as const).map(([order, label]) => (

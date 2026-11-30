@@ -64,7 +64,7 @@ it as a tab, or put it beside the current tab in split view.
 | Action | How | Result |
 |---|---|---|
 | Close | `Esc`, a click on the dimmed area, the close button | The page is dropped: not archived, nothing saved |
-| Keep as tab | `Cmd+O`, "Open as tab", "Keep" in the sidebar | A Today tab at the top of the active space |
+| Keep as tab | `Cmd+O`, "Open as tab", "Keep" in the sidebar | A new Today tab of the active space, at the top or bottom as new tabs go (`sidebar.md`) |
 | Open in split view | The split button | A Today tab right of the current tab |
 
 - On macOS and Linux the buttons are a column of round buttons right of

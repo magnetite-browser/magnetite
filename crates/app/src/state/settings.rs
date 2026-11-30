@@ -51,8 +51,9 @@ pub struct Settings {
     /// What a link a page opens in a new tab (Open Link in New Tab,
     /// ⌘-click, middle click) does. This device's own choice, never synced.
     pub new_tab_links: NewTabLinks,
-    /// Where the tab of such a link goes in Today: at the top, or below the
-    /// tab whose page opened it. This device's own choice, never synced.
+    /// Where the tab of such a link goes in Today: with the other new tabs
+    /// (`new_tabs_at`), or below the tab whose page opened it. This
+    /// device's own choice, never synced.
     pub new_tab_place: NewTabPlace,
     /// Links from other apps: "mini" (a mini window, the default), "tab" or
     /// "peek". Synced: a version that does not know a value takes the
@@ -128,6 +129,10 @@ pub struct Settings {
     pub check_updates: bool,
     /// What a click on the sidebar's archive and downloads button opens.
     pub library_opens: LibraryView,
+    /// Which end of Today new tabs go to, and the New Tab row with them.
+    /// Tabs that come back (restored, unpinned, moved) go to the top
+    /// either way. This device's own choice, never synced.
+    pub new_tabs_at: TodayEnd,
     /// The order `Ctrl+Tab` goes through the tabs in. This device's own
     /// choice, never synced.
     pub tab_order: TabOrder,
@@ -566,7 +571,22 @@ pub enum NewTabPlace {
     /// Below the tab whose page opened it, after the tabs that page opened
     /// before and the tabs those opened (`AppState::place_below_opener`).
     Below,
-    /// At the top of Today, as every new tab. Last: `serde(other)` has to be.
+    /// With the other new tabs, at the end of Today they go to
+    /// (`Settings::new_tabs_at`); stored as "top", the only end there was.
+    /// Last: `serde(other)` has to be.
+    #[default]
+    #[serde(other)]
+    Top,
+}
+
+/// The end of Today that new tabs go to (Settings → Tabs and archive). A
+/// value this version does not know reads as the default, as for
+/// `NewTabLinks`.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum TodayEnd {
+    Bottom,
+    /// Last: `serde(other)` has to be.
     #[default]
     #[serde(other)]
     Top,
@@ -987,6 +1007,7 @@ impl Default for Settings {
             chromium_pins_seen: HashMap::new(),
             check_updates: true,
             library_opens: LibraryView::Archive,
+            new_tabs_at: TodayEnd::Top,
             tab_order: TabOrder::Recent,
             autofill: magnetite_engine::AutofillPrefs::default(),
             global_privacy_control: false,
@@ -1312,6 +1333,10 @@ mod tests {
         assert_eq!(odd.new_tab_place, NewTabPlace::Top);
         let below: Settings = serde_json::from_str(r#"{"new_tab_place":"below"}"#).unwrap();
         assert_eq!(below.new_tab_place, NewTabPlace::Below);
+        let side: Settings = serde_json::from_str(r#"{"new_tabs_at":"left"}"#).unwrap();
+        assert_eq!(side.new_tabs_at, TodayEnd::Top);
+        let bottom: Settings = serde_json::from_str(r#"{"new_tabs_at":"bottom"}"#).unwrap();
+        assert_eq!(bottom.new_tabs_at, TodayEnd::Bottom);
     }
 
     /// Appearance saved before the top bar existed keeps its values and

@@ -113,7 +113,7 @@ impl Spot {
     }
 }
 
-/// Where tab `id`, which an extension just opened at the top of Today,
+/// Where tab `id`, which an extension just opened with the new tabs of Today,
 /// goes as the extension asked (`chrome.tabs.create`'s `index` and
 /// `pinned`): right before or after the row of tab `next_to`, when that row
 /// is in the list the tab is to be in, of the same space: Today, or the

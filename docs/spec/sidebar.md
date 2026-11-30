@@ -36,8 +36,13 @@ From top to bottom:
    hidden, the divider shows their number in that place ("5 pinned"), and a
    click there shows them again. A hidden pinned tab that is in front keeps
    its row. The sidebar page remembers this per space on the device.
-7. The **New Tab** row, then the **Today** tabs. New tabs appear at the top
-   (a page's new tab can go below its tab instead, "Tab rows" below).
+7. The **New Tab** row, then the **Today** tabs. New tabs appear at the top.
+   With Settings → Tabs and archive → "New tabs go to" set to "Bottom"
+   they appear at the bottom instead, and the New Tab row moves below the
+   Today tabs with them; tabs that come back (restored, unpinned, moved
+   from another space) still go to the top. This device's own,
+   `settings.new_tabs_at` (`"top"` or `"bottom"`); it is not synced. A
+   page's new tab can go below its tab instead ("Tab rows" below).
 8. **Footer**: the button for bookmarks, the history, downloads and the
    archive (`bookmarks.md`, `history.md`, `downloads.md`, `archive.md`; its menu also opens
    Settings), one icon
@@ -107,7 +112,8 @@ the row turns the icon into a back arrow that takes the page back.
   to the new tab. The choice is this device's own, `settings.new_tab_links`
   (`"inactive"`, `"load"` or `"switch"`) in `state.json`; it is not
   synced. A tab of the hidden private space stays behind in every case.
-- **Where such a tab goes.** At the top of Today, as every new tab. With
+- **Where such a tab goes.** With the other new tabs, at the top of Today
+  or at the bottom ("New tabs go to", above). With
   Settings → Links → "Where the new tab goes" set to "below the tab it came
   from", a tab that a tab's page opens (a link in a new tab, `window.open`,
   a middle click on back, forward or reload) goes directly below that tab
@@ -115,12 +121,13 @@ the row turns the icon into a back arrow that takes the page back.
   those opened, stay between them, so several links read in the order they
   were opened. Below a split means below its row, which shows at its first
   page that has a row (its other pages show none); a split whose row is with
-  the pinned tabs leaves the tab at the top. The tabs a split's pages opened
-  count as its row's. The tab of a pinned tab, a favorite, a peek, a mini
-  window, a web panel or an extension, and one that goes to another space,
-  is at the top; so are a link from another app (no tab opened it, and a
-  rule may send it to another space), the command bar's new tab, kept peeks
-  and mini windows and restored tabs. Which tab opened which is not saved:
+  the pinned tabs leaves the tab with the other new tabs. The tabs a split's
+  pages opened count as its row's. The tab of a pinned tab, a favorite, a
+  peek, a mini window, a web panel or an extension, and one that goes to
+  another space, goes with the other new tabs; so do a link from another app
+  (no tab opened it, and a rule may send it to another space), the command
+  bar's new tab and kept peeks and mini windows. Restored tabs go to the
+  top. Which tab opened which is not saved:
   after a restart the next tab of a page goes directly below it. This
   device's own, `settings.new_tab_place` (`"top"` or `"below"`); it is not
   synced.

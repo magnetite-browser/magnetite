@@ -87,8 +87,8 @@ A row above the page holds, from left to right:
 
 ## Moving into a space
 
-"Open in <space>", the menu or `Cmd+O` makes the page a Today tab at the
-top of that space. The page keeps its window, so it does not reload, and
+"Open in <space>", the menu or `Cmd+O` makes the page a new Today tab of
+that space, at the top or bottom as new tabs go (`sidebar.md`). The page keeps its window, so it does not reload, and
 the tab knows at once what the page was doing (history, media, connection),
 as a kept peek does. It stays in its profile, also when that is not the
 space's. The main window comes to the front with the tab active, switching

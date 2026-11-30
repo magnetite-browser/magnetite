@@ -225,8 +225,8 @@
       },
       "place": {
         "label": "Wo der neue Tab erscheint",
-        "hint": "Mit „unter dem Tab“ bleibt ein Tab bei der Seite, die ihn geöffnet hat; mehrere Links von einer Seite folgen in der Reihenfolge, in der sie geöffnet wurden. Ein eigener neuer Tab (Befehlsleiste) steht immer oben in „Heute“.",
-        "top": "oben in „Heute“",
+        "hint": "Mit „unter dem Tab“ bleibt ein Tab bei der Seite, die ihn geöffnet hat; mehrere Links von einer Seite folgen in der Reihenfolge, in der sie geöffnet wurden. Deine eigenen neuen Tabs kommen dahin, wo es unter „Tabs und Archiv“ eingestellt ist.",
+        "top": "zu den anderen neuen Tabs",
         "below": "unter dem Tab, von dem er kommt"
       }
     },
@@ -267,6 +267,12 @@
     },
     "getting_around": {
       "title": "Zwischen Tabs wechseln",
+      "new_tabs": {
+        "label": "Position neuer Tabs",
+        "hint": "Oben oder unten bei deinen Heute-Tabs, zusammen mit der Zeile „Neuer Tab“. Wiederhergestellte und gelöste Tabs kommen immer oben hinein.",
+        "top": "Oben",
+        "bottom": "Unten"
+      },
       "ctrl_tab": {
         "label": "{ctrl}+Tab wechselt durch die Tabs",
         "hint": "„Nach letzter Nutzung“: Einmal drücken führt zum Tab, den du davor genutzt hast; halte {ctrl} gedrückt und drücke erneut Tab, um weiter zurückzugehen. „In Reihenfolge der Seitenleiste“: Zeile für Zeile die Seitenleiste hinunter.",

@@ -171,6 +171,15 @@ export function App() {
     .sort((a, b) => Number(b.media.playing) - Number(a.media.playing))
     .slice(0, 2);
 
+  // The New Tab row sits at the end of Today that new tabs go to, so a new tab shows next to it.
+  const newTabsAtBottom = state.settings.new_tabs_at === "bottom";
+  const newTabRow = (
+    <button className="row newtab w-full" onClick={() => send({ cmd: "open_palette", mode: "new" })} title={`${isPrivate ? t("sidebar.today.new_private_tab_title") : t("sidebar.today.new_tab_title")}${keysHint(state.keys, "new_tab")}`}>
+      <span className="icon-slot"><Plus width={15} height={15} /></span>
+      <span className="title text-left">{isPrivate ? t("sidebar.today.new_private_tab") : t("common.new_tab")}</span>
+    </button>
+  );
+
   // Shown over the library views too: "That file was moved or deleted" answers a click in Downloads.
   const noticeBox = notice && <div className="notice" role="status">{notice}</div>;
   // The pages cover the window's own buttons while the sidebar is hidden; the top bar keeps them.
@@ -303,14 +312,12 @@ export function App() {
             onDragOver={(e) => dragging()?.kind === "tab" && e.preventDefault()}
             onDrop={(e) => { if ((e.target as HTMLElement).closest(".row")) return; e.preventDefault(); dropToday(space.today.length); endDrag(); }}
           >
-            <button className="row newtab w-full" onClick={() => send({ cmd: "open_palette", mode: "new" })} title={`${isPrivate ? t("sidebar.today.new_private_tab_title") : t("sidebar.today.new_tab_title")}${keysHint(state.keys, "new_tab")}`}>
-              <span className="icon-slot"><Plus width={15} height={15} /></span>
-              <span className="title text-left">{isPrivate ? t("sidebar.today.new_private_tab") : t("common.new_tab")}</span>
-            </button>
+            {!newTabsAtBottom && newTabRow}
             {looseSplit && <SplitRow ctx={ctx} split={looseSplit} />}
             {space.today.map((t, i) => (
               <TabRow key={t.id} ctx={ctx} tab={t} section="today" index={i} onDropAt={dropToday} />
             ))}
+            {newTabsAtBottom && newTabRow}
             {deviceTabs.map((t) => <DeviceTabRow key={t.id} tab={t} />)}
           </div>
         </div>

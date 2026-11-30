@@ -381,6 +381,8 @@ export interface Settings {
   check_updates: boolean;
   /** What a click on the sidebar's archive and downloads button opens. */
   library_opens: LibraryView;
+  /** Which end of Today new tabs go to, and the New Tab row with them. */
+  new_tabs_at: "top" | "bottom";
   /** The order Ctrl+Tab goes through the tabs in: by last use, or as the sidebar lists them. */
   tab_order: "recent" | "sidebar";
   /** Chromium's password manager and autofill: which parts are on (Settings → Passwords and autofill). */

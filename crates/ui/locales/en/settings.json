@@ -225,8 +225,8 @@
       },
       "place": {
         "label": "Where the new tab goes",
-        "hint": "Below keeps a tab next to the page that opened it; several links opened from one page follow in the order they were opened. A new tab of your own (the command bar) is always at the top of Today.",
-        "top": "at the top of Today",
+        "hint": "Below keeps a tab next to the page that opened it; several links opened from one page follow in the order they were opened. Your own new tabs go where Tabs and archive says.",
+        "top": "with the other new tabs",
         "below": "below the tab it came from"
       }
     },
@@ -267,6 +267,12 @@
     },
     "getting_around": {
       "title": "Getting around",
+      "new_tabs": {
+        "label": "New tabs go to",
+        "hint": "The top or the bottom of your Today tabs, with the New Tab row. Restored and unpinned tabs always come back at the top.",
+        "top": "Top",
+        "bottom": "Bottom"
+      },
       "ctrl_tab": {
         "label": "{ctrl}+Tab goes through the tabs",
         "hint": "By last use: one press goes to the tab used before this one; hold {ctrl} and press Tab again to go further back. In sidebar order: down the sidebar, row by row.",
