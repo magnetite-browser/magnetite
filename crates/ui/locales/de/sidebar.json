@@ -37,6 +37,8 @@
   "today": {
     "clear_title": "Alle Heute-Tabs archivieren",
     "clear_private_title": "Alle privaten Tabs schließen",
+    "clear_others_title": "Die anderen Heute-Tabs archivieren",
+    "clear_private_others_title": "Die anderen privaten Tabs schließen",
     "new_tab_title": "Neuer Tab",
     "new_private_tab_title": "Neuer privater Tab",
     "new_private_tab": "Neuer privater Tab",

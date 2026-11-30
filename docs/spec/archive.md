@@ -9,8 +9,11 @@ share the archive (below, "On other devices").
 
 - Closing a Today tab: `Cmd+W`, the close button of the row, middle-click,
   or Archive in the context menu.
-- **Clear** on the divider above Today, or the command "Archive all Today
-  tabs": every Today tab of the current space.
+- **Clear** on the divider above Today: every Today tab of the current
+  space but the tab in front and the other pages of its split, or every
+  one with "Clear keeps the tab you are on" off (`sidebar.md`). The
+  command "Archive all Today tabs" archives every one; "Close other Today
+  tabs" keeps the active tab and its split.
 - Auto-archive (below).
 - Deleting a space: its pinned and Today tabs. A pinned one comes back as a
   Today tab.

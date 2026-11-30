@@ -421,7 +421,8 @@ pub(super) enum UiCommand {
         #[serde(default)]
         id: Option<String>,
     },
-    /// Archive the Today tabs of the current space, all but `keep`.
+    /// Archive the Today tabs of the current space, all but `keep` and the
+    /// other pages of its split (`AppState::today_to_clear`).
     ArchiveToday {
         #[serde(default)]
         keep: Option<String>,
@@ -1579,15 +1580,7 @@ impl MagnetiteApp {
             UiCommand::TakeDeviceTab { id } => self.take_device_tab_by_id(engine, &id),
             UiCommand::ArchiveToday { keep } => {
                 let contents = self.with_state(|s| {
-                    let space = s.active_space.clone();
-                    let ids: Vec<String> = s
-                        .space(&space)
-                        .map(|sp| sp.today.iter().map(|t| t.id.clone()).collect())
-                        .unwrap_or_default();
-                    let ids: Vec<String> = ids
-                        .into_iter()
-                        .filter(|id| Some(id) != keep.as_ref())
-                        .collect();
+                    let ids = s.today_to_clear(&s.active_space, keep.as_deref());
                     ids.iter()
                         .filter_map(|id| s.archive_tab(id))
                         .collect::<Vec<_>>()

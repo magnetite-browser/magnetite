@@ -246,6 +246,10 @@
         "label": "Archive Today tabs after",
         "hint": "Pinned tabs and favorites are left where they are."
       },
+      "clear_keeps_current": {
+        "label": "Clear keeps the tab you are on",
+        "hint": "Clear, above your Today tabs, archives all of them but the tab in front and the other pages of its split view. Off: it archives every Today tab."
+      },
       "keep_archived": {
         "label": "Keep archived tabs for",
         "hint": "Older ones are deleted from the archive for good, with sync on every device of your chain. A tab can also be removed by hand in the archive view.",

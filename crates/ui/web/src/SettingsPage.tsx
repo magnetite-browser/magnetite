@@ -294,6 +294,7 @@ export function SettingsPage() {
               {ARCHIVE_AFTER.map((a) => <option key={a.hours} value={a.hours}>{a.label}</option>)}
             </select>
           </Field>
+          <Toggle label={t("settings.tabs.tidying.clear_keeps_current.label")} hint={t("settings.tabs.tidying.clear_keeps_current.hint")} checked={settings.clear_keeps_current} onChange={(v) => update({ clear_keeps_current: v })} />
           <Retention
             key={settings.archive_days}
             label={t("settings.tabs.tidying.keep_archived.label")}

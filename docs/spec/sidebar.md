@@ -32,7 +32,11 @@ From top to bottom:
    the lists under it (pinned, divider, Today) scroll on their own.
 6. A divider. On hover it shows **Hide pinned** at its left, which hides
    the pinned tabs and folders of the space, and **Clear** at its right,
-   which archives all Today tabs of the space. While the pinned tabs are
+   which archives the Today tabs of the space: all but the tab in front
+   and the other pages of its split, or all of them with Settings → Tabs
+   and archive → "Clear keeps the tab you are on" turned off (on by
+   default; this device's own, `settings.clear_keeps_current`). It shows
+   only while there is a Today tab to archive. While the pinned tabs are
    hidden, the divider shows their number in that place ("5 pinned"), and a
    click there shows them again. A hidden pinned tab that is in front keeps
    its row. The sidebar page remembers this per space on the device.

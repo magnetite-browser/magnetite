@@ -144,7 +144,7 @@ sidebar does (`sidebar.md`). "Move tab to" puts it at the top of that
 space's Today tabs. "Duplicate tab" opens the tab's address as a new Today
 tab of the current space (a favorite gets a copy next to it, in its
 profile). "Close other Today tabs" archives every Today tab of the current
-space but the active one. "Print page" prints the page in front, a peek
+space but the active one and the other pages of its split. "Print page" prints the page in front, a peek
 included (`site-controls.md`).
 
 "New space" creates a space named "New space" at once; `Cmd+Shift+N` asks

@@ -151,6 +151,11 @@ export function App() {
   const frontPinned = pinnedOpen ? null : [state.active_tab, state.web_panel]
     .flatMap((id) => (id ? [[...splitAt].find(([, split]) => splitIds(split).includes(id))?.[0] ?? id] : []))
     .reduce<ReturnType<typeof pinnedTab>>((found, id) => found ?? pinnedTab(space.pinned, id), null);
+  // Clear archives every Today tab but, by the setting, the tab in front and the other pages of its split.
+  const clearKeeps = state.settings.clear_keeps_current ? state.active_tab ?? undefined : undefined;
+  const keptByClear = new Set(clearKeeps ? state.splits.map(splitIds).find((ids) => ids.includes(clearKeeps)) ?? [clearKeeps] : []);
+  const clearKeepsOne = space.today.some((t) => keptByClear.has(t.id));
+  const clearable = space.today.some((t) => !keptByClear.has(t.id));
   const pickSpaceIcon = (x: number, y: number) =>
     pickIcon({ x, y }, space.icon, (g) => g && send({ cmd: "rename_space", id: space.id, icon: g }));
   const activeRt = state.active_tab ? state.runtime[state.active_tab] : undefined;
@@ -304,7 +309,7 @@ export function App() {
               </button>
             )}
             <hr />
-            {space.today.length > 0 && <button title={isPrivate ? t("sidebar.today.clear_private_title") : t("sidebar.today.clear_title")} onClick={(e) => !movedUnder(e) && send({ cmd: "archive_today" })}>{t("common.clear")}</button>}
+            {clearable && <button title={clearKeepsOne ? (isPrivate ? t("sidebar.today.clear_private_others_title") : t("sidebar.today.clear_others_title")) : (isPrivate ? t("sidebar.today.clear_private_title") : t("sidebar.today.clear_title"))} onClick={(e) => !movedUnder(e) && send({ cmd: "archive_today", keep: clearKeeps })}>{t("common.clear")}</button>}
           </div>
 
           <div

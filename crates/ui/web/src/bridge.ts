@@ -383,6 +383,8 @@ export interface Settings {
   library_opens: LibraryView;
   /** Which end of Today new tabs go to, and the New Tab row with them. */
   new_tabs_at: "top" | "bottom";
+  /** Clear, above Today, leaves the tab in front and the other pages of its split. */
+  clear_keeps_current: boolean;
   /** The order Ctrl+Tab goes through the tabs in: by last use, or as the sidebar lists them. */
   tab_order: "recent" | "sidebar";
   /** Chromium's password manager and autofill: which parts are on (Settings → Passwords and autofill). */

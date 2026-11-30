@@ -133,6 +133,10 @@ pub struct Settings {
     /// Tabs that come back (restored, unpinned, moved) go to the top
     /// either way. This device's own choice, never synced.
     pub new_tabs_at: TodayEnd,
+    /// Clear, on the divider above Today, leaves the tab in front and the
+    /// other pages of its split; off: it archives every Today tab. This
+    /// device's own choice, never synced.
+    pub clear_keeps_current: bool,
     /// The order `Ctrl+Tab` goes through the tabs in. This device's own
     /// choice, never synced.
     pub tab_order: TabOrder,
@@ -1008,6 +1012,7 @@ impl Default for Settings {
             check_updates: true,
             library_opens: LibraryView::Archive,
             new_tabs_at: TodayEnd::Top,
+            clear_keeps_current: true,
             tab_order: TabOrder::Recent,
             autofill: magnetite_engine::AutofillPrefs::default(),
             global_privacy_control: false,

@@ -581,6 +581,21 @@ impl AppState {
         None
     }
 
+    /// The Today tabs of space `space` that Clear archives: all but `keep`
+    /// and, when `keep` is a page of a split, the split's other pages, which
+    /// share its row.
+    pub fn today_to_clear(&self, space: &str, keep: Option<&str>) -> Vec<Id> {
+        let kept = keep.map_or_else(Vec::new, |k| {
+            let k = k.to_string();
+            (self.splits.iter().find(|t| t.contains(&k))).map_or_else(|| vec![k], SplitNode::ids)
+        });
+        (self.space(space).iter())
+            .flat_map(|sp| &sp.today)
+            .filter(|t| !kept.contains(&t.id))
+            .map(|t| t.id.clone())
+            .collect()
+    }
+
     /// A new tab of space `space_id`, at the end of Today that Settings
     /// names (`new_tabs_at`). In the private space it gets a profile of its
     /// own (`private.rs`).
@@ -1116,6 +1131,25 @@ mod tests {
         let id = s.new_today_tab(&space, "https://example.org/", "a1");
         s.place_below_opener(&id, "a");
         assert_eq!(today(&s), ["top", "a", "a1", "b", "c", "bottom"]);
+    }
+
+    #[test]
+    fn clear_leaves_the_kept_tab_with_the_pages_of_its_split() {
+        let mut s = state();
+        let space = s.active_space.clone();
+        assert_eq!(s.today_to_clear(&space, None), ["a", "b", "c"]);
+        assert_eq!(s.today_to_clear(&space, Some("b")), ["a", "c"]);
+        // Split a | c: either page keeps the whole split.
+        let mut split = SplitNode::pane("a".to_string());
+        split.insert(
+            &"a".to_string(),
+            "c".to_string(),
+            magnetite_core::split::Side::Right,
+        );
+        s.splits = vec![split];
+        assert_eq!(s.today_to_clear(&space, Some("c")), ["b"]);
+        // A pinned tab in front keeps no Today tab.
+        assert_eq!(s.today_to_clear(&space, Some("p")), ["a", "b", "c"]);
     }
 
     #[test]

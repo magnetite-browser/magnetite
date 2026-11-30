@@ -39,9 +39,10 @@ A section's name has no "&": "Tabs and archive".
   of their own), to a link a page opens in a new tab (wait, load in the
   background, or switch to it) and to a link that is copied (trackers
   removed).
-- **Tabs and archive** has when tabs are archived and suspended, how long the
-  archive keeps them, which end of Today new tabs go to, the order of
-  Ctrl+Tab and what the archive button opens.
+- **Tabs and archive** has when tabs are archived and suspended, whether
+  Clear keeps the tab you are on, how long the archive keeps them, which
+  end of Today new tabs go to, the order of Ctrl+Tab and what the archive
+  button opens.
 - **Spaces** lists the spaces and has a page for each space (below).
 - **Profiles**, **Favorites** and **Bookmarks** are below too.
 - **Permissions** has the order of cameras and of microphones, and lists

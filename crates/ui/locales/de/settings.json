@@ -246,6 +246,10 @@
         "label": "Heute-Tabs archivieren nach",
         "hint": "Angeheftete Tabs und Favoriten bleiben, wo sie sind."
       },
+      "clear_keeps_current": {
+        "label": "„Leeren“ behält den aktuellen Tab",
+        "hint": "„Leeren“ über deinen Heute-Tabs archiviert alle außer dem Tab im Vordergrund und den übrigen Seiten seiner Split View. Ist die Option aus, archiviert es alle Heute-Tabs."
+      },
       "keep_archived": {
         "label": "Archivierte Tabs behalten für",
         "hint": "Ältere Tabs werden endgültig aus dem Archiv gelöscht, mit Sync auf allen Geräten deiner Kette. Einzelne Tabs kannst du auch selbst in der Archivansicht entfernen.",
