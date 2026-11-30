@@ -108,6 +108,10 @@
       "label": "Daten und Datenschutz",
       "intro": "Keine Telemetrie, kein Magnetite-Konto. Hier steht, was Magnetite auf diesem Computer speichert und mit welchen wenigen Servern es sich verbindet."
     },
+    "network": {
+      "label": "Netzwerk",
+      "intro": "Wie Magnetite Websites erreicht."
+    },
     "about": {
       "label": "Über Magnetite",
       "title": "Über Magnetite",
@@ -436,6 +440,21 @@
       "mock_keychain": {
         "label": "Entwicklungsmodus: Cookies nutzen einen festen Schlüssel",
         "hint": "Dieser Datenordner läuft mit --mock-keychain: Chromium verschlüsselt Cookies und gespeicherte Passwörter mit seinem eingebauten Testschlüssel statt mit einem Schlüssel aus deinem macOS-Schlüsselbund. Jedes Programm, das den Ordner lesen kann, kann sie also lesen. Zum Entwickeln ist das in Ordnung; ein signierter Release-Build nutzt den Schlüsselbund."
+      }
+    }
+  },
+  "network": {
+    "dns": {
+      "title": "DNS",
+      "system": {
+        "label": "DNS des Systems verwenden",
+        "hint": "Normalerweise schlägt Magnetite die Adressen von Websites mit Chromiums eigenem DNS-Client nach und wechselt von selbst zu verschlüsseltem DNS, wo dein DNS-Server das anbietet. Ist diese Option an, geht jede Anfrage stattdessen an den Resolver des Systems, wie bei anderen Apps: Sein Cache, dein VPN, die hosts-Datei und DNS-Profile gelten dann. Eine Antwort merkt sich Magnetite trotzdem bis zu einer Minute."
+      },
+      "clear": {
+        "label": "DNS-Cache leeren",
+        "hint": "Vergisst die Adressen, die Magnetite nachgeschlagen hat, und schließt seine offenen Verbindungen, sodass jede Website neu nachgeschlagen wird. Eine Seite, die gerade lädt, musst du danach vielleicht neu laden.",
+        "button": "Jetzt leeren",
+        "cleared": "Geleert"
       }
     }
   },

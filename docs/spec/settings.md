@@ -25,7 +25,7 @@ and has four named groups after them:
 | Browsing | Tabs and archive, Links, Search, Content blocking, Protected video, Permissions, Passwords and autofill, User scripts and styles |
 | Organization | Spaces, Profiles, Favorites, Bookmarks, Smart folders |
 | Services | Sync, Extensions |
-| Advanced | Developer tools, Data and privacy, About |
+| Advanced | Developer tools, Data and privacy, Network, About |
 
 A section's name has no "&": "Tabs and archive".
 
@@ -56,6 +56,8 @@ A section's name has no "&": "Tabs and archive".
   (`global-privacy-control.md`), and where the data lives: the path of
   the data folder, as text to select, with "Copy" beside it and "Open",
   which shows the folder in the system's file manager.
+- **Network** has where website addresses are looked up and clearing the
+  DNS cache (`dns.md`).
 
 The address names the section: `magnetite://ui/settings#links`.
 

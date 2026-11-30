@@ -457,6 +457,9 @@ pub(super) enum UiCommand {
     },
     /// Forget every visit.
     ClearHistory,
+    /// Forget every address Chromium has looked up, and close its
+    /// connections (Settings → Network).
+    ClearDnsCache,
     /// "Open history" from the palette: show it in the sidebar.
     ShowHistory,
     /// Open typed input or an address from Magnetite's UI as a peek over
@@ -1657,6 +1660,9 @@ impl MagnetiteApp {
                 });
                 self.show_state(engine);
             }
+            UiCommand::ClearDnsCache => {
+                engine.clear_dns_cache(self.with_state(|s| s.settings.system_dns));
+            }
             UiCommand::ShowHistory => self.handle_shortcut(engine, Shortcut::History),
             UiCommand::OpenPeek { url } => {
                 let url = self.normalise_url(&url);
@@ -2251,6 +2257,7 @@ impl MagnetiteApp {
                 Self::apply_devtools_dock(engine, settings.devtools_dock);
                 engine.set_autofill(settings.autofill);
                 magnetite_engine::set_global_privacy_control(settings.global_privacy_control);
+                magnetite_engine::set_system_dns(settings.system_dns);
                 // Only when they changed.
                 if settings.downloads != downloads_before {
                     engine.set_downloads(&settings.downloads);

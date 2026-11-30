@@ -36,6 +36,7 @@ mod device;
 mod device_order;
 mod devpipe;
 mod devtools;
+mod dns;
 mod downloads;
 #[cfg(target_os = "linux")]
 mod edge;
@@ -104,6 +105,7 @@ pub use content::SPLIT_GAP;
 pub use default_browser::DefaultBrowser;
 pub use devdock::{DevToolsDock, DevToolsSize};
 pub use device_order::DeviceOrder;
+pub use dns::set_system_dns;
 pub use downloads::{DownloadControl, DownloadPrefs};
 pub use engine::{ContextProfile, Engine, EngineDelegate, WindowId};
 pub use events::{

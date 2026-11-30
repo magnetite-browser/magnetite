@@ -387,6 +387,8 @@ export interface Settings {
   autofill: { passwords: boolean; addresses: boolean; cards: boolean; breach_check: boolean };
   /** Tell websites not to sell or share the user's data: Global Privacy Control (Settings → Data and privacy). */
   global_privacy_control: boolean;
+  /** Look up website addresses with the system's resolver only, not Chromium's own DNS client or Secure DNS (Settings → Network). */
+  system_dns: boolean;
   /** Where downloads go (Settings → General): `folder` as a whole path, empty for the system's Downloads folder; `ask` to be asked for each file. A patch can empty `folder`; a new one comes from `choose_download_folder`. */
   downloads: DownloadPrefs;
   /** The zoom, in percent, a site has until it is zoomed on its own (Settings → Appearance): one of Chromium's steps. */
@@ -648,6 +650,8 @@ export type Command =
   | { cmd: "history"; query?: string }
   | { cmd: "remove_history"; id: Id }
   | { cmd: "clear_history" }
+  /** Forget every address Chromium has looked up and close its connections (Settings → Network). */
+  | { cmd: "clear_dns_cache" }
   | { cmd: "show_history" }
   /** Typed input or an address, as a peek over the page in front. */
   | { cmd: "open_peek"; url: string }

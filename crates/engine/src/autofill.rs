@@ -120,8 +120,9 @@ pub(crate) fn watch(ctx: &RequestContext) {
     }
 }
 
-/// Set Chromium preference `name` of `ctx` to `on`.
-pub(crate) fn set_bool_pref(ctx: &RequestContext, name: &str, on: bool) -> bool {
+/// Set Chromium preference `name` of `ctx` (a profile's, or the global
+/// one's of `preference_manager_get_global`) to `on`.
+pub(crate) fn set_bool_pref(ctx: &impl ImplPreferenceManager, name: &str, on: bool) -> bool {
     let Some(mut value) = value_create() else {
         return false;
     };
@@ -135,19 +136,29 @@ pub(crate) fn set_bool_pref(ctx: &RequestContext, name: &str, on: bool) -> bool 
 
 /// Set Chromium preference `name` of `ctx` to the text `text`, or back to
 /// Chromium's own value with `None`.
-pub(crate) fn set_string_pref(ctx: &RequestContext, name: &str, text: Option<&str>) -> bool {
+pub(crate) fn set_string_pref(
+    ctx: &impl ImplPreferenceManager,
+    name: &str,
+    text: Option<&str>,
+) -> bool {
+    let Some(text) = text else {
+        return reset_pref(ctx, name);
+    };
+    let Some(mut value) = value_create() else {
+        return false;
+    };
+    value.set_string(Some(&CefString::from(text)));
     let mut error = CefString::from(" ");
     let name = CefString::from(name);
-    match text {
-        Some(text) => {
-            let Some(mut value) = value_create() else {
-                return false;
-            };
-            value.set_string(Some(&CefString::from(text)));
-            ctx.set_preference(Some(&name), Some(&mut value), Some(&mut error)) != 0
-        }
-        None => ctx.set_preference(Some(&name), None, Some(&mut error)) != 0,
-    }
+    ctx.set_preference(Some(&name), Some(&mut value), Some(&mut error)) != 0
+}
+
+/// Set Chromium preference `name` of `ctx`, of any kind, back to Chromium's
+/// own value.
+pub(crate) fn reset_pref(ctx: &impl ImplPreferenceManager, name: &str) -> bool {
+    let mut error = CefString::from(" ");
+    let name = CefString::from(name);
+    ctx.set_preference(Some(&name), None, Some(&mut error)) != 0
 }
 
 impl Engine {

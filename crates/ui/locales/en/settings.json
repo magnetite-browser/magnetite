@@ -108,6 +108,10 @@
       "label": "Data and privacy",
       "intro": "No telemetry, no Magnetite account. What Magnetite keeps on this computer, and the few servers it talks to."
     },
+    "network": {
+      "label": "Network",
+      "intro": "How Magnetite reaches websites."
+    },
     "about": {
       "label": "About",
       "title": "About Magnetite",
@@ -436,6 +440,21 @@
       "mock_keychain": {
         "label": "Development mode: cookies use a fixed key",
         "hint": "This data folder runs with --mock-keychain: Chromium encrypts cookies and saved passwords with its built-in test key instead of one in your macOS Keychain, so any program that can read the folder can read them. Fine while developing; a signed release build uses the Keychain."
+      }
+    }
+  },
+  "network": {
+    "dns": {
+      "title": "DNS",
+      "system": {
+        "label": "Use the system's DNS",
+        "hint": "By default Magnetite looks up website addresses with Chromium's own DNS client, and switches to encrypted DNS by itself where your DNS server offers it. With this on, every lookup goes to the system's resolver instead, as in other apps: its cache, your VPN, hosts file and DNS profiles apply. Magnetite still remembers an answer for up to a minute."
+      },
+      "clear": {
+        "label": "Clear DNS cache",
+        "hint": "Forget the addresses Magnetite has looked up and close its open connections, so every site is looked up again. A page that is loading at that moment may need a reload.",
+        "button": "Clear now",
+        "cleared": "Cleared"
       }
     }
   },

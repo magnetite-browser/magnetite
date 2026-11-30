@@ -137,6 +137,10 @@ pub struct Settings {
     /// Tell websites not to sell or share the user's data (Global Privacy
     /// Control). Not synced, as the other settings of this kind.
     pub global_privacy_control: bool,
+    /// Look up website addresses with the system's resolver only, not with
+    /// Chromium's own DNS client or its Secure DNS (`set_system_dns`). Not
+    /// synced: networks differ from device to device.
+    pub system_dns: bool,
     /// Where downloads go, and whether to ask each time. Not synced: a
     /// folder is this computer's.
     pub downloads: magnetite_engine::DownloadPrefs,
@@ -990,6 +994,7 @@ impl Default for Settings {
             tab_order: TabOrder::Recent,
             autofill: magnetite_engine::AutofillPrefs::default(),
             global_privacy_control: false,
+            system_dns: false,
             downloads: magnetite_engine::DownloadPrefs::default(),
             page_zoom: 100,
             languages: magnetite_engine::LanguagePrefs::default(),

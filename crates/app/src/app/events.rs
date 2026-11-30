@@ -36,6 +36,7 @@ impl EngineDelegate for MagnetiteApp {
                 magnetite_engine::set_global_privacy_control(
                     self.with_state(|s| s.settings.global_privacy_control),
                 );
+                magnetite_engine::set_system_dns(self.with_state(|s| s.settings.system_dns));
                 engine.set_downloads(&self.with_state(|s| s.settings.downloads.clone()));
                 engine.set_default_zoom(self.with_state(|s| s.settings.page_zoom));
                 engine.set_languages(&self.with_state(|s| s.settings.languages.clone()));
