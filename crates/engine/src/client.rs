@@ -190,7 +190,7 @@ wrap_display_handler! {
             if frame.is_some_and(|f| f.is_main() == 0) { return; }
             let engine = Engine::global();
             if let Some(id) = engine.content_id_for(browser.as_deref()) {
-                let url = url.map(CefString::to_string).unwrap_or_default();
+                let url = shown_address(browser.as_deref(), url.map(CefString::to_string).unwrap_or_default());
                 engine.update_mini_address(id, &url);
                 engine.emit(EngineEvent::UrlChanged { id, url });
             }
@@ -259,6 +259,21 @@ wrap_display_handler! {
                 engine.emit(EngineEvent::FaviconChanged { id, url });
             }
         }
+    }
+}
+
+/// `url`, the address `browser`'s page loaded from, as the page shows it: a
+/// page shown as its source keeps `view-source:` in front. Without it, a tab
+/// loaded again from its address (after an unload, at the next start) would
+/// show the page instead of its source.
+fn shown_address(browser: Option<&Browser>, url: String) -> String {
+    let shown = browser
+        .and_then(ImplBrowser::host)
+        .and_then(|h| h.visible_navigation_entry())
+        .map(|e| CefString::from(&e.display_url()).to_string());
+    match shown {
+        Some(shown) if shown.strip_prefix("view-source:") == Some(url.as_str()) => shown,
+        _ => url,
     }
 }
 
@@ -991,6 +1006,21 @@ fn add_open_link_in_peek(m: &MenuModel, browser: Option<&Browser>) {
     );
 }
 
+/// The `view-source:` address "View Page Source" or "View Frame Source"
+/// (`command_id`) in a page's menu made with `params` stands for. The page
+/// item carries the id of Chromium's own View Source command.
+fn view_source_address(command_id: i32, params: &ContextMenuParams) -> Option<String> {
+    let url = if Some(command_id) == keys::command_id_for("IDC_VIEW_SOURCE") {
+        params.page_url()
+    } else if Some(command_id) == keys::command_id_for("IDC_CONTENT_CONTEXT_VIEWFRAMESOURCE") {
+        params.frame_url()
+    } else {
+        return None;
+    };
+    let url = CefString::from(&url).to_string();
+    (!url.is_empty()).then(|| format!("view-source:{url}"))
+}
+
 /// The selected text `params` were made for.
 fn selection_of(params: Option<&ContextMenuParams>) -> String {
     params
@@ -1060,7 +1090,8 @@ wrap_context_menu_handler! {
         /// for it just as for a Shift+click (`on_open_urlfrom_tab`). "Open
         /// Link in Peek" asks for what a Shift+click asks for. "Search … for"
         /// asks for a new tab that searches with the engine of Settings,
-        /// where Chromium would search Google.
+        /// where Chromium would search Google. "View Page Source" and "View
+        /// Frame Source" ask for a tab with the `view-source:` address.
         fn on_context_menu_command(
             &self,
             browser: Option<&mut Browser>,
@@ -1072,6 +1103,18 @@ wrap_context_menu_handler! {
             if self.kind == Kind::Content && command_id == OPEN_LINK_IN_PEEK {
                 let Some(url) = params.map(|p| CefString::from(&p.link_url()).to_string()) else { return 0 };
                 Engine::global().request_open(browser.as_deref(), url, UrlSource::Page, false, true, false);
+                return 1;
+            }
+            // Chromium would give the source a window of its own, and that
+            // window's load is the page's plain address (`adopt_stray` opens
+            // it as one more tab of the page). Chosen by the user like a typed
+            // address, so the address rules for typed input apply. A page's
+            // popup window (`Kind::Stray`) is left out: the app would pick
+            // the profile for an address from no tab of ours.
+            if self.kind == Kind::Content
+                && let Some(url) = params.as_deref().and_then(|p| view_source_address(command_id, p))
+            {
+                Engine::global().request_open(browser.as_deref(), url, UrlSource::Ui, false, false, false);
                 return 1;
             }
             if matches!(self.kind, Kind::Content | Kind::Stray)

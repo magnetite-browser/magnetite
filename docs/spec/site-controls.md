@@ -128,6 +128,9 @@ script.
 Each page has its own Chrome DevTools. `Cmd+Option+I`, View → Developer
 Tools, the site panel and the command bar ("Toggle developer tools") open or
 close them. "Inspect" in a page's context menu opens them at that element.
+"View Page Source" and "View Frame Source" there open the source as a new
+tab whose address starts with `view-source:`, so it stays the source when
+the tab loads again.
 
 | Settings → Developer tools → "Developer tools open" | Layout |
 |---|---|
