@@ -2257,9 +2257,14 @@ impl MagnetiteApp {
                 Self::apply_devtools_dock(engine, settings.devtools_dock);
                 engine.set_autofill(settings.autofill);
                 magnetite_engine::set_global_privacy_control(settings.global_privacy_control);
-                // Only when it changed: see `set_system_dns`.
-                if settings.system_dns != dns_before {
-                    magnetite_engine::set_system_dns(settings.system_dns);
+                // Only when it changed: see `set_system_dns`. Refused, the
+                // setting stays as it was (what Chromium took is undone), and
+                // the page hears so once the rest is applied.
+                let dns_refused = settings.system_dns != dns_before
+                    && !magnetite_engine::set_system_dns(settings.system_dns);
+                if dns_refused {
+                    magnetite_engine::set_system_dns(dns_before);
+                    self.with_state(|s| s.settings.system_dns = dns_before);
                 }
                 // Only when they changed.
                 if settings.downloads != downloads_before {
@@ -2289,6 +2294,9 @@ impl MagnetiteApp {
                     self.apply_adblock_sites();
                 }
                 self.push_state(engine);
+                if dns_refused {
+                    return Err("Chromium refused the DNS change".into());
+                }
             }
             UiCommand::SetShortcut { action, keys } => {
                 if let Err(error) = self.set_shortcut(engine, action, keys.as_deref()) {

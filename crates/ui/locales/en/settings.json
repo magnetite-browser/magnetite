@@ -448,7 +448,8 @@
       "title": "DNS",
       "system": {
         "label": "Use the system's DNS",
-        "hint": "By default Magnetite looks up website addresses with Chromium's own DNS client, and switches to encrypted DNS by itself where your DNS server offers it. With this on, every lookup goes to the system's resolver instead, as in other apps: its cache, your VPN, hosts file and DNS profiles apply. Magnetite still remembers an answer for up to a minute, and Encrypted Client Hello is off: it needs Chromium's own lookups."
+        "hint": "By default Magnetite looks up website addresses with Chromium's own DNS client, and switches to encrypted DNS by itself where your DNS server offers it. With this on, every lookup goes to the system's resolver instead, as in other apps: its cache, your VPN, hosts file and DNS profiles apply. Magnetite still remembers an answer for up to a minute, and Encrypted Client Hello is off: it needs Chromium's own lookups.",
+        "refused": "Chromium did not take the change, so the setting stays as it was."
       },
       "clear": {
         "label": "Clear DNS cache",

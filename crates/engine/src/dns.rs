@@ -24,11 +24,11 @@ const CLEAR_HOST_CACHES: &str = "magnetite.clear_host_caches";
 /// what the system answers for up to a minute; Chromium cannot be told not
 /// to. Off sets both preferences back to Chromium's own values, so call it
 /// only when the setting changes: a user may have chosen a Secure DNS mode
-/// on Chromium's settings page. Runs on the UI thread, once the engine is
-/// ready.
-pub fn set_system_dns(on: bool) {
+/// on Chromium's settings page. False when Chromium refused either
+/// preference. Runs on the UI thread, once the engine is ready.
+pub fn set_system_dns(on: bool) -> bool {
     let Some(prefs) = preference_manager_get_global() else {
-        return;
+        return false;
     };
     let set = if on {
         set_bool_pref(&prefs, BUILT_IN_CLIENT, false)
@@ -39,6 +39,7 @@ pub fn set_system_dns(on: bool) {
     if !set {
         crate::trace("cannot choose where addresses are looked up");
     }
+    set
 }
 
 /// Forget every address Chromium has looked up, in every profile, so each

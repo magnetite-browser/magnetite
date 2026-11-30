@@ -38,6 +38,7 @@ impl EngineDelegate for MagnetiteApp {
                 );
                 // Off is Chromium's own choice, which the user may have
                 // changed on Chromium's settings page: left as it is.
+                // Refused, Chromium keeps its own lookups; the trace says so.
                 if self.with_state(|s| s.settings.system_dns) {
                     magnetite_engine::set_system_dns(true);
                 }

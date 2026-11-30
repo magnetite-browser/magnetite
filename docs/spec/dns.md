@@ -30,6 +30,9 @@ domains and DNS profiles.
   them only when the switch changes, so a Secure DNS mode chosen on
   Chromium's settings page (`chrome://settings/security`) stays while the
   switch is off. While it is on, Magnetite sets them again at every start.
+- Should Chromium refuse the change, the switch goes back to where it was,
+  what Chromium took of it is undone, and the hint says that Chromium did
+  not take the change.
 
 ## Clearing the cache
 

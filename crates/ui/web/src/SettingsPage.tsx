@@ -214,7 +214,7 @@ export function SettingsPage() {
     edits.current++;
     setInfo({ ...info, settings: next });
     // Only what changed: the app keeps the rest as it has it.
-    send({ cmd: "set_settings", settings: patch });
+    return send({ cmd: "set_settings", settings: patch });
   };
   const section = SECTIONS.find((s) => s.id === sectionId) ?? SECTIONS[0]!;
   // A space's own page is headed by the space.
@@ -438,7 +438,7 @@ export function SettingsPage() {
       )}
       {sectionId === "network" && (
         <Group title={t("settings.network.dns.title")}>
-          <Toggle label={t("settings.network.dns.system.label")} hint={t("settings.network.dns.system.hint")} checked={settings.system_dns} onChange={(v) => update({ system_dns: v })} />
+          <SystemDnsToggle on={settings.system_dns} update={update} reload={reload} />
           <Field side label={t("settings.network.dns.clear.label")} hint={t("settings.network.dns.clear.hint")}>
             <ClearDnsCache />
           </Field>
@@ -641,6 +641,20 @@ function ClearHistory({ disabled, onClear }: { disabled: boolean; onClear: () =>
       <button className="btn" onClick={() => send({ cmd: "show_history" })}>{t("settings.data.browsing.visited.show")}</button>
     </div>
   );
+}
+
+/** The switch for the system's DNS. Chromium can refuse the change; the app then keeps the setting as it was, and the hint says so until the next try. */
+function SystemDnsToggle({ on, update, reload }: { on: boolean; update: (patch: { system_dns: boolean }) => Promise<unknown>; reload: () => Promise<unknown> }) {
+  const [refused, setRefused] = useState(false);
+  const hint = t("settings.network.dns.system.hint");
+  const change = (v: boolean) => {
+    setRefused(false);
+    update({ system_dns: v }).catch(() => {
+      setRefused(true);
+      void reload();
+    });
+  };
+  return <Toggle label={t("settings.network.dns.system.label")} hint={refused ? `${t("settings.network.dns.system.refused")} ${hint}` : hint} checked={on} onChange={change} />;
 }
 
 /** Empties Chromium's cache of looked-up addresses, and says how that went until it loses focus. */
