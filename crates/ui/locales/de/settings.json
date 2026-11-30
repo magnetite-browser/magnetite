@@ -413,7 +413,7 @@
         "what": "alle vier Tage für die Filterlisten, die du ausgewählt hast."
       },
       "github": {
-        "what": "zur Suche nach Updates – beim Start und einmal täglich, sofern du sie nicht unter „Über Magnetite“ ausgeschaltet hast. Entfällt, wenn die Updates über die Pakete deines Systems kommen."
+        "what": "zur Suche nach Updates – beim Start und alle fünf Stunden, sofern du sie nicht unter „Über Magnetite“ ausgeschaltet hast. Entfällt, wenn die Updates über die Pakete deines Systems kommen."
       },
       "components": {
         "name": "Der Komponentenserver von Google",

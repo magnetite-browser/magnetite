@@ -124,7 +124,7 @@ pub struct Settings {
     /// Chromium's own pins as last seen, per profile id (`""`: default), so
     /// only changes made there carry over (`follow_chromium_pins`).
     pub chromium_pins_seen: HashMap<String, Vec<String>>,
-    /// Look for a new release at start and once a day (`update.rs`).
+    /// Look for a new release at start and every five hours (`update.rs`).
     pub check_updates: bool,
     /// What a click on the sidebar's archive and downloads button opens.
     pub library_opens: LibraryView,

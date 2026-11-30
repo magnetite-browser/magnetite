@@ -413,7 +413,7 @@
         "what": "for the ad blocking lists you choose, every four days."
       },
       "github": {
-        "what": "for update checks, at start and once a day, unless turned off in About. Not where your system's packages bring the updates."
+        "what": "for update checks, at start and every five hours, unless turned off in About. Not where your system's packages bring the updates."
       },
       "components": {
         "name": "Google's component server",

@@ -370,7 +370,7 @@ panel instead of Chromium's bubble at the page's top left (`prompts.rs`).
   show any other request of its own.
 - Versions compare by semantic versioning (`1.0.0-beta.10` is newer than
   `beta.9`); an older signed release is never installed over a newer one.
-- Checks run at start and once a day, `https://` only, and can be turned
+- Checks run at start and every five hours, `https://` only, and can be turned
   off (Settings → About). Development builds may read a signed feed from
   this computer (`MAGNETITE_UPDATE_FEED`, `MAGNETITE_UPDATE_KEY`); release
   builds ignore both.
@@ -408,7 +408,8 @@ which `scripts/cef.sh` pins.
 - The aim: a Magnetite release within three days of Chrome's. For a bug
   that Chrome reports as exploited in the wild, within one day: the build
   starts at once, and the release does not wait for other work. A copy
-  that updates itself offers the release within a day ("Updates" above).
+  that updates itself offers the release within five hours ("Updates"
+  above).
 - Every hour the Chromium workflow (`.github/workflows/chromium.yml`,
   `scripts/chromium-check.sh`) compares Chrome's desktop releases on the
   branch with the Chromium version of the latest release. While Chrome

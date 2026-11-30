@@ -6,7 +6,7 @@
 //! manifest's hash and size. The release side lives in `scripts/release/`.
 //!
 //! What leaves the computer: per check two HTTPS requests to the release
-//! host (at start and once a day while running, unless turned off in
+//! host (at start and every five hours while running, unless turned off in
 //! Settings), with a generic user agent and nothing that identifies the
 //! user beyond the connection itself. An rpm or deb asks only when "Check
 //! now" is clicked, and asks its package repository instead, the host its
@@ -55,8 +55,8 @@ const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
 /// packages come from (`scripts/release/linux-repo-site.sh`).
 const PACKAGE_REPOSITORY: &str = "https://packages.magnetitebrowser.org";
 
-/// Hours between automatic checks while Magnetite runs.
-pub const CHECK_EVERY_SECS: i64 = 24 * 3600;
+/// Seconds between automatic checks while Magnetite runs (Chrome's pace).
+pub const CHECK_EVERY_SECS: i64 = 5 * 3600;
 /// Seconds after start before the first automatic check.
 pub const FIRST_CHECK_AFTER_SECS: i64 = 30;
 

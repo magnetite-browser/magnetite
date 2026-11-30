@@ -377,7 +377,7 @@ export interface Settings {
   sync: SyncSettings;
   /** Extensions with an icon in the sidebar or the top bar; all are in the menu bar's Extensions menu. */
   pinned_extensions: string[];
-  /** Look for a new release at start and once a day. */
+  /** Look for a new release at start and every five hours. */
   check_updates: boolean;
   /** What a click on the sidebar's archive and downloads button opens. */
   library_opens: LibraryView;

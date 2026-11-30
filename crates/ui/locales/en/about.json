@@ -37,7 +37,7 @@
     "how_to": "How to update",
     "check_now": "Check now",
     "auto": "Check for updates automatically",
-    "auto_hint": "At start and once a day Magnetite asks the project's release page on GitHub for a new version: no identifiers, no usage data. Before it installs an update, Magnetite checks it against the release manifest the project's key signed."
+    "auto_hint": "At start and every five hours Magnetite asks the project's release page on GitHub for a new version: no identifiers, no usage data. Before it installs an update, Magnetite checks it against the release manifest the project's key signed."
   },
   "system_dialog": {
     "title": "Magnetite {version} is available",
