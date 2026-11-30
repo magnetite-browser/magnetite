@@ -112,6 +112,15 @@ for platform in "${platforms[@]}"; do
   rm "$tmp/$archive"
 done
 
+# Every change goes to copies of the files first, which replace them only
+# once all of them and the tarball check below went through: a run that
+# fails leaves the pin as it was, so the next one tries again.
+stage="$tmp/stage"
+for f in "${files[@]}"; do
+  mkdir -p "$stage/$(dirname "$f")"
+  cp "$f" "$stage/$f"
+done
+
 # scripts/cef.sh: the SHA-256 after each platform's ARCHIVE line.
 awk -v release="$release" -v name="cef_binary_$new" -v sums="$sums" '
   BEGIN { n = split(sums, s, " "); for (i = 1; i < n; i += 2) sha[s[i]] = s[i + 1] }
@@ -125,18 +134,17 @@ awk -v release="$release" -v name="cef_binary_$new" -v sums="$sums" '
   }
   { print }
   END { for (p in sha) { print "no SHA256 line for " p > "/dev/stderr"; bad = 1 }; exit bad }
-' scripts/cef.sh >"$tmp/cef.sh"
-cat "$tmp/cef.sh" >scripts/cef.sh
+' scripts/cef.sh >"$stage/scripts/cef.sh"
 
 # The notices: the release, and the Chromium version with its tag link.
-replace() { # file, old text, new text
-  grep -qF -- "$2" "$1" || die "$1 does not name $2"
+replace() { # file (its copy is changed), old text, new text
+  grep -qF -- "$2" "$stage/$1" || die "$1 does not name $2"
   awk -v a="$2" -v b="$3" '{
     out = ""
     while ((i = index($0, a)) > 0) { out = out substr($0, 1, i - 1) b; $0 = substr($0, i + length(a)) }
     print out $0
-  }' "$1" >"$tmp/replace"
-  cat "$tmp/replace" >"$1"
+  }' "$stage/$1" >"$tmp/replace"
+  cat "$tmp/replace" >"$stage/$1"
 }
 replace THIRD_PARTY_NOTICES.md "\`$old_release\`" "\`$release\`"
 replace THIRD_PARTY_NOTICES.md "$old_chromium" "$chromium"
@@ -152,12 +160,13 @@ case $status in
     log "$tarball_note"
     ;;
   404)
-    checked="$(grep -om1 '(checked [0-9-]*)' docs/legal/license-compatibility.md)" ||
+    checked="$(grep -om1 '(checked [0-9-]*)' "$stage/docs/legal/license-compatibility.md")" ||
       die "docs/legal/license-compatibility.md has no \"(checked <date>)\""
     replace docs/legal/license-compatibility.md "$checked" "(checked $(date -u +%Y-%m-%d))"
     ;;
   *) die "could not tell whether Google has a source tarball for Chromium $chromium (HTTP ${status:-none}): $tarball" ;;
 esac
+for f in "${files[@]}"; do cat "$stage/$f" >"$f"; done
 
 if [[ $mode != --pr ]]; then
   log "pinned $release (Chromium $chromium) in ${files[*]}"
