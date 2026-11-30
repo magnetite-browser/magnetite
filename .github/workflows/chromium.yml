@@ -6,6 +6,10 @@
 # to do; it closes once a release has caught up (scripts/chromium-check.sh,
 # docs/design/security.md "Chromium's security fixes").
 #
+# Once magnetite-cef has released a build of the pinned CEF version on a
+# newer Chromium version (its own Chromium workflow starts those builds), it
+# opens the pull request that pins it (scripts/cef-pin.sh).
+#
 # Hourly: Chrome releases at any time, and the aim for a bug exploited in the
 # wild is a release within one day.
 name: Chromium
@@ -15,9 +19,7 @@ on:
     - cron: "23 * * * *"
   workflow_dispatch:
 
-permissions:
-  contents: read
-  issues: write
+permissions: {}
 
 concurrency:
   group: chromium
@@ -27,6 +29,9 @@ jobs:
     name: Compare with Chrome's releases
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,3 +40,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/chromium-check.sh --issue
+
+  pin:
+    name: Pin magnetite-cef's newer build
+    runs-on: ubuntu-24.04
+    # Downloads the five archives (about 800 MB) to check them.
+    timeout-minutes: 20
+    permissions:
+      contents: write # the branch
+      pull-requests: write
+      actions: write # CI on the branch: a pull request opened with this token starts no workflow
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Open the pull request if a build is due
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/cef-pin.sh --pr

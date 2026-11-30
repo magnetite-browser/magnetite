@@ -28,8 +28,6 @@ fetch() { curl -fsSL --retry 3 "$@"; }
 
 # The CEF build a scripts/cef.sh pins: "156.0.31+ge603d97+chromium-156.0.8078.122".
 pin() { sed -n 's/^NAME="cef_binary_\(.*\)"$/\1/p'; }
-# Whether version $1 is newer than $2.
-newer() { [[ $1 != "$2" && $(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1) == "$1" ]]; }
 # "2026-11-23T20:46:40.348612Z" plus $2 days, as "2026-11-26 20:46 UTC".
 deadline() { jq -nr --arg t "$1" --argjson d "$2" '$t | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601 + $d * 86400 | strftime("%Y-%m-%d %H:%M UTC")'; }
 

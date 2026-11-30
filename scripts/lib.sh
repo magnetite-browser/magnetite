@@ -146,6 +146,9 @@ sha1_of() {
 # Size of a file in bytes.
 size_of() { wc -c <"$1" | tr -d ' '; }
 
+# Whether the dotted version $1 (156.0.8078.126) is newer than $2.
+newer() { [[ $1 != "$2" && $(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -1) == "$1" ]]; }
+
 # An OpenSSL 3 binary: Ed25519 with -rawin needs it, and macOS's own
 # /usr/bin/openssl is LibreSSL. OPENSSL overrides the choice.
 openssl3() {
