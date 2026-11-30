@@ -74,19 +74,23 @@
     },
     "spaces": {
       "label": "Spaces",
-      "intro": "Deine Spaces: Name, Reihenfolge, Aussehen und das Profil, mit dem jeder Space angemeldet ist."
+      "intro": "Deine Spaces: Name, Reihenfolge, Aussehen und das Profil, mit dem jeder Space angemeldet ist.",
+      "intro_help": ""
     },
     "profiles": {
       "label": "Profile",
-      "intro": "Die Anmeldungen, mit denen deine Spaces und Favoriten angemeldet sind – und wo jedes Profil verwendet wird."
+      "intro": "Die Anmeldungen, mit denen deine Spaces und Favoriten angemeldet sind – und wo jedes Profil verwendet wird.",
+      "intro_help": ""
     },
     "favorites": {
       "label": "Favoriten",
-      "intro": "Die Websites oben in der Seitenleiste: Name und Reihenfolge, die Spaces, in denen sie jeweils erscheinen, und ihr Profil."
+      "intro": "Die Websites oben in der Seitenleiste: Name und Reihenfolge, die Spaces, in denen sie jeweils erscheinen, und ihr Profil.",
+      "intro_help": ""
     },
     "bookmarks": {
       "label": "Lesezeichen",
-      "intro": "Die gespeicherten Adressen jedes Space: angeheftete Tabs als Lesezeichen hinzufügen, Lesezeichen löschen und als Datei importieren oder exportieren."
+      "intro": "Die gespeicherten Adressen jedes Space: angeheftete Tabs als Lesezeichen hinzufügen, Lesezeichen löschen und als Datei importieren oder exportieren.",
+      "intro_help": ""
     },
     "smart": {
       "label": "Smarte Ordner",

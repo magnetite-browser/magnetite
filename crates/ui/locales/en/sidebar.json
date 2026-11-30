@@ -20,7 +20,7 @@
     "options": "Space options",
     "hide_private": "Hide private space",
     "close_private": "Close private space",
-    "profile": "Profile of this space: {name}"
+    "profile": "Profile for this space: {name}"
   },
   "space_menu": {
     "settings": "Space settings…",
@@ -80,7 +80,7 @@
     "show_in_every_space": "Show in every space",
     "show_only_in": "Show only in {space}",
     "move_to": "Move to {space}",
-    "move_to_space": "Move to another space",
+    "move_to_space": "Move to space",
     "find_space": "Find a space…",
     "no_space": "No space with that name",
     "archive": "Archive",

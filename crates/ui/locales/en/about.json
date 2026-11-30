@@ -1,7 +1,7 @@
 {
   "version": "Version {version}",
   "links": {
-    "website": "Website",
+    "website": "Web site",
     "source": "Source code",
     "release_notes": "Release notes",
     "report": "Report a problem",
@@ -9,45 +9,45 @@
   },
   "project": {
     "label": "Project",
-    "unpublished": "The source repository is not published yet; its links follow once it is."
+    "unpublished": "Source code is not yet published. Links will follow once it is."
   },
   "licence": {
     "label": "License",
-    "hint": "Magnetite is free software under the European Union Public Licence 1.2 (EUPL-1.2): use, study, share and change it; changed versions you share stay under the same license. It builds on open-source software whose licenses travel with it. This software uses code of FFmpeg licensed under the LGPLv2.1; how to get its source is in the open-source licenses.",
-    "eupl": "EUPL-1.2 license",
-    "open_source": "Open-source licenses",
+    "hint": "Magnetite is made available to you under the European Union Public Licence 1.2 (EUPL 1.2) and may be freely used, studied, shared, or changed. Changes you share are shared under this same license. Included with Magnetite is open source software under a variety of other licenses, such as FFmpeg (licensed under LGPL 2.1) and the Chromium Embedded Framework; the licenses for this included software apply independently of the EUPL. For a complete list of the open source software included with Magnetite, the licenses applicable, and instructions for obtaining the source code of each independently of Magnetite,see 'Open source licenses'. For a list of the open source software included with the Chromium Embedded Framework, see 'Chromium licenses'.",
+    "eupl": "The EUPL 1.2 license",
+    "open_source": "Open source licenses",
     "chromium": "Chromium licenses"
   },
-  "copyright": "© the Magnetite contributors.",
+  "copyright": "Copyright © 2026 by the Magnetite contributors. All rights reserved.",
   "updates": {
     "label": "Updates",
-    "idle": "Not checked yet.",
-    "unavailable": "This build does not update itself: it has no release key. Updates come with the next release from the project's page.",
-    "system": "Your system's updates bring new versions of Magnetite (dnf, apt or the software center). Magnetite offers a restart once one is installed.",
+    "idle": "Not checked.",
+    "unavailable": "This build does not update itself as it has no release key. Updates may be obtained from www.magnetitebrowser.org.",
+    "system": "Your system or package manager is controlling updates to Magnetite. Magnetite will offer to restart when a new version is installed.",
     "checking": "Checking…",
     "up_to_date": "Magnetite is up to date. Last checked {when}.",
     "available": "Magnetite {version} is available.",
-    "system_update": "Magnetite {version} is available. Your system's updates install it.",
-    "installing": "Installing Magnetite {version}… Magnetite restarts when it is ready.",
-    "check_failed": "The last check failed: {error}",
-    "install_failed": "The update was not installed: {error}",
+    "system_update": "Magnetite {version} is available, and will be installed by your system or package manager.",
+    "installing": "Installing {version}. Magnetite will restart when ready.",
+    "check_failed": "Last check failed: {error}",
+    "install_failed": "Update not installed: {error}",
     "whats_new": "What's new",
     "restart": "Restart to update",
     "download": "Download",
     "how_to": "How to update",
     "check_now": "Check now",
     "auto": "Check for updates automatically",
-    "auto_hint": "At start and every five hours Magnetite asks the project's release page on GitHub for a new version: no identifiers, no usage data. Before it installs an update, Magnetite checks it against the release manifest the project's key signed."
+    "auto_hint": "When launched, and every five hours when running. This entails querying api.github.com for new releases published via Magnetite's public repository. No identifiers or data not inherent to a simple HTTPS GET request are transmitted, and a PKI security check is automatically performed with every update to ensure that only legitimate binaries are installed."
   },
   "system_dialog": {
     "title": "Magnetite {version} is available",
     "centre": "{centre} installs it with your system's other updates.",
     "no_centre": "Your system installs it with its other updates.",
-    "again": "If it is not listed yet, let it look for updates again.",
+    "again": "If it is not listed yet, check again.",
     "open": "Open {centre}",
     "or_terminal": "Or in a terminal:",
     "terminal": "In a terminal:",
-    "copy_failed": "Could not copy the command. Select it and copy it by hand.",
-    "restart": "Once it is installed, Magnetite offers a restart."
+    "copy_failed": "Could not copy the command. Select and copy it manually.",
+    "restart": "Magnetite will offer to restart once installed."
   }
 }

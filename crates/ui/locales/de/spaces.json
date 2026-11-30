@@ -77,11 +77,13 @@
   "list": {
     "title": "Alle Spaces",
     "hint": "Ein Space ist eine eigene Seitenleiste mit eigenen Tabs für einen Teil deines Tages. Die Spaces stehen hier in derselben Reihenfolge wie in der Seitenleiste; zum Sortieren ziehst du einen Space an seinem Griff. Ein privater Space vergisst seine Anmeldungen, Cookies und Websitedaten, sobald Magnetite beendet wird.",
+    "hint_help": "",
     "only_device": "nur auf diesem Gerät",
     "current": "aktuell",
     "new": {
       "label": "Neuer Space",
       "hint": "Er erscheint als letzter Space in der Seitenleiste. Sein Profil bestimmt, welche Anmeldungen seine Seiten nutzen.",
+      "hint_help": "",
       "name": "Name",
       "name_label": "Name des neuen Spaces",
       "profile_label": "Profil des neuen Spaces",
@@ -99,6 +101,7 @@
   "profiles": {
     "title": "Profile",
     "hint": "Ein Profil hat eigene Cookies, Websitedaten und Erweiterungen und damit eigene Anmeldungen. Alles, was dasselbe Profil nutzt, ist bei denselben Konten angemeldet. Mit einem zweiten Profil kannst du ein zweites Konto derselben Website nutzen. Private Profile stehen nicht in der Liste, da sie beim Beenden von Magnetite vergessen werden. Die Reihenfolge hier gilt für jede Liste von Profilen und für die Favoriten in der Seitenleiste.",
+    "hint_help": "",
     "used_by_spaces": "Genutzt von Spaces",
     "used_by_favorites": "Genutzt von Favoriten",
     "search_name": "Profil {name}",
@@ -109,6 +112,7 @@
     "new": {
       "label": "Neues Profil",
       "hint": "Es ist anfangs leer und nirgends angemeldet. Einem Space weist du es beim Hinzufügen oder auf seiner Seite zu, einem Favoriten unter „Favoriten“.",
+      "hint_help": "",
       "name": "Name",
       "name_label": "Name des neuen Profils",
       "add": "Profil hinzufügen"
@@ -131,15 +135,19 @@
       "name_main_hint": "Das Profil, mit dem Magnetite startet, behält seinen Namen.",
       "colour": "Farbe",
       "colour_hint": "Seine Favoriten in der Seitenleiste sind damit getönt, ebenso sein Name neben einem Space.",
+      "colour_hint_help": "",
       "colour_main_hint": "Seine Favoriten in der Seitenleiste sind damit getönt, ebenso sein Name neben einem Space. Ohne Farbe bleiben sie neutral.",
       "used_by": "Wird genutzt von",
+      "used_by_help": "",
       "delete": "Dieses Profil löschen",
+      "delete_help": "",
       "delete_used": "Nur ein Profil, das von nichts genutzt wird, kann gelöscht werden."
     }
   },
   "favorites": {
     "title": "Favoriten",
     "hint": "Die Websites oben in der Seitenleiste, jede mit ihrer Adresse. Ein Favorit erscheint in jedem Space oder nur in den Spaces, die du auswählst, und läuft in einem Profil – beides steht auf seiner eigenen Seite. Mit einer Kopie in einem anderen Profil (Rechtsklick → „Favorit duplizieren“) nutzt du ein zweites Konto derselben Website. Wie in der Seitenleiste hat jedes Profil seine eigene Liste, und Favoriten werden innerhalb ihrer Liste sortiert.",
+    "hint_help": "",
     "name_label": "Name des Favoriten {name}",
     "every_space": "Alle Spaces",
     "shows_label": "Wo {name} erscheint",
@@ -148,6 +156,7 @@
     "new": {
       "label": "Neuer Favorit",
       "hint": "Über seine Adresse hinzufügen. Er wird ans Ende der Liste seines Profils gesetzt und erscheint in jedem Space. Sein Profil bestimmt, welche Anmeldungen seine Seite nutzt.",
+      "hint_help": "",
       "address_label": "Adresse des neuen Favoriten",
       "add": "Favorit hinzufügen",
       "profile_label": "Profil des neuen Favoriten"
