@@ -34,29 +34,31 @@ domains and DNS profiles.
 ## Clearing the cache
 
 Settings → Network → "Clear DNS cache" → "Clear now", with either choice
-above. It forgets every address Chromium has looked up, in every profile,
-so every site is looked up again when it next connects. The system's own
-cache is left as it is.
+above. It forgets every address Chromium has looked up, in every profile
+(the private space's too), and closes the HTTP/1 and HTTP/2 connections not
+in use, so every site is looked up again when it next connects. The system's
+own cache is left as it is.
 
-- A connection that is already open keeps the address it was made to until
-  it closes. Magnetite does not close them: that would cancel downloads
-  too.
-- The button says "Cleared", or "Not cleared" when Chromium refused the
-  change.
+- A connection in use, such as a download's, keeps the address it was made
+  to until it closes: closing it would cancel the download.
+- An HTTP/3 connection (QUIC) stays open too, until Chromium closes it after
+  half a minute without use.
 
-Chromium has no call that empties its cache of addresses, but it empties it
-whenever its DNS configuration changes: the button changes the Secure DNS
-mode for a moment and puts back the one that was there. For that moment
-lookups follow the other mode. Where Chromium keeps Secure DNS off whatever
-the mode (a Windows computer joined to a domain, a computer with machine-wide
-browser policies), nothing changes and the cache stays; the button cannot
-tell.
+CEF has no call for this. Magnetite's CEF has one of its own
+(`clear-host-caches.patch` in magnetite-cef), the same as "Clear host cache"
+and "Flush socket pools" on `chrome://net-internals`, for every profile at
+once. It works whatever Secure DNS is set to, also where a policy sets it.
+
+With a CEF without that patch, the button changes the Secure DNS mode for a
+moment instead and puts back the one that was there: Chromium empties its
+caches whenever its DNS configuration changes. Connections stay open then,
+and where Chromium keeps Secure DNS off whatever the mode (a Windows
+computer joined to a domain, machine-wide browser policies) nothing changes
+and the button cannot tell. It says "Not cleared" when Chromium refuses the
+change.
 
 ## Not built yet
 
 - A DNS over HTTPS server of the user's choice.
-- Emptying the cache, and closing only the connections not in use, with
-  Chromium's own calls: CEF offers neither, so it needs a change to
-  Magnetite's CEF. It would also work where Secure DNS is kept off.
 
 Code: `crates/engine/src/dns.rs`.

@@ -14,6 +14,9 @@ use crate::autofill::{reset_pref, set_bool_pref, set_string_pref};
 const BUILT_IN_CLIENT: &str = "async_dns.enabled";
 /// Chromium's Secure DNS mode: "off", "automatic" or "secure".
 const SECURE_DNS_MODE: &str = "dns_over_https.mode";
+/// What Magnetite's CEF takes as "empty the caches of host names" on the
+/// global preferences (`cef_app::can_clear_host_caches`); no preference.
+const CLEAR_HOST_CACHES: &str = "magnetite.clear_host_caches";
 
 /// Look up addresses with the system's resolver only (`on`), or as Chromium
 /// does by default. Counts at once: Chromium hands the change to its network
@@ -39,18 +42,22 @@ pub fn set_system_dns(on: bool) {
 }
 
 /// Forget every address Chromium has looked up, in every profile, so each
-/// site is looked up again when it next connects. A connection that is open
-/// keeps the address it was made to until it closes: closing them all would
-/// cancel downloads too. False when Chromium refused the change (a policy
-/// sets its Secure DNS mode). Runs on the UI thread, once the engine is
-/// ready.
+/// site is looked up again when it next connects. A connection in use (a
+/// download) keeps the address it was made to until it closes. False when
+/// Chromium refused. Runs on the UI thread, once the engine is ready.
 pub fn clear_dns_cache() -> bool {
-    // Chromium has no call that empties its cache of addresses, but it
-    // empties it whenever its DNS configuration changes: change the Secure
-    // DNS mode for a moment, then put back what was there.
     let Some(prefs) = preference_manager_get_global() else {
         return false;
     };
+    if crate::cef_app::can_clear_host_caches() {
+        // Not a preference: Magnetite's CEF empties every network context's
+        // cache of host names and closes its idle connections.
+        return set_bool_pref(&prefs, CLEAR_HOST_CACHES, true);
+    }
+    // Without that, change the Secure DNS mode for a moment, then put back
+    // what was there: Chromium empties its caches whenever its DNS
+    // configuration changes. Where policy keeps Secure DNS off whatever the
+    // mode, nothing changes, and this cannot tell.
     let Some(before) = secure_dns_mode(&prefs) else {
         return false;
     };

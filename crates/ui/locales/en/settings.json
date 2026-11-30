@@ -452,7 +452,7 @@
       },
       "clear": {
         "label": "Clear DNS cache",
-        "hint": "Forget the addresses Magnetite has looked up, so every site is looked up again when it next connects. A connection that is already open keeps its address until it closes.",
+        "hint": "Forget the addresses Magnetite has looked up, so every site is looked up again when it next connects. A connection that is still open, such as a download's, keeps its address until it closes.",
         "button": "Clear now",
         "cleared": "Cleared",
         "failed": "Not cleared"

@@ -158,6 +158,19 @@ pub fn can_share_tab_instead() -> bool {
     })
 }
 
+/// The patch to CEF that lets the client empty Chromium's caches of host
+/// names (magnetite-cef, `patches/`).
+const HOST_CACHES_PATCH: &str = "clear-host-caches.patch";
+
+/// Whether the CEF in use empties its caches of host names when asked
+/// (`HOST_CACHES_PATCH`, `dns::clear_dns_cache`).
+pub(crate) fn can_clear_host_caches() -> bool {
+    static PATCHED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *PATCHED.get_or_init(|| {
+        cef_patches().is_some_and(|patches| lists_patch(&patches, HOST_CACHES_PATCH))
+    })
+}
+
 /// The patch to CEF that lets the client pin or unpin a page's tab in
 /// Chromium (magnetite-cef, `patches/`).
 const PINNED_PATCH: &str = "tab-strip-pinned.patch";

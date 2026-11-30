@@ -452,7 +452,7 @@
       },
       "clear": {
         "label": "DNS-Cache leeren",
-        "hint": "Vergisst die Adressen, die Magnetite nachgeschlagen hat, sodass jede Website bei der nächsten Verbindung neu nachgeschlagen wird. Eine Verbindung, die schon offen ist, behält ihre Adresse, bis sie geschlossen wird.",
+        "hint": "Vergisst die Adressen, die Magnetite nachgeschlagen hat, sodass jede Website bei der nächsten Verbindung neu nachgeschlagen wird. Eine Verbindung, die noch offen ist, etwa für einen Download, behält ihre Adresse, bis sie geschlossen wird.",
         "button": "Jetzt leeren",
         "cleared": "Geleert",
         "failed": "Nicht geleert"
