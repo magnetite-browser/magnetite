@@ -9,7 +9,6 @@
 use cef::*;
 
 use crate::autofill::{reset_pref, set_bool_pref, set_string_pref};
-use crate::engine::Engine;
 
 /// Chromium's own DNS client.
 const BUILT_IN_CLIENT: &str = "async_dns.enabled";
@@ -20,7 +19,10 @@ const SECURE_DNS_MODE: &str = "dns_over_https.mode";
 /// does by default. Counts at once: Chromium hands the change to its network
 /// service, which forgets the addresses it has looked up. It still keeps
 /// what the system answers for up to a minute; Chromium cannot be told not
-/// to. Runs on the UI thread, once the engine is ready.
+/// to. Off sets both preferences back to Chromium's own values, so call it
+/// only when the setting changes: a user may have chosen a Secure DNS mode
+/// on Chromium's settings page. Runs on the UI thread, once the engine is
+/// ready.
 pub fn set_system_dns(on: bool) {
     let Some(prefs) = preference_manager_get_global() else {
         return;
@@ -36,35 +38,35 @@ pub fn set_system_dns(on: bool) {
     }
 }
 
-impl Engine {
-    /// Forget every address Chromium has looked up, in every profile, and
-    /// close the connections it has open, so each site is looked up anew. A
-    /// request under way at that moment fails. `system_dns`: the setting as
-    /// it is (`set_system_dns`).
-    pub fn clear_dns_cache(&self, system_dns: bool) {
-        // Chromium has no call that empties its cache of addresses, but it
-        // empties it whenever its DNS configuration changes: change the
-        // Secure DNS mode for a moment, and set it back.
-        if let Some(prefs) = preference_manager_get_global() {
-            let other = if system_dns { "automatic" } else { "off" };
-            set_string_pref(&prefs, SECURE_DNS_MODE, Some(other));
-        }
-        set_system_dns(system_dns);
-        // An open connection keeps the address it was made to.
-        let contexts: Vec<RequestContext> = self.lock().contexts.values().cloned().collect();
-        for ctx in request_context_get_global_context()
-            .into_iter()
-            .chain(contexts)
-        {
-            ctx.close_all_connections(Some(&mut Closed::new()));
-        }
+/// Forget every address Chromium has looked up, in every profile, so each
+/// site is looked up again when it next connects. A connection that is open
+/// keeps the address it was made to until it closes: closing them all would
+/// cancel downloads too. False when Chromium refused the change (a policy
+/// sets its Secure DNS mode). Runs on the UI thread, once the engine is
+/// ready.
+pub fn clear_dns_cache() -> bool {
+    // Chromium has no call that empties its cache of addresses, but it
+    // empties it whenever its DNS configuration changes: change the Secure
+    // DNS mode for a moment, then put back what was there.
+    let Some(prefs) = preference_manager_get_global() else {
+        return false;
+    };
+    let Some(before) = secure_dns_mode(&prefs) else {
+        return false;
+    };
+    let other = if before == "off" { "automatic" } else { "off" };
+    let mut set = set_string_pref(&prefs, SECURE_DNS_MODE, Some(other));
+    // Chromium's own value, unless the mode was a choice: of
+    // `set_system_dns`, or of the user on Chromium's settings page.
+    set &= reset_pref(&prefs, SECURE_DNS_MODE);
+    if secure_dns_mode(&prefs).as_deref() != Some(before.as_str()) {
+        set &= set_string_pref(&prefs, SECURE_DNS_MODE, Some(&before));
     }
+    set
 }
 
-// Nothing is left to do once a context's connections are closed, but CEF
-// needs a callback all the same: although its header calls it optional, it
-// calls a missing one and crashes.
-wrap_completion_callback! {
-    struct Closed;
-    impl CompletionCallback {}
+/// Chromium's Secure DNS mode as it is now.
+fn secure_dns_mode(prefs: &PreferenceManager) -> Option<String> {
+    let value = prefs.preference(Some(&CefString::from(SECURE_DNS_MODE)))?;
+    Some(CefString::from(&value.string()).to_string())
 }

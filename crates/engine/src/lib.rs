@@ -105,7 +105,7 @@ pub use content::SPLIT_GAP;
 pub use default_browser::DefaultBrowser;
 pub use devdock::{DevToolsDock, DevToolsSize};
 pub use device_order::DeviceOrder;
-pub use dns::set_system_dns;
+pub use dns::{clear_dns_cache, set_system_dns};
 pub use downloads::{DownloadControl, DownloadPrefs};
 pub use engine::{ContextProfile, Engine, EngineDelegate, WindowId};
 pub use events::{

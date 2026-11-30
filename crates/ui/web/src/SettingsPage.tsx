@@ -643,12 +643,16 @@ function ClearHistory({ disabled, onClear }: { disabled: boolean; onClear: () =>
   );
 }
 
-/** Empties Chromium's cache of looked-up addresses, and says so until it loses focus. */
+/** Empties Chromium's cache of looked-up addresses, and says how that went until it loses focus. */
 function ClearDnsCache() {
-  const [cleared, setCleared] = useState(false);
+  const [outcome, setOutcome] = useState<"cleared" | "failed">();
+  const clear = () =>
+    send({ cmd: "clear_dns_cache" })
+      .then((r) => setOutcome(r.cleared ? "cleared" : "failed"))
+      .catch(() => setOutcome("failed"));
   return (
-    <button className="btn" onClick={() => void send({ cmd: "clear_dns_cache" }).then(() => setCleared(true))} onBlur={() => setCleared(false)}>
-      {cleared ? t("settings.network.dns.clear.cleared") : t("settings.network.dns.clear.button")}
+    <button className="btn" onClick={() => void clear()} onBlur={() => setOutcome(undefined)}>
+      {outcome ? t(`settings.network.dns.clear.${outcome}`) : t("settings.network.dns.clear.button")}
     </button>
   );
 }

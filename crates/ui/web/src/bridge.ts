@@ -650,7 +650,7 @@ export type Command =
   | { cmd: "history"; query?: string }
   | { cmd: "remove_history"; id: Id }
   | { cmd: "clear_history" }
-  /** Forget every address Chromium has looked up and close its connections (Settings → Network). */
+  /** Forget every address Chromium has looked up (Settings → Network). */
   | { cmd: "clear_dns_cache" }
   | { cmd: "show_history" }
   /** Typed input or an address, as a peek over the page in front. */
@@ -914,6 +914,8 @@ interface Replies {
   archive: { items: ArchiveItem[] };
   history: { items: Visit[] };
   make_default_browser: { default_browser: DefaultBrowser };
+  /** `cleared`: false when Chromium refused (a policy sets its Secure DNS mode). */
+  clear_dns_cache: { cleared: boolean };
   choose_download_folder: { downloads: DownloadPrefs };
   dev_emulate: Emulation;
   dev_servers: { servers: DevServer[] };

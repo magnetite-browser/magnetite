@@ -448,13 +448,14 @@
       "title": "DNS",
       "system": {
         "label": "Use the system's DNS",
-        "hint": "By default Magnetite looks up website addresses with Chromium's own DNS client, and switches to encrypted DNS by itself where your DNS server offers it. With this on, every lookup goes to the system's resolver instead, as in other apps: its cache, your VPN, hosts file and DNS profiles apply. Magnetite still remembers an answer for up to a minute."
+        "hint": "By default Magnetite looks up website addresses with Chromium's own DNS client, and switches to encrypted DNS by itself where your DNS server offers it. With this on, every lookup goes to the system's resolver instead, as in other apps: its cache, your VPN, hosts file and DNS profiles apply. Magnetite still remembers an answer for up to a minute, and Encrypted Client Hello is off: it needs Chromium's own lookups."
       },
       "clear": {
         "label": "Clear DNS cache",
-        "hint": "Forget the addresses Magnetite has looked up and close its open connections, so every site is looked up again. A page that is loading at that moment may need a reload.",
+        "hint": "Forget the addresses Magnetite has looked up, so every site is looked up again when it next connects. A connection that is already open keeps its address until it closes.",
         "button": "Clear now",
-        "cleared": "Cleared"
+        "cleared": "Cleared",
+        "failed": "Not cleared"
       }
     }
   },
