@@ -910,24 +910,34 @@ mod tests {
             Some(ChosenProfile::Private),
         ))
         .unwrap();
-        // A private space's profile stays: the space comes back, signed out.
+        // A space switched to Private keeps its profile on disk: the space
+        // comes back, signed out.
         s.sidebar.profiles.push(Profile {
             id: "space".into(),
-            name: "Space (private)".into(),
+            name: "Journal (private)".into(),
             is_default: false,
             ephemeral: true,
             color: None,
             other: magnetite_core::Other::new(),
         });
-        s.sidebar.spaces[0].profile_id = "space".into();
+        s.sidebar.spaces.push(magnetite_core::Space {
+            id: "journal".into(),
+            profile_id: "space".into(),
+            pinned: vec![],
+            today: vec![],
+            ..s.sidebar.spaces[0].clone()
+        });
+        let profiles = |snap: &SidebarSnapshot| -> Vec<String> {
+            snap.profiles.iter().map(|p| p.id.clone()).collect()
+        };
         for snap in [s.lasting_sidebar(), s.sidebar_for_sync()] {
             assert!(snap.all_tabs().any(|t| t.id == kept));
             assert!(snap.all_tabs().all(|t| t.id != secret));
             assert!(snap.favorites.iter().all(|f| f.profile_id != profile));
-            let profiles: Vec<&str> = snap.profiles.iter().map(|p| p.id.as_str()).collect();
-            assert!(!profiles.contains(&profile.as_str()), "{profiles:?}");
-            assert!(profiles.contains(&"space"), "{profiles:?}");
+            assert!(!profiles(&snap).contains(&profile), "{:?}", profiles(&snap));
         }
+        let lasting = profiles(&s.lasting_sidebar());
+        assert!(lasting.contains(&"space".to_string()), "{lasting:?}");
         let saved = serde_json::to_string(&s.saved_form()).unwrap();
         assert!(!saved.contains("example.net"), "{saved}");
 
