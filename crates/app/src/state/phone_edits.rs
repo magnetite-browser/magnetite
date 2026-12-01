@@ -156,9 +156,10 @@ impl AppState {
             })
     }
 
-    /// Neither the private space nor one kept on this device alone.
+    /// Neither the private space nor one kept on this device alone
+    /// (`local_spaces`).
     fn syncs_space(&self, id: &str) -> bool {
-        !self.is_private_space(id) && !self.unsynced_spaces.contains(id)
+        !self.is_private_space(id) && !self.local_spaces().contains(id)
     }
 }
 

@@ -273,7 +273,8 @@ it is the last of the spaces while it is open.
 A space can be kept on one device (Settings → Sync, "Only on this
 device"). A separate profile that only such spaces use stays there with
 them and is marked "only on this device" in the list (`sync.md`, "Only on
-this device").
+this device"). A space switched to Private always stays on its device:
+private does not sync.
 
 ## Links from other apps
 

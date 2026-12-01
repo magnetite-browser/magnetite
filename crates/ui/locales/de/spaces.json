@@ -55,6 +55,7 @@
       "title": "Auf diesem Gerät",
       "only": "Nur auf diesem Gerät",
       "only_hint": "Der Space wird nicht synchronisiert und bleibt hier. Auf Geräten, die ihn noch synchronisieren, verschwindet er beim nächsten Sync.",
+      "only_private": "Ein privater Space wird nicht synchronisiert und bleibt auf diesem Gerät. Schaltest du „Privat“ aus, wird er wieder synchronisiert.",
       "only_switch": "{name} nur auf diesem Gerät behalten",
       "keys": "Tasten",
       "keys_set": "{keys} führt direkt zu diesem Space.",
@@ -94,8 +95,8 @@
     "private": {
       "label": "Privat",
       "switch": "{name} ist privat",
-      "on_title": "Privat: Seine Anmeldungen, Cookies und Websitedaten werden beim Beenden von Magnetite gelöscht. Beim Ausschalten werden seine Seiten im vorherigen Profil oder im Hauptprofil neu geladen.",
-      "off_title": "Diesen Space privat machen: Seine Seiten werden in einem eigenen Profil neu geladen, das beim Beenden von Magnetite vergessen wird."
+      "on_title": "Privat: Seine Anmeldungen, Cookies und Websitedaten werden beim Beenden von Magnetite gelöscht. Er bleibt auf diesem Gerät und wird nicht synchronisiert. Beim Ausschalten werden seine Seiten im vorherigen Profil oder im Hauptprofil neu geladen, und der Space wird wieder synchronisiert.",
+      "off_title": "Diesen Space privat machen: Seine Seiten werden in einem eigenen Profil neu geladen, das beim Beenden von Magnetite vergessen wird, und der Space bleibt auf diesem Gerät, ohne Sync."
     }
   },
   "profiles": {

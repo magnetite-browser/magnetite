@@ -1,8 +1,9 @@
 {
   "spaces": {
     "label": "Spaces",
-    "hint": "A space that is only on this device is not synced: devices that still sync it lose it with their next sync. Profiles and favorites that only such spaces use stay here too.",
+    "hint": "A space that is only on this device is not synced: devices that still sync it lose it with their next sync. Profiles and favorites that only such spaces use stay here too. A private space always stays here.",
     "only": "Only on this device",
+    "private": "Private: only on this device",
     "only_switch": "Keep {space} only on this device"
   },
   "status": {

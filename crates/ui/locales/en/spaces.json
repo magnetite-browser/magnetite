@@ -55,6 +55,7 @@
       "title": "On this device",
       "only": "Only on this device",
       "only_hint": "Not synced: the space stays here, and devices that still sync it lose it with their next sync.",
+      "only_private": "A private space is not synced: it stays on this device. Turning Private off syncs it again.",
       "only_switch": "Keep {name} only on this device",
       "keys": "Keys",
       "keys_set": "{keys} goes straight to this space.",
@@ -94,8 +95,8 @@
     "private": {
       "label": "Private",
       "switch": "{name} is private",
-      "on_title": "Private: its logins, cookies and site data are gone when Magnetite quits. Turning it off loads its pages again in the profile it had before, or the main one.",
-      "off_title": "Make this space private: its pages load again in a profile of its own that is forgotten when Magnetite quits."
+      "on_title": "Private: its logins, cookies and site data are gone when Magnetite quits. It stays on this device and is not synced. Turning it off loads its pages again in the profile it had before, or the main one, and syncs the space again.",
+      "off_title": "Make this space private: its pages load again in a profile of its own that is forgotten when Magnetite quits, and the space stays on this device, no longer synced."
     }
   },
   "profiles": {

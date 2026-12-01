@@ -302,7 +302,8 @@ pub struct AppState {
     /// (`adopt_sidebar`). A profile that only such spaces use stays with
     /// them (`unsynced_profiles`). A deleted one stays listed while the
     /// archive holds tabs of it, so they do not sync either
-    /// (`delete_space`).
+    /// (`delete_space`). Spaces switched to Private stay here as well,
+    /// without being listed (`local_spaces`).
     pub unsynced_spaces: BTreeSet<Id>,
     /// Profiles deleted on this device, oldest first. The device's own
     /// memory, never synced: a deleted profile is not taken back from

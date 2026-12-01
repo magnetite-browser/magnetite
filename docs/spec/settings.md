@@ -71,7 +71,8 @@ Four sections of the group Organization:
   its name, its profile, "only on this device" and its keys where it has
   them. The name is a field: the space is renamed in the list. "Private"
   is a switch on the row: on, the space gets a private profile of its own,
-  forgotten when Magnetite quits (`spaces.md`); off, it gets back the
+  forgotten when Magnetite quits, and stays on this device, not synced
+  (`spaces.md`, `sync.md`); off, it gets back the
   profile it had before, or the main one where that is not known any more
   (the page was left since). Either way its pages load again. The arrow at
   the end of the row, or a click on the row beside the name, opens the

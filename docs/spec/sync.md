@@ -249,6 +249,14 @@ should not reach a private device, turn it on at the work device.
   devices"), also once the space is deleted: the device remembers the
   space as kept here while its archive holds tabs of it.
 
+A space switched to Private (`spaces.md`) is kept on its device the same
+way, without being marked: private does not sync. Its switch in Settings
+→ Sync is on and cannot be turned off; turning Private off sends the space
+again. On the other devices it goes with their next sync. A device that
+still has the space, and changed it before it heard, or switched Private
+off for it there, keeps its copy on the chain: this device leaves that
+copy as it is and keeps its own, so neither is lost.
+
 ## Taking another device's data
 
 The sidebar from the server, with this device's own changes merged in

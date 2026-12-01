@@ -211,6 +211,7 @@ impl AppState {
                 sanitise_snapshot(&mut remote);
                 drop_unsafe_tabs(&mut remote);
                 let old_copy = self.holds_unsynced_space(&remote);
+                let switched = self.switched_private_spaces();
                 let mine = self.sidebar_for_sync();
                 let merged = (self.synced_sidebar.as_ref())
                     .filter(|agreed| **agreed != mine)
@@ -224,10 +225,20 @@ impl AppState {
                 // which this device leaves there as it is
                 // (`carry_private_tabs`).
                 if let Some(merged) = merged {
+                    // A space switched to Private here that the merge keeps
+                    // was added or changed on another device: that device's
+                    // copy stays on the chain, this one here. Only one this
+                    // device just took out of sync is written away.
+                    let theirs: HashSet<Id> = (merged.spaces.iter())
+                        .filter(|sp| switched.contains(&sp.id))
+                        .map(|sp| sp.id.clone())
+                        .collect();
                     contents = self.adopt_sidebar(merged);
                     // The chain holds `remote`: this device's changes are
                     // what differs from it now, and it writes them.
-                    self.synced_sidebar = Some(self.lasting_copy(&remote));
+                    let mut agreed = self.lasting_copy(&remote);
+                    agreed.spaces.retain(|sp| !theirs.contains(&sp.id));
+                    self.synced_sidebar = Some(agreed);
                 } else if old_copy {
                     // The chain still holds a space this device keeps to
                     // itself: it writes, so the space leaves the others.
@@ -450,14 +461,13 @@ impl AppState {
     /// The space a tab taken over from another device opens in: the one it
     /// `names`, else the one in front, else the first that may take it. Never the
     /// private space: its tabs are not kept. Nor a space kept on this
-    /// device, which other devices do not change, unless no space here
-    /// syncs: the tab was sent to this device, and has to open somewhere.
+    /// device (`local_spaces`), which other devices do not change, unless
+    /// no space here syncs: the tab was sent to this device, and has to
+    /// open somewhere.
     pub fn device_tab_space(&self, names: Option<&Id>) -> Id {
-        let usable = |id: &Id| {
-            self.space(id).is_some()
-                && !self.is_private_space(id)
-                && !self.unsynced_spaces.contains(id)
-        };
+        let local = self.local_spaces();
+        let usable =
+            |id: &Id| self.space(id).is_some() && !self.is_private_space(id) && !local.contains(id);
         let front = self.lasting_space(&self.active_space);
         let synced = || (self.sidebar.spaces.iter().map(|sp| &sp.id)).find(|id| usable(id));
         (names.filter(|id| usable(id)))
@@ -498,12 +508,33 @@ impl AppState {
         Some((space, id))
     }
 
+    /// The spaces this device keeps to itself: those marked "Only on this
+    /// device" (`unsynced_spaces`) and those switched to Private
+    /// (`switched_private_spaces`). Neither is sent (`sidebar_for_sync`),
+    /// and a sidebar that arrives leaves them as they are (`keep_unsynced`).
+    pub fn local_spaces(&self) -> BTreeSet<Id> {
+        let mut ids = self.unsynced_spaces.clone();
+        ids.extend(self.switched_private_spaces());
+        ids
+    }
+
+    /// The spaces switched to Private: they run in a profile that keeps
+    /// nothing, and Private does not sync. Not the private space, which is
+    /// not saved at all.
+    pub fn switched_private_spaces(&self) -> BTreeSet<Id> {
+        let private = |id: &str| (self.sidebar.profiles.iter()).any(|p| p.id == id && p.ephemeral);
+        (self.sidebar.spaces.iter())
+            .filter(|sp| private(&sp.profile_id) && !self.is_private_space(&sp.id))
+            .map(|sp| sp.id.clone())
+            .collect()
+    }
+
     /// The profiles that stay on this device with the spaces kept here
-    /// (`unsynced_spaces`): those that only such spaces use. A profile that
+    /// (`local_spaces`): those that only such spaces use. A profile that
     /// a synced space uses too is needed on the other devices, and the
     /// default profile is on every device.
     pub fn unsynced_profiles(&self) -> BTreeSet<String> {
-        self.profiles_only_of(&self.unsynced_spaces)
+        self.profiles_only_of(&self.local_spaces())
     }
 
     /// The profiles that only the spaces `spaces` use, the default profile
@@ -527,8 +558,9 @@ impl AppState {
     /// tabs another device would not take (Magnetite's own pages, local
     /// files). The server then never holds what a device leaves out again,
     /// which would look like a change on every round. And without what is
-    /// kept on this device alone: the spaces marked so (`unsynced_spaces`)
-    /// and, of the profiles that only they use (`unsynced_profiles`), the
+    /// kept on this device alone: the spaces marked so or switched to
+    /// Private (`local_spaces`) and, of the profiles that only they use
+    /// (`unsynced_profiles`), the
     /// profile, its favorites and tabs elsewhere that run in it. It says it
     /// is in this version's format, whatever version saved or sent the
     /// sidebar this device took: a device of an older one must not take
@@ -538,9 +570,10 @@ impl AppState {
         snap.format = SidebarSnapshot::FORMAT.into();
         snap.version = SidebarSnapshot::VERSION;
         drop_unsafe_tabs(&mut snap);
-        if !self.unsynced_spaces.is_empty() {
-            let here = self.unsynced_profiles();
-            (snap.spaces).retain(|sp| !self.unsynced_spaces.contains(&sp.id));
+        let local = self.local_spaces();
+        if !local.is_empty() {
+            let here = self.profiles_only_of(&local);
+            (snap.spaces).retain(|sp| !local.contains(&sp.id));
             snap.profiles.retain(|p| !here.contains(&p.id));
             snap.favorites.retain(|f| !here.contains(&f.profile_id));
             retain_tabs(&mut snap, &|t| {
@@ -651,8 +684,9 @@ impl AppState {
     /// Put what this device keeps to itself into `remote`, the sidebar that
     /// is about to replace ours, in place of what `remote` says about it:
     ///
-    /// - the spaces kept here (`unsynced_spaces`): ours stay. A copy of one
-    ///   in `remote` is old and dropped (`holds_unsynced_space`);
+    /// - the spaces kept here (`local_spaces`): ours stay. A copy of one
+    ///   in `remote` is dropped; one marked "Only on this device" is old
+    ///   and written away (`holds_unsynced_space`);
     /// - the profiles that only they use (`unsynced_profiles`) and those
     ///   profiles' favorites: ours count, whatever the other device lists;
     /// - a tab or folder of such a space that `remote` has elsewhere moved
@@ -661,7 +695,7 @@ impl AppState {
     /// Spaces and profiles keep their places in the lists.
     fn keep_unsynced(&self, remote: &mut SidebarSnapshot) {
         // The private space is never sent either, and stays the same way.
-        let mut kept = self.unsynced_spaces.clone();
+        let mut kept = self.local_spaces();
         kept.extend(self.private_space.clone());
         if kept.is_empty() {
             return;
@@ -1766,6 +1800,58 @@ mod tests {
             w.synced_sidebar,
             Some(w.sidebar_for_sync()),
             "it writes, so the others lose the copy"
+        );
+    }
+
+    /// Switch space "office" of `s` to Private: a profile of its own that
+    /// keeps nothing. Returns what was agreed with the chain before.
+    fn office_private(s: &mut AppState) -> SidebarSnapshot {
+        s.settings.sync.enabled = true;
+        let agreed = s.sidebar_for_sync();
+        s.synced_sidebar = Some(agreed.clone());
+        s.sidebar.profiles.push(Profile {
+            id: "secret".into(),
+            name: "office (private)".into(),
+            ephemeral: true,
+            ..work()
+        });
+        s.space_mut("office").unwrap().profile_id = "secret".into();
+        agreed
+    }
+
+    #[test]
+    fn a_space_switched_to_private_stays_on_this_device_and_leaves_the_others() {
+        let (mut w, mut p) = (with_office(), with_office());
+        let chain = office_private(&mut w);
+        assert!(w.unsynced_spaces.is_empty(), "not marked: private");
+        let sent = w.sidebar_for_sync();
+        assert!(!space_ids(&sent).contains(&"office"));
+        assert!(sent.profiles.iter().all(|p| p.id != "secret"));
+        assert!(space_ids(&w.lasting_sidebar()).contains(&"office"), "saved");
+        // The chain holds it as it was: this device writes it away.
+        w.adopt_pull(Some(chain), None, vec![]);
+        assert_eq!(w.space("office").unwrap().profile_id, "secret");
+        assert!(w.sidebar_to_write());
+        // The other devices lose it.
+        p.adopt_pull(Some(w.sidebar_for_sync()), None, vec![]);
+        assert!(!space_ids(&p.sidebar).contains(&"office"));
+    }
+
+    #[test]
+    fn a_private_space_another_device_changed_is_left_to_it() {
+        let mut w = with_office();
+        let mut theirs = office_private(&mut w);
+        // Meanwhile another device put a tab into it, or switched Private
+        // off there before this device had written.
+        let office = theirs.spaces.iter_mut().find(|sp| sp.id == "office");
+        office.unwrap().today.push(tab("there"));
+        w.adopt_pull(Some(theirs), None, vec![]);
+        let office = w.space("office").unwrap();
+        assert_eq!(office.profile_id, "secret", "still private here");
+        assert!(w.find_tab("there").is_none(), "this device's copy");
+        assert!(
+            !w.sidebar_to_write(),
+            "that device's copy stays on the chain: nothing is lost"
         );
     }
 

@@ -183,9 +183,9 @@ function SpacePage({ info, space, update, reload, open }: { info: Info; space: S
         <label className="set-row flex cursor-default items-start gap-4" data-search-row>
           <span className="min-w-0 flex-1" data-search-name>
             <span className="set-label block">{t("spaces.page.device.only")}</span>
-            <span className="set-hint block">{t("spaces.page.device.only_hint")}</span>
+            <span className="set-hint block">{t(profile?.ephemeral ? "spaces.page.device.only_private" : "spaces.page.device.only_hint")}</span>
           </span>
-          <Switch label={t("spaces.page.device.only_switch", { name: space.title })} checked={!space.synced} onChange={(only) => void send({ cmd: "set_space_synced", id: space.id, synced: !only }).then(reload)} />
+          <Switch label={t("spaces.page.device.only_switch", { name: space.title })} checked={!space.synced} disabled={profile?.ephemeral} onChange={(only) => void send({ cmd: "set_space_synced", id: space.id, synced: !only }).then(reload)} />
         </label>
         <Field side label={t("spaces.page.device.keys")} hint={space.keys ? t("spaces.page.device.keys_set", { keys: keysLabel(space.keys) }) : t("spaces.page.device.keys_none")}>
           <button className="btn" onClick={() => open("shortcuts")}>{t("spaces.page.device.keys_change")}</button>

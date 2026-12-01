@@ -1,8 +1,9 @@
 {
   "spaces": {
     "label": "Spaces",
-    "hint": "Ein Space, der nur auf diesem Gerät liegt, wird nicht synchronisiert. Geräte, die ihn bisher synchronisiert haben, verlieren ihn beim nächsten Sync. Profile und Favoriten, die nur von solchen Spaces genutzt werden, bleiben ebenfalls auf diesem Gerät.",
+    "hint": "Ein Space, der nur auf diesem Gerät liegt, wird nicht synchronisiert. Geräte, die ihn bisher synchronisiert haben, verlieren ihn beim nächsten Sync. Profile und Favoriten, die nur von solchen Spaces genutzt werden, bleiben ebenfalls auf diesem Gerät. Ein privater Space bleibt immer hier.",
     "only": "Nur auf diesem Gerät",
+    "private": "Privat: nur auf diesem Gerät",
     "only_switch": "{space} nur auf diesem Gerät behalten"
   },
   "status": {

@@ -19,24 +19,29 @@ const POLL_MS = 500;
 
 /**
  * Which spaces stay on this device. Shown with sync off too, so a space can
- * be kept here before the device joins a chain.
+ * be kept here before the device joins a chain. A private space always is:
+ * its switch is on and cannot be changed.
  */
 function SpacesOnThisDevice({ info, reload }: { info: Info; reload: () => Promise<Info> }) {
   return (
     <Field label={t("sync.spaces.label")} hint={t("sync.spaces.hint")}>
       <div className="iso-list">
-        {info.spaces.map((sp) => (
-          <label key={sp.id} className="iso-row" data-search-row>
-            <span className="icon-slot" style={{ color: "var(--accent)" }}><SpaceIcon space={sp} size={15} /></span>
-            <span className="min-w-0 flex-1 truncate" data-search-name>{sp.title}</span>
-            <span className="shrink-0 text-[13px] text-[var(--secondary)]">{t("sync.spaces.only")}</span>
-            <Switch
-              label={t("sync.spaces.only_switch", { space: sp.title })}
-              checked={!sp.synced}
-              onChange={(only) => void send({ cmd: "set_space_synced", id: sp.id, synced: !only }).then(reload)}
-            />
-          </label>
-        ))}
+        {info.spaces.map((sp) => {
+          const isPrivate = !!info.profiles.find((p) => p.id === sp.profile_id)?.ephemeral;
+          return (
+            <label key={sp.id} className="iso-row" data-search-row>
+              <span className="icon-slot" style={{ color: "var(--accent)" }}><SpaceIcon space={sp} size={15} /></span>
+              <span className="min-w-0 flex-1 truncate" data-search-name>{sp.title}</span>
+              <span className="shrink-0 text-[13px] text-[var(--secondary)]">{t(isPrivate ? "sync.spaces.private" : "sync.spaces.only")}</span>
+              <Switch
+                label={t("sync.spaces.only_switch", { space: sp.title })}
+                checked={!sp.synced}
+                disabled={isPrivate}
+                onChange={(only) => void send({ cmd: "set_space_synced", id: sp.id, synced: !only }).then(reload)}
+              />
+            </label>
+          );
+        })}
       </div>
     </Field>
   );
