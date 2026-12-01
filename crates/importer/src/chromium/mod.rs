@@ -21,8 +21,12 @@ pub fn import(root: &Path, name: &str) -> Result<SidebarSnapshot, ImportError> {
     let mut snap = SidebarSnapshot::new();
     for (i, (dir, title)) in profiles.into_iter().enumerate() {
         let profile_id = format!("profile-{i}");
-        // An unreadable session (encrypted, locked) still leaves the bookmarks.
-        let session = session::read_latest(&dir).unwrap_or(None);
+        // An unreadable session (encrypted, locked) still leaves the
+        // bookmarks; one the system refuses would be allowed by the user.
+        let session = match session::read_latest(&dir) {
+            Err(e) if e.is_denied() => return Err(e),
+            read => read.unwrap_or(None),
+        };
         let bookmarks = read_bookmarks(&dir)?;
         let space = space(
             &mut ids,

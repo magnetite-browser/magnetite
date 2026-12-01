@@ -7,7 +7,7 @@
 // other apps, and whether to start a sync chain. Nothing is read, sent or changed before the user chooses; what
 // was chosen comes in, and the system is asked about the default browser, at
 // the end with "Start browsing". Everything here is in Settings too.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import appIcon from "./assets/icon.png?url";
 import { LAYOUTS, applyAppearance, layoutOf, send, type Appearance, type ImportPreview, type ImportSource, type SpaceChoice } from "./bridge";
 import { Glyph, GLYPH_NAMES, SpaceGlyph } from "./Glyphs";
@@ -98,6 +98,9 @@ export function Welcome() {
   const [icons, setIcons] = useState<Record<string, Record<number, string>>>({});
   const [left, setLeft] = useState<Record<string, number[]>>({});
   const [picker, setPicker] = useState<{ key: string; index: number } | null>(null);
+  // The latest read of each browser: an answer to an earlier one (chosen,
+  // left and chosen again while it read) is dropped.
+  const reads = useRef<Record<string, number>>({});
   useEffect(() => {
     if (step === "import" && sources === null) void send({ cmd: "import_sources" }).then((r) => setSources(r.sources ?? []));
   }, [step, sources]);
@@ -156,6 +159,9 @@ export function Welcome() {
   /** The spaces of a chosen browser under the names they will have. */
   const spaceName = (key: string, index: number, title: string) => names[key]?.[index]?.trim() || title;
   const read = (key: string) => {
+    const nth = (reads.current[key] ?? 0) + 1;
+    reads.current[key] = nth;
+    const latest = () => reads.current[key] === nth;
     setPreviews((all) => ({ ...all, [key]: { state: "reading" } }));
     // What was chosen for its spaces goes by their place in the preview, and
     // the browser may have changed since the last one: it starts over.
@@ -165,6 +171,7 @@ export function Welcome() {
     setPicker((now) => (now?.key === key ? null : now));
     send({ cmd: "import_preview", key }).then(
       (preview) => {
+        if (!latest()) return;
         if ("blocked" in preview) {
           setPreviews((all) => ({ ...all, [key]: { state: "blocked" } }));
           return setChosen((keys) => keys.filter((k) => k !== key));
@@ -174,6 +181,7 @@ export function Welcome() {
         if (preview.spaces.length === 0) setChosen((keys) => keys.filter((k) => k !== key));
       },
       (e: unknown) => {
+        if (!latest()) return;
         setPreviews((all) => ({ ...all, [key]: { state: "failed", error: e instanceof Error ? e.message : String(e) } }));
         setChosen((keys) => keys.filter((k) => k !== key));
       },

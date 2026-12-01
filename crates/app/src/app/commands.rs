@@ -38,9 +38,9 @@ fn import_error(error: ImportError) -> String {
 }
 
 /// macOS keeps another app's data from Magnetite until the user allows it
-/// (Privacy & Security → Files & Folders): the page then says where. On
-/// other systems a refused read is a file's own permissions, and the
-/// importer's text says which file.
+/// (Privacy & Security → Files & Folders): the page then says where. A
+/// file's own mode, and every refusal on other systems, keeps the
+/// importer's text, which names the file.
 fn blocked(error: &ImportError) -> bool {
     cfg!(target_os = "macos") && error.is_denied()
 }
@@ -78,6 +78,48 @@ fn read_browser(
         }));
     });
     Ok(())
+}
+
+/// Read the browsers `import` (keys of `ImportSources`) for the welcome
+/// page's "Start browsing", with what was chosen for their spaces applied.
+/// All or nothing: when one cannot be read, what the page shows for each
+/// that failed (`key`, `name`, `error`, `blocked`).
+fn read_chosen(
+    import: &[String],
+    spaces: &HashMap<String, Vec<SpaceChoice>>,
+) -> Result<Vec<magnetite_importer::SidebarSnapshot>, Vec<Value>> {
+    let installed = magnetite_importer::installed();
+    let mut read = Vec::new();
+    let mut failed = Vec::new();
+    for key in import {
+        let browser = installed.iter().find(|b| b.key == key);
+        let name = browser.map_or(key.as_str(), |b| b.name);
+        let result = browser
+            .ok_or_else(|| (t!("app.errors.not_on_computer").to_string(), false))
+            .and_then(|b| {
+                magnetite_importer::import(b).map_err(|e| {
+                    let blocked = blocked(&e);
+                    (import_error(e), blocked)
+                })
+            });
+        match result {
+            Ok(snap) => read.push(match spaces.get(key) {
+                Some(chosen) => choose_spaces(snap, chosen),
+                None => snap,
+            }),
+            Err((error, blocked)) => failed.push(json!({
+                "key": key,
+                "name": name,
+                "error": error,
+                "blocked": blocked,
+            })),
+        }
+    }
+    if failed.is_empty() {
+        Ok(read)
+    } else {
+        Err(failed)
+    }
 }
 
 /// Open System Settings → Privacy & Security → Files & Folders, where the
@@ -1237,6 +1279,44 @@ impl MagnetiteApp {
         } else {
             engine.set_sidebar_side(side);
             engine.set_top_bar_visible(false);
+        }
+    }
+
+    /// The rest of `FinishWelcome` once every chosen browser was read
+    /// (`read`): close the welcome page, add the imports (the first takes
+    /// the place of the starter space) and show the first of them.
+    fn finish_welcome(
+        &self,
+        engine: &Engine,
+        read: Vec<magnetite_importer::SidebarSnapshot>,
+        default_browser: bool,
+    ) {
+        let pages: Vec<String> = self.with_state(|s| {
+            (s.sidebar.all_tabs())
+                .filter(|t| t.url.starts_with(WELCOME_URL))
+                .map(|t| t.id.clone())
+                .collect()
+        });
+        for id in pages {
+            self.close_tab(engine, &id);
+        }
+        let first = self.with_state(|s| {
+            let mut first = None;
+            for snap in read {
+                first = first.or(s.add_first_import(snap).first);
+            }
+            first
+        });
+        if let Some(space) = first {
+            self.activate_space(engine, &space);
+        } else {
+            // Nothing to show yet: the command bar, for an address.
+            self.push_state(engine);
+            Self::open_palette(engine, PaletteMode::New, None, None);
+        }
+        if default_browser {
+            // macOS asks the user; nothing more to do with the answer.
+            engine.make_default_browser(Box::new(|_| {}));
         }
     }
 
@@ -2452,66 +2532,27 @@ impl MagnetiteApp {
                 spaces,
                 default_browser,
             } => {
-                // Read everything first: a browser that cannot be read
-                // leaves the sidebar as it is, and the page says which.
-                let installed = magnetite_importer::installed();
-                let mut read = Vec::new();
-                let mut failed = Vec::new();
-                for key in &import {
-                    let browser = installed.iter().find(|b| b.key == key);
-                    let name = browser.map_or(key.as_str(), |b| b.name);
-                    let result = browser
-                        .ok_or_else(|| (t!("app.errors.not_on_computer").to_string(), false))
-                        .and_then(|b| {
-                            magnetite_importer::import(b).map_err(|e| {
-                                let blocked = blocked(&e);
-                                (import_error(e), blocked)
-                            })
-                        });
-                    match result {
-                        Ok(snap) => read.push(match spaces.get(key) {
-                            Some(chosen) => choose_spaces(snap, chosen),
-                            None => snap,
-                        }),
-                        Err((error, blocked)) => failed.push(json!({
-                            "key": key,
-                            "name": name,
-                            "error": error,
-                            "blocked": blocked,
-                        })),
-                    }
-                }
-                if !failed.is_empty() {
-                    return Ok(json!({ "failed": failed }));
-                }
-                let pages: Vec<String> = self.with_state(|s| {
-                    (s.sidebar.all_tabs())
-                        .filter(|t| t.url.starts_with(WELCOME_URL))
-                        .map(|t| t.id.clone())
-                        .collect()
+                // Read everything first, off the UI thread as in
+                // `read_browser`: a browser that cannot be read leaves the
+                // sidebar as it is, and the page says which.
+                let Some(ticket) = engine.defer_reply() else {
+                    return Ok(Value::Null);
+                };
+                std::thread::spawn(move || {
+                    let read = read_chosen(&import, &spaces);
+                    Engine::post(Box::new(move || {
+                        let engine = Engine::global();
+                        let reply = match (read, global()) {
+                            (Err(failed), _) => Ok(json!({ "failed": failed })),
+                            (Ok(read), Some(app)) => {
+                                app.finish_welcome(engine, read, default_browser);
+                                Ok(json!({}))
+                            }
+                            (Ok(_), None) => Err(t!("app.errors.closing").into()),
+                        };
+                        engine.finish_reply(ticket, reply.map(|v| v.to_string()));
+                    }));
                 });
-                for id in pages {
-                    self.close_tab(engine, &id);
-                }
-                // The first import takes the place of the starter space.
-                let first = self.with_state(|s| {
-                    let mut first = None;
-                    for snap in read {
-                        first = first.or(s.add_first_import(snap).first);
-                    }
-                    first
-                });
-                if let Some(space) = first {
-                    self.activate_space(engine, &space);
-                } else {
-                    // Nothing to show yet: the command bar, for an address.
-                    self.push_state(engine);
-                    Self::open_palette(engine, PaletteMode::New, None, None);
-                }
-                if default_browser {
-                    // macOS asks the user; nothing more to do with the answer.
-                    engine.make_default_browser(Box::new(|_| {}));
-                }
             }
             UiCommand::OpenPalette { mode, side, tab } => {
                 Self::open_palette(engine, mode, side, tab.as_deref());

@@ -44,11 +44,14 @@ pub enum ImportError {
 }
 
 impl ImportError {
-    /// The system refused to let us read a file that is there. On macOS
-    /// this is how it keeps another app's data from Magnetite until the
-    /// user allows it (Privacy & Security → Files & Folders).
+    /// The system refused the read (EPERM). On macOS this is how it keeps
+    /// another app's data from Magnetite until the user allows it (Privacy
+    /// & Security → Files & Folders). A file's own mode gives EACCES
+    /// instead, which the file error explains.
     pub fn is_denied(&self) -> bool {
-        matches!(self, Self::Read { source, .. } if source.kind() == std::io::ErrorKind::PermissionDenied)
+        const EPERM: i32 = 1;
+        cfg!(unix)
+            && matches!(self, Self::Read { source, .. } if source.raw_os_error() == Some(EPERM))
     }
 }
 
@@ -451,27 +454,19 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A file the system will not let us read is told apart from one that is
-    /// missing: the app then says where the user can allow it (macOS).
+    /// A read the system refuses (EPERM, macOS keeping another app's data)
+    /// is told apart from a file's own mode (EACCES) and a missing file: only
+    /// for the first does the app say where the user can allow it.
     #[cfg(unix)]
     #[test]
-    fn a_refused_read_counts_as_denied() {
-        use std::os::unix::fs::PermissionsExt as _;
-        let dir = std::env::temp_dir().join(format!("magnetite-denied-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("Local State");
-        std::fs::write(&path, b"{}").unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o000)).unwrap();
-        // Root reads it anyway (some containers): nothing to check there.
-        if std::fs::read(&path).is_err() {
-            assert!(super::read_file(&path, 1024).unwrap_err().is_denied());
-        }
-        assert!(
-            !super::read_file(&dir.join("missing"), 1024)
-                .unwrap_err()
-                .is_denied()
-        );
-        let _ = std::fs::remove_dir_all(&dir);
+    fn only_a_refused_read_counts_as_denied() {
+        let read = |source| ImportError::Read {
+            path: "Local State".into(),
+            source,
+        };
+        assert!(read(std::io::Error::from_raw_os_error(1)).is_denied());
+        assert!(!read(std::io::Error::from_raw_os_error(13)).is_denied());
+        assert!(!read(std::io::ErrorKind::NotFound.into()).is_denied());
     }
 
     /// Opening a FIFO for reading waits for a writer that never comes.
