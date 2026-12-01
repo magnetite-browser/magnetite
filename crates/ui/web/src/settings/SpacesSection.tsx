@@ -53,24 +53,27 @@ function profileOption(info: Info, p: Profile): PickOption {
 }
 
 /**
- * The choices of a profile list: the lasting profiles by id, each with the
- * spaces that use it, then `NEW` (one named `fresh`, else after what it is
- * for: `after`) and `PRIVATE`.
+ * The choices of a profile list for a space or a favorite (`item`): the
+ * lasting profiles by id, each with the spaces that use it, then `NEW` (one
+ * named `fresh`, else after the space or the site) and, for a favorite,
+ * `PRIVATE`. A space is never private: private browsing is the private
+ * space's.
  */
-function profileOptions(info: Info, fresh?: string, after: "space" | "site" = "space"): PickOption[] {
+function profileOptions(info: Info, item: "space" | "favorite", fresh?: string): PickOption[] {
   return [
     ...info.profiles.filter((p) => !p.ephemeral).map((p) => profileOption(info, p)),
-    { value: NEW, label: t("spaces.profile_choice.new"), hint: fresh ? t("spaces.profile_choice.new_named", { name: fresh }) : after === "site" ? t("spaces.profile_choice.new_after_site") : t("spaces.profile_choice.new_after_space"), apart: true },
-    { value: PRIVATE, label: t("spaces.profile_choice.private"), hint: t("spaces.profile_choice.private_hint") },
+    { value: NEW, label: t("spaces.profile_choice.new"), hint: fresh ? t("spaces.profile_choice.new_named", { name: fresh }) : item === "favorite" ? t("spaces.profile_choice.new_after_site") : t("spaces.profile_choice.new_after_space"), apart: true },
+    ...(item === "favorite" ? [{ value: PRIVATE, label: t("spaces.profile_choice.private"), hint: t("spaces.profile_choice.private_hint") }] : []),
   ];
 }
 
 /**
- * The profile something runs in, to change: the main one, a profile of its
- * own or one shared with others, or a private one that is forgotten when
- * Magnetite quits. `assign` gets the id of the profile chosen.
+ * The profile a space or a favorite (`item`) runs in, to change: the main
+ * one, a profile of its own or one shared with others, or for a favorite a
+ * private one that is forgotten when Magnetite quits. `assign` gets the id
+ * of the profile chosen.
  */
-function ProfileChoice({ info, current, name, assign, label, width }: { info: Info; current: string; name: string; assign: (profile: string) => Promise<unknown>; label: string; width?: number }) {
+function ProfileChoice({ info, item, current, name, assign, label, width }: { info: Info; item: "space" | "favorite"; current: string; name: string; assign: (profile: string) => Promise<unknown>; label: string; width?: number }) {
   const now = info.profiles.find((p) => p.id === current);
   const fresh = freshProfileName(info, name);
   // A new profile is being made and given: no other choice until then,
@@ -87,7 +90,7 @@ function ProfileChoice({ info, current, name, assign, label, width }: { info: In
   };
   return (
     <PickList
-      options={profileOptions(info, fresh)}
+      options={profileOptions(info, item, fresh)}
       chosen={[now?.ephemeral ? PRIVATE : current]}
       label={label}
       width={width}
@@ -121,7 +124,6 @@ function SpacePage({ info, space, update, reload, open }: { info: Info; space: S
     if (!title) return setName(space.title);
     if (title !== space.title) void send({ cmd: "rename_space", id: space.id, title }).then(reload);
   };
-  const profile = info.profiles.find((p) => p.id === space.profile_id);
   const sharing = info.spaces.filter((s) => s.id !== space.id && s.profile_id === space.profile_id).map((s) => s.title);
   const rules = info.settings.link_rules.filter((r) => r.space === space.id);
   const current = space.id === info.active_space;
@@ -163,15 +165,9 @@ function SpacePage({ info, space, update, reload, open }: { info: Info; space: S
         <Field
           side
           label={t("spaces.page.profile.uses")}
-          hint={
-            profile?.ephemeral
-              ? t("spaces.page.profile.private")
-              : sharing.length > 0
-                ? t("spaces.page.profile.shared", { spaces: sharing.join(", ") })
-                : t("spaces.page.profile.change")
-          }
+          hint={sharing.length > 0 ? t("spaces.page.profile.shared", { spaces: sharing.join(", ") }) : t("spaces.page.profile.change")}
         >
-          <ProfileChoice info={info} current={space.profile_id} name={space.title} label={t("spaces.profile_of", { name: space.title })} width={220} assign={(to) => send({ cmd: "set_space_profile", id: space.id, profile: to }).then(reload)} />
+          <ProfileChoice info={info} item="space" current={space.profile_id} name={space.title} label={t("spaces.profile_of", { name: space.title })} width={220} assign={(to) => send({ cmd: "set_space_profile", id: space.id, profile: to }).then(reload)} />
         </Field>
       </Group>
       <Group title={t("spaces.page.bookmarks.title")}>
@@ -213,38 +209,16 @@ function SpaceList({ info, reload, open }: { info: Info; reload: () => Promise<u
   // The profile the new space gets; it stays chosen for the next one. One
   // that is gone since falls back to the main profile.
   const [spaceProfile, setSpaceProfile] = useState<string>();
-  const known = (to: string) => to === NEW || to === PRIVATE || kept.some((p) => p.id === to);
+  const known = (to: string) => to === NEW || kept.some((p) => p.id === to);
   const chosen = spaceProfile && known(spaceProfile) ? spaceProfile : (kept.find((p) => p.is_default)?.id ?? "");
   const add = () => {
     const title = name.trim();
     if (!title) return;
     setName("");
-    const profile = chosen === PRIVATE ? "private" : chosen === NEW ? { new: freshProfileName(info, title) } : { id: chosen };
+    const profile = chosen === NEW ? { new: freshProfileName(info, title) } : { id: chosen };
     void send({ cmd: "new_space", title, stay: true, profile }).then(reload);
   };
   const move = (id: string, index: number) => send({ cmd: "move_space", id, index }).then(reload);
-  const main = kept.find((p) => p.is_default)?.id ?? "";
-  // The profile a space had before it was made private here, to give back
-  // when it is private no longer; the main one where that is not known.
-  const before = useRef<Record<string, string>>({});
-  // The space whose profile is being changed: one change at a time.
-  const [changing, setChanging] = useState<string>();
-  const setPrivate = async (sp: Space, on: boolean) => {
-    setChanging(sp.id);
-    try {
-      let to = before.current[sp.id];
-      if (on) {
-        before.current[sp.id] = sp.profile_id;
-        to = (await send({ cmd: "new_profile", name: t("spaces.profile_name.private", { name: sp.title }), ephemeral: true })).id;
-      } else if (!to || !kept.some((p) => p.id === to)) {
-        to = main;
-      }
-      if (to) await send({ cmd: "set_space_profile", id: sp.id, profile: to });
-      await reload();
-    } finally {
-      setChanging(undefined);
-    }
-  };
   // Dragging a row sorts as well: the line shows where it would land.
   /** Where the dragged space ends up when dropped on the row of `target`, or null when it would not move. */
   const landing = (dragged: string, target: string, below: boolean) => {
@@ -260,7 +234,6 @@ function SpaceList({ info, reload, open }: { info: Info; reload: () => Promise<u
       <Group title={t("spaces.list.title")} hint={t("spaces.list.hint")}>
         {info.spaces.map((sp, i) => {
           const profile = info.profiles.find((p) => p.id === sp.profile_id);
-          const isPrivate = !!profile?.ephemeral;
           return (
           <div
             key={sp.id}
@@ -305,16 +278,12 @@ function SpaceList({ info, reload, open }: { info: Info; reload: () => Promise<u
             {/* The rest of the row opens the space's page; the keyboard has the arrow for that. */}
             <button className="set-space-open" tabIndex={-1} aria-hidden="true" onClick={() => open("spaces", sp.id)} title={t("spaces.everything_about", { name: sp.title })}>
               <span className="set-hint block truncate" style={{ marginTop: 0 }}>
-                {isPrivate ? t("spaces.list.private_profile") : (profileName(profile) ?? t("spaces.profile_name.gone"))}
+                {profileName(profile) ?? t("spaces.profile_name.gone")}
                 {!sp.synced && ` · ${t("spaces.list.only_device")}`}
                 {sp.keys && ` · ${keysLabel(sp.keys)}`}
                 {sp.id === info.active_space && ` · ${t("spaces.list.current")}`}
               </span>
             </button>
-            <label className="set-space-private" title={isPrivate ? t("spaces.list.private.on_title") : t("spaces.list.private.off_title")}>
-              <span>{t("spaces.list.private.label")}</span>
-              <Switch label={t("spaces.list.private.switch", { name: sp.title })} checked={isPrivate} disabled={changing !== undefined} onChange={(on) => void setPrivate(sp, on)} />
-            </label>
             <button className="set-space-go" onClick={() => open("spaces", sp.id)} title={t("spaces.everything_about", { name: sp.title })} aria-label={t("spaces.everything_about", { name: sp.title })}>
               <Forward width={15} height={15} />
             </button>
@@ -325,7 +294,7 @@ function SpaceList({ info, reload, open }: { info: Info; reload: () => Promise<u
           <div className="flex flex-wrap gap-2">
             {/* The name gives way to the profile, which shows its choice whole. */}
             <input className="field" style={{ flex: "1 1 160px", maxWidth: 280 }} value={name} placeholder={t("spaces.list.new.name")} maxLength={80} aria-label={t("spaces.list.new.name_label")} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
-            <PickList options={profileOptions(info)} chosen={[chosen]} label={t("spaces.list.new.profile_label")} width={190} onChoose={([to]) => to && setSpaceProfile(to)} />
+            <PickList options={profileOptions(info, "space")} chosen={[chosen]} label={t("spaces.list.new.profile_label")} width={190} onChoose={([to]) => to && setSpaceProfile(to)} />
             <button className="btn" disabled={!name.trim()} onClick={add}>{t("spaces.list.new.add")}</button>
           </div>
         </Field>
@@ -673,7 +642,7 @@ function FavoritePage({ info, favorite: f, reload, open }: { info: Info; favorit
       </Group>
       <Group title={t("spaces.page.profile.title")}>
         <Field side label={t("spaces.page.profile.uses")} hint={t("spaces.favorites.page.profile_hint")}>
-          <ProfileChoice info={info} current={f.profile_id ?? main} name={name} label={t("spaces.profile_of", { name })} width={220} assign={(to) => send({ cmd: "set_tab_profile", id: f.id, profile: to === main ? null : to }).then(reload)} />
+          <ProfileChoice info={info} item="favorite" current={f.profile_id ?? main} name={name} label={t("spaces.profile_of", { name })} width={220} assign={(to) => send({ cmd: "set_tab_profile", id: f.id, profile: to === main ? null : to }).then(reload)} />
         </Field>
       </Group>
       <Group>
@@ -843,7 +812,7 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
       <Field label={t("spaces.favorites.new.label")} hint={t("spaces.favorites.new.hint")}>
         <div className="flex flex-wrap gap-2">
           <input className="field" style={{ flex: "1 1 200px", maxWidth: 360 }} placeholder="example.com" aria-label={t("spaces.favorites.new.address_label")} value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void add()} />
-          <PickList options={profileOptions(info, undefined, "site")} chosen={[chosen]} label={t("spaces.favorites.new.profile_label")} width={190} onChoose={([to]) => to && setNewProfile(to)} />
+          <PickList options={profileOptions(info, "favorite")} chosen={[chosen]} label={t("spaces.favorites.new.profile_label")} width={190} onChoose={([to]) => to && setNewProfile(to)} />
           <button className="btn" disabled={!url.trim() || adding} onClick={() => void add()}>{t("spaces.favorites.new.add")}</button>
         </div>
         {failed && <p className="set-hint" role="alert" style={{ color: "var(--danger)" }}>{failed}</p>}

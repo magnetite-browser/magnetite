@@ -39,7 +39,6 @@
       "title": "Profil",
       "hint": "Ein Profil hat eigene Cookies, Websitedaten und Erweiterungen und damit eigene Anmeldungen. Spaces mit demselben Profil sind bei denselben Konten angemeldet.",
       "uses": "Dieser Space nutzt",
-      "private": "Ein privates Profil: Alles, was seine Seiten speichern, wird beim Beenden von Magnetite gelöscht.",
       "shared": "Wird auch von {spaces} genutzt. Nach einem Wechsel werden die Seiten dieses Spaces mit den Anmeldungen des anderen Profils neu geladen.",
       "change": "Nach einem Wechsel werden die Seiten dieses Spaces mit den Anmeldungen des anderen Profils neu geladen."
     },
@@ -76,7 +75,7 @@
   },
   "list": {
     "title": "Alle Spaces",
-    "hint": "Ein Space ist eine eigene Seitenleiste mit eigenen Tabs für einen Teil deines Tages. Die Spaces stehen hier in derselben Reihenfolge wie in der Seitenleiste; zum Sortieren ziehst du einen Space an seinem Griff. Ein privater Space vergisst seine Anmeldungen, Cookies und Websitedaten, sobald Magnetite beendet wird.",
+    "hint": "Ein Space ist eine eigene Seitenleiste mit eigenen Tabs für einen Teil deines Tages. Die Spaces stehen hier in derselben Reihenfolge wie in der Seitenleiste; zum Sortieren ziehst du einen Space an seinem Griff. Zum Surfen, das nichts hinterlässt, öffne den privaten Space.",
     "hint_help": "",
     "only_device": "nur auf diesem Gerät",
     "current": "aktuell",
@@ -89,14 +88,7 @@
       "profile_label": "Profil des neuen Spaces",
       "add": "Space hinzufügen"
     },
-    "name_label": "Name des Spaces {name}",
-    "private_profile": "Privates Profil",
-    "private": {
-      "label": "Privat",
-      "switch": "{name} ist privat",
-      "on_title": "Privat: Seine Anmeldungen, Cookies und Websitedaten werden beim Beenden von Magnetite gelöscht. Beim Ausschalten werden seine Seiten im vorherigen Profil oder im Hauptprofil neu geladen.",
-      "off_title": "Diesen Space privat machen: Seine Seiten werden in einem eigenen Profil neu geladen, das beim Beenden von Magnetite vergessen wird."
-    }
+    "name_label": "Name des Spaces {name}"
   },
   "profiles": {
     "title": "Profile",

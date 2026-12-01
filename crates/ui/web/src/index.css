@@ -908,7 +908,7 @@ button.wel-space-icon:hover:not(:disabled) { background: color-mix(in srgb, var(
 /* Settings → Spaces: a space as a line that opens its page, with the buttons that move it. */
 .set-space { display: flex; align-items: center; gap: 10px; padding-top: 8px; padding-bottom: 8px; }
 .set-space[data-sortable] { cursor: grab; user-select: none; -webkit-user-select: none; }
-.set-space[data-sortable] input, .set-space[data-sortable] .set-space-private { cursor: auto; }
+.set-space[data-sortable] input { cursor: auto; }
 .set-space[data-sortable] input { user-select: text; -webkit-user-select: text; }
 /* Settings → Permissions: a camera or microphone in its list, dragged by its row. */
 .set-device { display: flex; align-items: center; gap: 10px; padding-top: 8px; padding-bottom: 8px; min-height: 46px; }
@@ -960,8 +960,6 @@ html[data-sorting], html[data-sorting] * { cursor: grabbing !important; user-sel
 /* A space's name, to change in place; what is known of it beside, which opens its page as the arrow does. */
 .set-space-name { flex: 0 1 220px; min-width: 120px; }
 .set-space-open { flex: 1; min-width: 0; align-self: stretch; padding: 6px 4px; text-align: left; }
-.set-space-private { display: flex; align-items: center; gap: 8px; flex: none; font-size: 12.5px; color: var(--secondary); cursor: default; }
-.set-space-private > button { margin-top: 0; }
 .set-space-go { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-right: -8px; border-radius: 8px; color: var(--muted); }
 .set-space-go:hover, .set-space-go:focus-visible { background: rgba(255,255,255,0.1); color: var(--fg); }
 /* The whole row lights up as one: handle and space together. */

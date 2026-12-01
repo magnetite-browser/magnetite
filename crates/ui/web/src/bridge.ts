@@ -667,7 +667,8 @@ export type Command =
    * A new space; it becomes the current one unless `stay` is set. It runs in
    * `profile`; without it, in the main profile.
    */
-  | { cmd: "new_space"; title: string; icon?: string; stay?: boolean; profile?: ChosenProfile }
+  // A space is never private: "private" is for favorites only.
+  | { cmd: "new_space"; title: string; icon?: string; stay?: boolean; profile?: Exclude<ChosenProfile, "private"> }
   | { cmd: "rename_space"; id: Id; title?: string; icon?: string }
   | { cmd: "delete_space"; id: Id }
   | { cmd: "move_space"; id: Id; index: number }

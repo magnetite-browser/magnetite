@@ -122,6 +122,7 @@
     "extension_needs_page": "Open a page first: extensions act on the page in front."
   },
   "errors": {
+    "space_not_private": "A space cannot be private. For private browsing, open the private space.",
     "profile_gone": "That profile is gone.",
     "space_gone": "That space is gone.",
     "spaces_gone": "Those spaces are gone.",

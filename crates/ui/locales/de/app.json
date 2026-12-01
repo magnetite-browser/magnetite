@@ -122,6 +122,7 @@
     "extension_needs_page": "Öffne zuerst eine Seite. Erweiterungen wirken auf die Seite im Vordergrund."
   },
   "errors": {
+    "space_not_private": "Ein Space kann nicht privat sein. Zum privaten Surfen öffne den privaten Space.",
     "profile_gone": "Dieses Profil gibt es nicht mehr.",
     "space_gone": "Diesen Space gibt es nicht mehr.",
     "spaces_gone": "Diese Spaces gibt es nicht mehr.",

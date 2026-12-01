@@ -70,11 +70,7 @@ Four sections of the group Organization:
 
 - **Spaces**: every space in the order of the sidebar, each with its icon,
   its name, its profile, "only on this device" and its keys where it has
-  them. The name is a field: the space is renamed in the list. "Private"
-  is a switch on the row: on, the space gets a private profile of its own,
-  forgotten when Magnetite quits (`spaces.md`); off, it gets back the
-  profile it had before, or the main one where that is not known any more
-  (the page was left since). Either way its pages load again. The arrow at
+  them. The name is a field: the space is renamed in the list. The arrow at
   the end of the row, or a click on the row beside the name, opens the
   space's page. A space is moved by dragging it (its
   handle on the left, or the row): it follows the pointer, with the
@@ -143,7 +139,8 @@ space does not name it again.
 
 A profile is chosen from a list of the same kind (a favorite's, a
 space's on its page, a new space's): the lasting profiles, each with the
-spaces that use it, then "A new profile" and "Private". The space whose
+spaces that use it, then "A new profile" and, for a favorite, "Private".
+A space is never private (`spaces.md`). The space whose
 bookmarks show is chosen so too, as a tag, and so is every other space
 in Settings: the one a site's links open in (Links), the one a bookmarks
 file goes into and the ones to export. The arrow keys go through such a

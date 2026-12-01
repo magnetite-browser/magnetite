@@ -254,7 +254,8 @@ export function App() {
         { label: t("sidebar.space_menu.new_folder"), onClick: there(() => send({ cmd: "new_folder", title: "" })) },
       ],
       belongs: [
-        profileRow(state.sidebar.profiles, target.profile_id, (p) => send({ cmd: "set_space_profile", id: target.id, profile: p.id }), { title: t("sidebar.space_menu.new_profile"), run: there(() => send({ cmd: "open_palette", mode: "new_profile" })) }),
+        // A space runs in a lasting profile: private ones are favorites'.
+        profileRow(state.sidebar.profiles.filter((p) => !p.ephemeral), target.profile_id, (p) => send({ cmd: "set_space_profile", id: target.id, profile: p.id }), { title: t("sidebar.space_menu.new_profile"), run: there(() => send({ cmd: "open_palette", mode: "new_profile" })) }),
       ],
       remove: [
         { label: t("sidebar.space_menu.delete"), confirm: t("sidebar.space_menu.delete_confirm"), danger: true, disabled: alone, title: alone ? t("sidebar.space_menu.why_last") : undefined, onClick: () => send({ cmd: "delete_space", id: target.id }) },

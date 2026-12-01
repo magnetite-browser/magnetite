@@ -39,7 +39,6 @@
       "title": "Profile",
       "hint": "A profile is a set of logins of its own: cookies, site data and extensions. Spaces in one profile are signed in to the same accounts.",
       "uses": "This space uses",
-      "private": "A private profile: what its pages store is gone when Magnetite quits.",
       "shared": "Shared with {spaces}. Changing it loads this space's pages again, signed in as the other profile is.",
       "change": "Changing it loads this space's pages again, signed in as the other profile is."
     },
@@ -76,27 +75,20 @@
   },
   "list": {
     "title": "Manage your spaces",
-    "hint": "Drag to reorder, rename, switch to or from private, or select to customize.",
-    "hint_help": "Rearrange the spaces in this list to create the order by which they appear in your sidebar, the command bar, and the menus you use to move your tabs and bookmarks around. Rename at will.\n\nMaking a space private moves it out of its current profile and into one that is kept only in memory; its history is no longer recorded, and its logins, cookies and site data are lost when Magnetite quits.\n\nTo change the icon, color, and other style attributes of a space, the profile it is assigned to, or whether it is synced, select the space to edit its settings. Deleting a space is done there too: its tabs move to the archive, and its bookmarks are deleted.",
+    "hint": "Drag to reorder, rename, or select to customize. For browsing that leaves nothing behind, open the private space.",
+    "hint_help": "Rearrange the spaces in this list to create the order by which they appear in your sidebar, the command bar, and the menus you use to move your tabs and bookmarks around. Rename at will.\n\nTo change the icon, color, and other style attributes of a space, the profile it is assigned to, or whether it is synced, select the space to edit its settings. Deleting a space is done there too: its tabs move to the archive, and its bookmarks are deleted.",
     "only_device": "only on this device",
     "current": "current",
     "new": {
       "label": "Create a new space",
-      "hint": "Choose a name and a profile. Or name a new, private space.",
-      "hint_help": "Creating a space adds it to the end of the list of spaces; reorder the list to change its position. The profile you select determines what data, including stored credentials, websites you open within the space will have access to. Choosing “Private” as its profile makes it a private space from the start.",
+      "hint": "Choose a name and a profile.",
+      "hint_help": "Creating a space adds it to the end of the list of spaces; reorder the list to change its position. The profile you select determines what data, including stored credentials, websites you open within the space will have access to.",
       "name": "Name",
       "name_label": "The name of the new space",
       "profile_label": "The profile for the new space",
       "add": "Create space"
     },
-    "name_label": "Name of the space {name}",
-    "private_profile": "Private profile",
-    "private": {
-      "label": "Private",
-      "switch": "{name} is private",
-      "on_title": "Private: its logins, cookies and site data are gone when Magnetite quits. Turning it off loads its pages again in the profile it had before, or the main one.",
-      "off_title": "Make this space private: its pages load again in a profile of its own that is forgotten when Magnetite quits."
-    }
+    "name_label": "Name of the space {name}"
   },
   "profiles": {
     "title": "Manage your profiles",

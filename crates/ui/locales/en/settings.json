@@ -74,8 +74,8 @@
     },
     "spaces": {
       "label": "Spaces",
-      "intro": "Organize your browsing into separate collections of tabs and bookmarks, each with its own profile or sharing data with another. A private space forgets its logins, cookies and site data when Magnetite quits.",
-      "intro_help": "Spaces let you organize your browsing into separate collections of tabs and bookmarks. Each space is assigned to a profile, which helps you further separate and manage the data Magnetite keeps of your activity. Making a space private moves it into a profile of its own that is kept only in memory: its history is not recorded, and its logins, cookies and site data are discarded when Magnetite quits. Websites can still record what you do there."
+      "intro": "Organize your browsing into separate collections of tabs and bookmarks, each with its own profile or sharing data with another. The private space keeps nothing: its tabs, logins and history are gone when it closes.",
+      "intro_help": "Spaces let you organize your browsing into separate collections of tabs and bookmarks. Each space is assigned to a profile, which helps you further separate and manage the data Magnetite keeps of your activity. For browsing that leaves nothing behind, open the private space: nothing of it is saved or synced, its history is not recorded, and its tabs, logins, cookies and site data are discarded when it closes or Magnetite quits. Websites can still record what you do there."
     },
     "profiles": {
       "label": "Profiles",

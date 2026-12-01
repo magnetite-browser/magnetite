@@ -1,7 +1,7 @@
 //! Profiles: which one a tab runs in, private profiles, and the favorites,
 //! which are kept as one list per profile.
 
-use magnetite_core::{Id, TabItem};
+use magnetite_core::{Id, SidebarNode, TabItem};
 
 use super::{AppState, new_id, now};
 
@@ -10,7 +10,7 @@ const MAX_DELETED_PROFILES: usize = 256;
 
 /// The profile a new space or favorite runs in (`AppState::new_space`,
 /// `AppState::add_favorite`; without one, the default profile):
-/// `{"id": …}`, `{"new": name}` or `"private"`.
+/// `{"id": …}`, `{"new": name}` or, for a favorite only, `"private"`.
 #[derive(Debug, Clone, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ChosenProfile {
@@ -335,8 +335,73 @@ impl AppState {
             .collect()
     }
 
-    /// Private profiles exist for a space, a favorite, or a tab that came
-    /// from one; drop them once
+    /// A space runs in a lasting profile: private browsing is the private
+    /// space's. One found in a private profile (earlier versions had a
+    /// "Private" switch for spaces; saved so, or come so from a device of
+    /// one) moves to a lasting profile of its own, named after it, and so
+    /// does what shared that profile's logins with it: its favorites and
+    /// tabs that run in it. Their logins were in memory anyway; from now on
+    /// they are kept, apart from every other space's. The new profile's id
+    /// is made from the space's, so every device, and every time a device
+    /// of an earlier version switches it again, moves it to the same
+    /// profile. A private profile left unused then goes
+    /// (`prune_private_profiles`). True if a space moved.
+    pub fn move_spaces_out_of_private_profiles(&mut self) -> bool {
+        let private =
+            |s: &Self, id: &str| (s.sidebar.profiles.iter()).any(|p| p.id == id && p.ephemeral);
+        let moving: Vec<(Id, Id, String)> = (self.sidebar.spaces.iter())
+            .filter(|sp| !self.is_private_space(&sp.id) && private(self, &sp.profile_id))
+            .map(|sp| (sp.id.clone(), sp.profile_id.clone(), sp.title.clone()))
+            .collect();
+        if moving.is_empty() {
+            return false;
+        }
+        for (space, old, title) in moving {
+            let id = format!("{space}-kept");
+            if !self.sidebar.profiles.iter().any(|p| p.id == id) {
+                let name = match title.trim() {
+                    "" => magnetite_ui::t!("app.names.new_profile").to_string(),
+                    title => title.to_string(),
+                };
+                self.sidebar.profiles.push(magnetite_core::Profile {
+                    id: id.clone(),
+                    name,
+                    is_default: false,
+                    ephemeral: false,
+                    color: None,
+                    other: magnetite_core::Other::new(),
+                });
+            }
+            for set in &mut self.sidebar.favorites {
+                if set.profile_id == old {
+                    set.profile_id.clone_from(&id);
+                }
+            }
+            for sp in &mut self.sidebar.spaces {
+                let own = sp.id == space;
+                if own {
+                    sp.profile_id.clone_from(&id);
+                }
+                let mut remap = |tab: &mut TabItem| {
+                    if tab.profile_id.as_ref() == Some(&old) {
+                        tab.profile_id = Some(id.clone());
+                    }
+                    // A profile of its own only where it is not the space's.
+                    if own && tab.profile_id.as_ref() == Some(&id) {
+                        tab.profile_id = None;
+                    }
+                };
+                each_tab_mut(&mut sp.pinned, &mut remap);
+                sp.today.iter_mut().for_each(&mut remap);
+            }
+        }
+        self.normalise_favorites();
+        self.prune_private_profiles();
+        true
+    }
+
+    /// Private profiles exist for a favorite, or a tab that came from one;
+    /// drop them once
     /// nothing uses them. A deletion like any other: remembered, so the
     /// profile is not taken back from another device's list. Not those of
     /// the private space: no other device hears of them, and they go their
@@ -356,6 +421,16 @@ impl AppState {
         for id in unused {
             self.forget_profile(&id);
             self.pruned_private.push(id);
+        }
+    }
+}
+
+/// Call `f` with each tab of the pinned tree `nodes`, folders' too.
+fn each_tab_mut(nodes: &mut [SidebarNode], f: &mut dyn FnMut(&mut TabItem)) {
+    for node in nodes {
+        match node {
+            SidebarNode::Tab(tab) => f(tab),
+            SidebarNode::Folder(folder) => each_tab_mut(&mut folder.children, f),
         }
     }
 }
@@ -392,6 +467,51 @@ mod tests {
         // A favorite naming a profile that is gone runs in the profile of its list.
         assert_eq!(s.profile_for_tab("stale"), Some(s.default_profile_id()));
         assert_eq!(s.profile_for_tab("a"), Some(space_profile));
+    }
+
+    #[test]
+    fn a_space_an_earlier_version_made_private_gets_a_lasting_profile() {
+        let mut s = state();
+        // Switched to Private by an earlier version.
+        s.sidebar.profiles.push(Profile {
+            id: "secret".into(),
+            name: "Journal (private)".into(),
+            is_default: false,
+            ephemeral: true,
+            color: None,
+            other: magnetite_core::Other::new(),
+        });
+        let journal = s.new_space("Journal", None, None).unwrap();
+        s.space_mut(&journal).unwrap().profile_id = "secret".into();
+        // A favorite added from it, which shares its logins.
+        s.sidebar.favorites.push(magnetite_core::FavoriteSet {
+            profile_id: "secret".into(),
+            items: vec![tab("fav")],
+            other: magnetite_core::Other::new(),
+        });
+        // The private space keeps its private profile.
+        let private = s.open_private_space(false);
+        let incognito = s.space(&private).unwrap().profile_id.clone();
+
+        assert!(s.move_spaces_out_of_private_profiles());
+        let moved = s.space(&journal).unwrap().profile_id.clone();
+        assert_eq!(moved, format!("{journal}-kept"), "the same on every device");
+        assert_eq!(
+            s.profile_for_tab("fav"),
+            Some(moved.clone()),
+            "with its favorite"
+        );
+        let profile = s.sidebar.profiles.iter().find(|p| p.id == moved).unwrap();
+        assert!(!profile.ephemeral && profile.color.is_some());
+        assert_eq!(profile.name, "Journal");
+        assert!(
+            s.sidebar.profiles.iter().all(|p| p.id != "secret"),
+            "the old one goes"
+        );
+        assert_eq!(s.space(&private).unwrap().profile_id, incognito);
+        let before = s.sidebar.clone();
+        assert!(!s.move_spaces_out_of_private_profiles());
+        assert_eq!(s.sidebar, before, "once");
     }
 
     #[test]

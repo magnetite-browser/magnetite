@@ -23,8 +23,8 @@ by all spaces unless it is for some only (`sidebar.md`). The profile decides whi
   colour and the default profile, and becomes the current space. The first
   start creates one space, "Personal", unless the import fills the sidebar
   (`import.md`). "A new space" in Settings → Spaces creates one too, in
-  the profile chosen beside its name (Main profile, one by its name, a new
-  one or Private, as in "Choosing a profile"), and stays in Settings.
+  the profile chosen beside its name (Main profile, one by its name or a
+  new one, as in "Choosing a profile"), and stays in Settings.
 - **Space menu**: right-click the space title, the empty part of the tab
   list or a space icon in the footer, or use the "…" button on the title.
   It has Space settings…, New folder, the profile choice and Delete
@@ -166,7 +166,16 @@ Favorites) choose one of:
 |---|---|---|
 | Main | the default profile | The main logins, shared by everything in the main profile. |
 | A profile by its name | a persistent profile | Its own logins, kept between restarts, shared by all that choose it. "A new profile" makes one named after the item. |
-| Private | a profile in memory | Its own logins, gone when Magnetite quits, and a favorite with them. Created per item and removed once nothing uses it. |
+| Private (a favorite only) | a profile in memory | Its own logins, gone when Magnetite quits, and the favorite with them. Created per favorite and removed once nothing uses it. |
+
+A space is never private: browsing that leaves nothing behind is the
+private space's (below). So a space has three ways to be: synced, only on
+this device (`sync.md`), or the private space. A space that an earlier
+version had switched to Private gets a lasting profile of its own, named
+after it, at the next start or when it arrives from another device, and
+its favorites and tabs in that profile go with it; their logins are kept
+from then on. The new profile's id is made from the space's, so every
+device moves the space to the same profile.
 
 Settings → Profiles lists every lasting profile with the spaces that use
 it and the favorites that do, each in a column of their own, so what

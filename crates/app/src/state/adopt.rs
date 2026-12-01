@@ -438,6 +438,9 @@ impl AppState {
         }
         self.sidebar = remote;
         self.normalise_favorites();
+        // Before the pages are looked at: one that moves to another profile
+        // here loads again there. The chain hears of the move.
+        self.sidebar_write_due |= self.move_spaces_out_of_private_profiles();
         for (id, here, profile, private) in open {
             if !alive.contains(&id) {
                 continue;
@@ -1448,8 +1451,9 @@ mod tests {
             color: None,
             other: magnetite_core::Other::new(),
         });
-        s.sidebar.spaces[0].profile_id = "secret".into();
+        // Private through a profile of its own: a space is never private.
         if let SidebarNode::Tab(t) = &mut s.sidebar.spaces[0].pinned[0] {
+            t.profile_id = Some("secret".into());
             t.url = "https://example.org/p/secret-page".into();
         }
         s.runtime.insert(
@@ -1564,6 +1568,41 @@ mod tests {
                 .any(|f| f.items.iter().any(|t| t.id == "chat"))
         );
         assert_eq!(s.sidebar.all_tabs().filter(|t| t.id == "chat").count(), 1);
+    }
+
+    #[test]
+    fn a_space_from_a_device_with_private_spaces_arrives_in_a_lasting_profile() {
+        let mut s = state();
+        s.settings.sync.enabled = true;
+        // An earlier version elsewhere switched one of its spaces to Private.
+        let mut theirs = remote(&["a"]);
+        theirs.profiles.push(Profile {
+            id: "theirs".into(),
+            name: "Journal (private)".into(),
+            is_default: false,
+            ephemeral: true,
+            color: None,
+            other: magnetite_core::Other::new(),
+        });
+        theirs.spaces.push(magnetite_core::Space {
+            id: "journal".into(),
+            title: "Journal".into(),
+            profile_id: "theirs".into(),
+            today: vec![tab("j")],
+            ..theirs.spaces[0].clone()
+        });
+        s.adopt_pull(Some(theirs), None, vec![]);
+        assert_eq!(s.space("journal").unwrap().profile_id, "journal-kept");
+        assert!(!s.is_private_tab("j"));
+        assert!(s.sidebar.profiles.iter().all(|p| p.id != "theirs"));
+        // And so it is sent, at once: the other devices take that profile.
+        assert!(s.sidebar_to_write());
+        let sent = s.sidebar_for_sync();
+        assert!(
+            sent.profiles
+                .iter()
+                .any(|p| p.id == "journal-kept" && !p.ephemeral)
+        );
     }
 
     #[test]

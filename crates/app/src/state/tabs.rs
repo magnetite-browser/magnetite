@@ -920,7 +920,8 @@ impl AppState {
     /// last while it is open), with the star icon (unless `icon` names
     /// another glyph) and a violet colour, running in `profile` (`None`: the
     /// default profile). Returns its id, or why it was not added: the
-    /// profile chosen is gone, or is one of the private space's.
+    /// profile chosen is gone, is one of the private space's, or is private
+    /// (a space never is: private browsing is the private space's).
     pub fn new_space(
         &mut self,
         title: &str,
@@ -931,7 +932,17 @@ impl AppState {
             "" => magnetite_ui::t!("app.names.new_space"),
             title => title,
         };
-        // A private one is named like the one a space's page makes.
+        // A space is never private: private browsing is the private space's.
+        let private = |id: &str| (self.sidebar.profiles.iter()).any(|p| p.id == id && p.ephemeral);
+        match &profile {
+            Some(ChosenProfile::Private) => {
+                return Err(magnetite_ui::t!("app.errors.space_not_private"));
+            }
+            Some(ChosenProfile::Id(id)) if private(id) => {
+                return Err(magnetite_ui::t!("app.errors.space_not_private"));
+            }
+            _ => {}
+        }
         let profile_id = self.chosen_profile(profile, title)?;
         let id = new_id();
         let space = Space {
@@ -1908,18 +1919,14 @@ mod tests {
             .unwrap();
         assert_eq!(profile_of(&s, &office).id, lasting.id, "shared with Work");
 
-        let secret = s
-            .new_space("Secret", None, Some(ChosenProfile::Private))
-            .unwrap();
-        let private = profile_of(&s, &secret);
-        assert_eq!(
-            (private.name.as_str(), private.ephemeral),
-            ("Secret (private)", true)
+        // Never a private one: private browsing is the private space's.
+        let (spaces, profiles) = (s.sidebar.spaces.len(), s.sidebar.profiles.len());
+        assert!(
+            s.new_space("Secret", None, Some(ChosenProfile::Private))
+                .is_err()
         );
-        // The space's own, not one of the private space's: it stays while used.
-        assert!(!s.private_profiles.contains(&private.id));
-        s.prune_private_profiles();
-        assert!(s.sidebar.profiles.iter().any(|p| p.id == private.id));
+        assert_eq!(s.sidebar.spaces.len(), spaces, "no space");
+        assert_eq!(s.sidebar.profiles.len(), profiles, "no profile");
     }
 
     #[test]

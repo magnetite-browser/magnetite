@@ -39,7 +39,7 @@ Settings.
   in the profile chosen, so what is installed, turned off or removed there
   counts for it. The switches are the pins of the profile chosen. With one profile and several
   spaces the page says that all spaces share its extensions.
-- A private profile (a space or favorite set to "Private" and the tabs of the
+- A private profile (a favorite set to "Private", and the tabs of the
   private space, `spaces.md`) has no extensions of its own. Those of the
   default profile with "Allow in Incognito" switched on (Manage extensions
   → Details) run in it and are listed, without "Options"; the others do not

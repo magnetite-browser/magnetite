@@ -2017,10 +2017,11 @@ impl MagnetiteApp {
                 // Tabs of that space must reload in the new context.
                 let contents = self.with_state(|s| {
                     s.fresh_private.remove(&profile);
-                    // The private space stays in memory, and its profiles
-                    // are for nothing else.
-                    let known = s.sidebar.profiles.iter().any(|p| p.id == profile);
-                    if !known || s.is_private_space(&id) || s.private_profiles.contains(&profile) {
+                    // A space runs in a lasting profile: private browsing is
+                    // the private space's, which keeps its own.
+                    let lasting =
+                        (s.sidebar.profiles.iter()).any(|p| p.id == profile && !p.ephemeral);
+                    if !lasting || s.is_private_space(&id) {
                         return vec![];
                     }
                     let Some(sp) = s.space_mut(&id) else {
