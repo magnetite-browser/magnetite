@@ -565,6 +565,10 @@ const addressOf = (f: Favorite) => f.home || f.url;
  */
 const removeFavorite = (id: string) => send({ cmd: "remove_favorite", id });
 
+/** What removing favorite `f` does: archive it, or keep nothing of a private one. */
+const removeTitle = (info: Info, f: Favorite) =>
+  info.profiles.find((p) => p.id === f.profile_id)?.ephemeral ? t("spaces.favorites.remove_title_private") : t("spaces.favorites.remove_title");
+
 /** All of one favorite: its name and address, where it shows, its profile, and its removal. */
 function FavoritePage({ info, favorite: f, reload, open }: { info: Info; favorite: Favorite; reload: () => Promise<unknown>; open: (section: string, item?: string) => void }) {
   const { armed, arm } = useArmed(4000);
@@ -673,7 +677,7 @@ function FavoritePage({ info, favorite: f, reload, open }: { info: Info; favorit
         </Field>
       </Group>
       <Group>
-        <Field side label={t("spaces.favorites.page.remove")} hint={t("spaces.favorites.remove_title")}>
+        <Field side label={t("spaces.favorites.page.remove")} hint={removeTitle(info, f)}>
           <button
             className="btn"
             data-danger={armed === f.id || undefined}
@@ -824,7 +828,7 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
             <button
               className="btn"
               data-danger={armed === f.id || undefined}
-              title={t("spaces.favorites.remove_title")}
+              title={removeTitle(info, f)}
               onClick={() => arm(f.id, () => void removeFavorite(f.id).then(reload))}
             >
               {armed === f.id ? t("spaces.favorites.remove_confirm") : t("common.delete")}

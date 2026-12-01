@@ -1960,7 +1960,14 @@ impl MagnetiteApp {
                 self.smart_fetch(engine, &id);
             }
             UiCommand::NewProfile { name, ephemeral } => {
-                let id = self.with_state(|s| s.add_profile(&name, ephemeral));
+                let id = self.with_state(|s| {
+                    let id = s.add_profile(&name, ephemeral);
+                    // Spared by pruning until the command that gives it.
+                    if ephemeral {
+                        s.fresh_private.insert(id.clone());
+                    }
+                    id
+                });
                 self.push_state(engine);
                 return Ok(json!({"id": id}));
             }
@@ -2009,6 +2016,7 @@ impl MagnetiteApp {
             UiCommand::SetSpaceProfile { id, profile } => {
                 // Tabs of that space must reload in the new context.
                 let contents = self.with_state(|s| {
+                    s.fresh_private.remove(&profile);
                     // The private space stays in memory, and its profiles
                     // are for nothing else.
                     let known = s.sidebar.profiles.iter().any(|p| p.id == profile);
@@ -2183,6 +2191,9 @@ impl MagnetiteApp {
             }
             UiCommand::SetTabProfile { id, profile } => {
                 let content = self.with_state(|s| {
+                    if let Some(p) = &profile {
+                        s.fresh_private.remove(p);
+                    }
                     // A tab of the private space keeps its own profile, and
                     // no other tab gets one of those.
                     let private = |p: &String| s.private_profiles.contains(p);

@@ -151,9 +151,7 @@ impl AppState {
 
     /// Take out the peeks that lost their place: a tab whose page is gone
     /// (closed, archived or unloaded: its peek goes with it), or a window
-    /// that is gone or has a tab in front now. A private profile only such
-    /// a peek ran in goes too (`prune_private_profiles`). Returns their page
-    /// windows.
+    /// that is gone or has a tab in front now. Returns their page windows.
     pub fn drop_stale_peeks(&mut self) -> Vec<ContentId> {
         let has_place = |over: &PeekOver| match over {
             PeekOver::Tab(tab) => {
@@ -168,14 +166,10 @@ impl AppState {
             .filter(|over| !has_place(over))
             .cloned()
             .collect();
-        let dropped: Vec<Peek> = (stale.iter())
+        (stale.iter())
             .filter_map(|over| self.peeks.remove(over))
-            .collect();
-        // A peek kept a private profile in use, a removed private
-        // favorite's: it goes now, unless something else runs in it.
-        let profiles: Vec<&str> = dropped.iter().map(|p| p.profile.as_str()).collect();
-        self.prune_private_profiles_among(|id| profiles.contains(&id));
-        dropped.into_iter().map(|p| p.content).collect()
+            .map(|p| p.content)
+            .collect()
     }
 
     /// The phone in window `id` is gone: its tab has none beside it.
@@ -839,12 +833,14 @@ impl AppState {
     /// its page window, if it had one, for the caller to close.
     pub fn remove_favorite(&mut self, id: &str) -> Option<ContentId> {
         // It ran in the profile of its list: the record keeps that one, so
-        // it comes back signed in as it was.
-        let profile = (self.profile_for_tab(id)).filter(|p| *p != self.default_profile_id());
-        if let Some(tab) = self.find_tab_mut(id)
-            && tab.profile_id.is_none()
-        {
-            tab.profile_id = profile;
+        // it comes back signed in as it was, whatever space it comes back
+        // in. Only a favorite is for some spaces and not others.
+        let profile = self.profile_for_tab(id);
+        if let Some(tab) = self.find_tab_mut(id) {
+            if tab.profile_id.is_none() {
+                tab.profile_id = profile;
+            }
+            tab.only_in.clear();
         }
         let content = self.archive_pinned(id);
         self.normalise_favorites();
@@ -880,7 +876,12 @@ impl AppState {
         } else {
             self.lasting_space(&self.active_space)
         };
-        self.space_mut(&space)?.today.insert(0, tab);
+        let sp = self.space_mut(&space)?;
+        // A profile of its own only where it is not the space's.
+        if tab.profile_id.as_ref() == Some(&sp.profile_id) {
+            tab.profile_id = None;
+        }
+        sp.today.insert(0, tab);
         Some(id)
     }
 
@@ -1470,7 +1471,7 @@ mod tests {
     }
 
     #[test]
-    fn a_dropped_peek_takes_its_private_profile_but_not_a_new_one() {
+    fn a_private_profile_goes_with_its_last_peek_but_a_new_one_stays() {
         let mut s = state();
         let (fav, peeked) = (s.add_favorite(
             "https://example.net/",
@@ -1488,16 +1489,16 @@ mod tests {
         };
         s.peeks.insert(PeekOver::Tab(fav.clone()), peek);
         s.remove_favorite(&fav);
-        assert!(
-            s.sidebar.profiles.iter().any(|p| p.id == peeked),
-            "the peek runs in it"
-        );
+        let listed = |s: &AppState, id: &str| s.sidebar.profiles.iter().any(|p| p.id == id);
+        assert!(listed(&s, &peeked), "the peek runs in it");
         // Just made, not given to anything yet: `new_profile`, then the
-        // command that gives it, with a state push between them.
+        // command that gives it, with state pushes between them.
         let fresh = s.add_profile("fresh (private)", true);
+        s.fresh_private.insert(fresh.clone());
+        // What every state push does (`push_state`).
         assert_eq!(s.drop_stale_peeks(), [2]);
-        let listed = |id: &str| s.sidebar.profiles.iter().any(|p| p.id == id);
-        assert!(!listed(&peeked) && listed(&fresh));
+        s.prune_private_profiles();
+        assert!(!listed(&s, &peeked) && listed(&s, &fresh));
         assert_eq!(s.release_private_profiles(), [peeked]);
     }
 
@@ -1731,10 +1732,20 @@ mod tests {
         let work = Some(ChosenProfile::New("Work".into()));
         let (mail, work) =
             (s.add_favorite("https://example.org/mail", "example.org", work)).unwrap();
-        s.remove_favorite(&mail);
-        let pos = s.archive.iter().position(|a| a.tab.id == mail).unwrap();
-        s.restore_archived(pos);
+        let (news, default) =
+            (s.add_favorite("https://example.org/news", "example.org", None)).unwrap();
+        // Both removed while a space of the Work profile is in front.
+        let office = (s.new_space("Office", None, Some(ChosenProfile::Id(work.clone())))).unwrap();
+        s.active_space.clone_from(&office);
+        for id in [&mail, &news] {
+            s.remove_favorite(id);
+            let pos = s.archive.iter().position(|a| &a.tab.id == id).unwrap();
+            s.restore_archived(pos);
+        }
         assert_eq!(s.profile_for_tab(&mail), Some(work));
+        let own = |id: &str| s.find_tab(id).unwrap().1.profile_id.clone();
+        assert_eq!(own(&mail), None, "the space's own");
+        assert_eq!(s.profile_for_tab(&news), Some(default), "not the space's");
     }
 
     #[test]

@@ -226,9 +226,16 @@ pub(super) fn move_tab(s: &mut AppState, id: &str, to: &Destination) {
     }
     // A private favorite that becomes a Today tab stays private: it keeps
     // its profile, so it is neither saved nor archived.
-    let was_private = s.is_private_tab(id);
-    let keeps_private = section == Section::Today && s.is_favorite(id) && was_private;
+    let keeps_private = section == Section::Today && s.is_favorite(id) && s.is_private_tab(id);
     let private_profile = keeps_private.then(|| s.profile_for_tab(id)).flatten();
+    // Whether its page runs in a private profile now, and where it is at
+    // home: read before the move, which takes a Today tab's home away.
+    let runs_private = |s: &AppState| {
+        let profile = s.profile_for_tab(id);
+        (s.sidebar.profiles.iter()).any(|p| Some(&p.id) == profile.as_ref() && p.ephemeral)
+    };
+    let was_private = runs_private(s);
+    let home = s.find_tab(id).and_then(|(_, t)| t.home_url.clone());
     let Some((mut tab, _)) = s.take_tab(id) else {
         return;
     };
@@ -301,14 +308,19 @@ pub(super) fn move_tab(s: &mut AppState, id: &str, to: &Destination) {
         }
     }
     // A private tab that lands where it is no longer private goes back to
-    // its home page: where it went is private browsing, not to be saved.
+    // its home page, named after its site: where it went is private
+    // browsing, not to be saved. Its page loads again there (`moving`).
     if was_private
-        && !s.is_private_tab(id)
+        && !runs_private(s)
+        && let Some(home) = home
         && let Some(tab) = s.find_tab_mut(id)
-        && let Some(home) = tab.home_url.clone()
     {
         if !tab.custom_title {
-            tab.title.clone_from(&home);
+            let host = url::Url::parse(&home).ok().and_then(|u| {
+                u.host_str()
+                    .map(|h| h.trim_start_matches("www.").to_owned())
+            });
+            tab.title = host.unwrap_or_else(|| home.clone());
         }
         tab.url = home;
     }
@@ -1538,7 +1550,7 @@ mod tests {
         assert!(!s.is_private_tab(&fav));
         assert_eq!(
             (t.url.as_str(), t.title.as_str()),
-            ("https://example.net/", "https://example.net/")
+            ("https://example.net/", "example.net")
         );
     }
 

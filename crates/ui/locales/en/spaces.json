@@ -151,6 +151,7 @@
     "name_label": "Name of the favorite {name}",
     "every_space": "Every space",
     "shows_label": "Where {name} is displayed",
+    "remove_title_private": "Nothing of a private favorite is kept: it does not go to the archive.",
     "remove_title": "The website or page will be added to the archive.",
     "remove_confirm": "Confirm deletion",
     "new": {

@@ -151,6 +151,7 @@
     "name_label": "Name des Favoriten {name}",
     "every_space": "Alle Spaces",
     "shows_label": "Wo {name} erscheint",
+    "remove_title_private": "Von einem privaten Favoriten bleibt nichts: Er wird nicht archiviert.",
     "remove_title": "Seine Seite wird archiviert.",
     "remove_confirm": "Erneut klicken",
     "new": {

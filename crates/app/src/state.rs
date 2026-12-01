@@ -331,6 +331,9 @@ pub struct AppState {
     /// whose in-memory contexts the engine has yet to let go of: handed on
     /// by `release_private_profiles`. Not saved.
     pub pruned_private: Vec<Id>,
+    /// Private profiles just made (`new_profile`) that no command has given
+    /// to anything yet: pruning spares them until one does. Not saved.
+    pub fresh_private: BTreeSet<Id>,
     path: PathBuf,
     saver: persist::Saver,
 }

@@ -337,9 +337,13 @@ impl MagnetiteApp {
         for c in self.with_state(AppState::drop_stale_peeks) {
             engine.close_content(c);
         }
-        // A private tab that closed takes its profile along, and so does a
-        // private profile dropped since (`prune_private_profiles`).
-        let released = self.with_state(AppState::release_private_profiles);
+        // A private profile goes once nothing runs in it any more: a closed
+        // private tab's, a removed private favorite's once its peek or mini
+        // window has gone. Not one just made and not given yet.
+        let released = self.with_state(|s| {
+            s.prune_private_profiles();
+            s.release_private_profiles()
+        });
         if !released.is_empty() {
             engine.forget_contexts(&released);
         }

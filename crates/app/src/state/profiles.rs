@@ -342,18 +342,14 @@ impl AppState {
     /// the private space: no other device hears of them, and they go their
     /// own way (`release_private_profiles`), which also hands the engine
     /// the contexts of those dropped here.
+    /// One just made and not given yet (`fresh_private`) is spared.
     pub fn prune_private_profiles(&mut self) {
-        self.prune_private_profiles_among(|_| true);
-    }
-
-    /// `prune_private_profiles` for the profiles `among` names only: not
-    /// one just made, which is not given to anything yet.
-    pub(super) fn prune_private_profiles_among(&mut self, among: impl Fn(&str) -> bool) {
         let unused: Vec<String> = self
             .sidebar
             .profiles
             .iter()
-            .filter(|p| p.ephemeral && !self.private_profiles.contains(&p.id) && among(&p.id))
+            .filter(|p| p.ephemeral && !self.private_profiles.contains(&p.id))
+            .filter(|p| !self.fresh_private.contains(&p.id))
             .filter(|p| !self.profile_in_use(&p.id))
             .map(|p| p.id.clone())
             .collect();
