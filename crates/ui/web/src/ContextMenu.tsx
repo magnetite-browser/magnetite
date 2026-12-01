@@ -75,7 +75,7 @@ const MENU_MAX_WIDTH = 320;
 const FILTER_HEIGHT = 28 + 4;
 
 /** The height of `items`: 28 px a row, 9 a line (see `.menu` in index.css). */
-function rowsHeight(items: MenuItem[]): number {
+export function rowsHeight(items: MenuItem[]): number {
   return items.reduce((h, it) => h + (it.separator ? 9 : 28), 0);
 }
 

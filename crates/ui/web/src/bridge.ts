@@ -557,6 +557,7 @@ export type Command =
   | { cmd: "open_extension"; id: string }
   | { cmd: "pin_extension"; id: string; pinned: boolean; profile?: Id }
   | { cmd: "extension_options"; id: string }
+  | { cmd: "manage_extension"; id: string }
   | { cmd: "go_forward" }
   /** Middle click on back (-1), reload (0) or forward (1): that page of the front page's history in a new tab. */
   | { cmd: "open_history_tab"; step: -1 | 0 | 1 }

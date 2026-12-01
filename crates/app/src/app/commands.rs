@@ -202,6 +202,11 @@ pub(super) enum UiCommand {
     ExtensionOptions {
         id: String,
     },
+    /// Open an extension's details on Chromium's extensions page as a tab:
+    /// site access, permissions, removing it.
+    ManageExtension {
+        id: String,
+    },
     /// Reload the active page, or the tab `id`.
     Reload {
         #[serde(default)]
@@ -2491,6 +2496,21 @@ impl MagnetiteApp {
                     let user = url_policy::Source::User;
                     self.open_url_from(engine, &url, false, user, Some(&context));
                 }
+            }
+            UiCommand::ManageExtension { id } => {
+                if !magnetite_engine::is_extension_id(&id) {
+                    return Err(t!("app.errors.no_extension").into());
+                }
+                // In the profile it is installed in: that of the page in
+                // front, or the default one behind a private profile, whose
+                // extensions are the default profile's (`""`).
+                let context = self
+                    .with_state(|s| s.front_context())
+                    .filter(|c| !c.ephemeral)
+                    .map_or_else(String::new, |c| c.id);
+                let url = format!("chrome://extensions/?id={id}");
+                let user = url_policy::Source::User;
+                self.open_url_from(engine, &url, false, user, Some(&context));
             }
             UiCommand::ShowArchive => Self::ui_call(engine, "openArchive", &json!({})),
             UiCommand::Downloads => return Ok(self.with_state(|s| s.downloads.for_ui())),
