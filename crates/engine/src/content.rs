@@ -496,7 +496,7 @@ impl Engine {
 
     /// Run `f` in the window page `id` lives in (in the current one if that
     /// window is gone).
-    fn at_home<R>(&self, id: ContentId, f: impl Fn() -> R) -> R {
+    pub(crate) fn at_home<R>(&self, id: ContentId, f: impl Fn() -> R) -> R {
         let home = self.lock().home_of(id);
         self.in_window(home, &f).unwrap_or_else(f)
     }
@@ -1285,8 +1285,12 @@ impl Engine {
     /// get their error. Returns whether the page had a view. Never call it
     /// with the engine locked.
     fn forget_content(&self, id: ContentId) -> bool {
-        // A page can close itself (`window.close()`) while it is the peek.
+        // A page can close itself (`window.close()`) while it is the peek,
+        // or while in its own full screen.
         self.at_home(id, || self.end_peek_if(|p| p == id));
+        if self.at_home(id, || self.lock().win.fullscreen_page == Some(id)) {
+            self.page_window_fullscreen(id, false);
+        }
         // The window it was the web panel of.
         let mut panel_of = None;
         let (home, state, shares) = {
@@ -1874,6 +1878,19 @@ wrap_window_delegate! {
         // size, in a split and as a web panel too. A frameless child window
         // has no resize handles anyway.
         fn can_resize(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { (self.mini.is_some() || cfg!(target_os = "linux")).into() }
+        // Chromium takes a page's window into the page's own full screen
+        // and back; the page then takes its place again, and under Wayland
+        // the main window follows (`fullscreen.rs`). Posted: on macOS
+        // Chromium is still putting the window back here, at the size it had
+        // in full screen. A mini window is a window of its own.
+        fn on_window_fullscreen_transition(&self, window: Option<&mut Window>, is_completed: ::std::os::raw::c_int) {
+            if is_completed == 0 || self.mini.is_some() {
+                return;
+            }
+            let Some(window) = window else { return };
+            let (id, fullscreen) = (self.id, window.is_fullscreen() != 0);
+            Engine::post(Box::new(move || Engine::global().page_window_fullscreen(id, fullscreen)));
+        }
         // A web panel's strip stays along the window's far edge, and a peek's
         // dim covers the window, also when the window manager chose the
         // size. Posted: this runs inside the call that sized the window.

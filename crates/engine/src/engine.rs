@@ -107,6 +107,11 @@ pub(crate) struct WindowState {
     /// How often its bounds changed: they are read for `placement` once
     /// this stays the same for a moment (`frame_bounds_changed`).
     pub bounds_changes: u64,
+    /// The page in its own full screen (`fullscreen.rs`).
+    pub fullscreen_page: Option<ContentId>,
+    /// The window went into full screen for that page (Wayland), and
+    /// leaves it with the page.
+    pub fullscreen_for_page: bool,
 }
 
 impl WindowState {
@@ -144,6 +149,8 @@ impl WindowState {
             chrome_color: 0xFF1B_1B1E,
             placement: None,
             bounds_changes: 0,
+            fullscreen_page: None,
+            fullscreen_for_page: false,
         }
     }
 }

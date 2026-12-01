@@ -293,6 +293,9 @@ impl Engine {
     /// panel).
     pub(crate) fn corner_radius(&self, id: ContentId) -> i32 {
         let inner = self.lock();
+        if inner.win.fullscreen_page == Some(id) {
+            return 0;
+        }
         let floats = inner.win.peek == Some(id) || inner.win.web_panel == Some(id);
         if floats || Self::page_frame_shows(&inner) {
             Self::PAGE_RADIUS
@@ -1349,6 +1352,9 @@ wrap_window_delegate! {
             let engine = Engine::global();
             engine.in_window(self.win, || {
                 engine.frame_bounds_changed();
+                // Out of full screen without a transition CEF tells of (the
+                // window manager's key).
+                engine.frame_fullscreen_changed();
                 // Our pages draw one background across the window: each
                 // needs the window's size, which only some of them see change.
                 if let Some(b) = new_bounds {
@@ -1383,11 +1389,13 @@ wrap_window_delegate! {
 
         // Entering or leaving full screen takes or brings back the row of
         // our own window buttons above the pages, and the frame around
-        // the pages where it shows only outside full screen.
+        // the pages where it shows only outside full screen. A page the
+        // window went into full screen for leaves it with the window.
         fn on_window_fullscreen_transition(&self, _window: Option<&mut Window>, is_completed: ::std::os::raw::c_int) {
             if is_completed != 0 {
                 let engine = Engine::global();
                 engine.in_window(self.win, || {
+                    engine.frame_fullscreen_changed();
                     engine.sync_caption();
                     engine.apply_page_frame();
                 });

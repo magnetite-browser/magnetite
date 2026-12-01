@@ -82,6 +82,21 @@ On macOS the floating video has Magnetite's own controls:
   direction; a diagonal swipe reaches a corner.
 - The video window shows no page address.
 
+## Full screen
+
+A page's own full screen (a video's full screen button) shows the page
+alone over the whole screen, with square corners. Escape or the page's
+button leaves it, and the page is back in its place in the window.
+
+- The page's window goes into full screen by itself; the main window stays
+  as it is behind it.
+- Linux under Wayland: a page's window lies inside the main window and
+  cannot cover the screen. The main window goes into full screen with the
+  page, unless it already was, and leaves it with the page; taking the
+  window out of full screen another way (the compositor's key) ends the
+  page's full screen too. This needs Magnetite's CEF with
+  `wayland-fullscreen.patch`; without it the page's request is turned down.
+
 ## How it works
 
 - `media_hook.js` runs in the main frame of every web page (http, https
@@ -136,7 +151,7 @@ the mute state. The pop-out setting is `settings.auto_pip` in
 - Controls for media in iframes (embedded players). The hook runs in main
   frames only.
 
-Code: `crates/engine/src/media.rs`, `media_hook.js`, `pip.rs`, `cef_app.rs`
+Code: `crates/engine/src/media.rs`, `media_hook.js`, `pip.rs`, `fullscreen.rs`, `cef_app.rs`
 (the feature switch) and `mac/mod.rs` (swipe); `crates/app/src/app/tabs.rs`
 (`follow_pictures`, `in_use`), `crates/app/src/state/tabs.rs`
 (`set_media`); `crates/ui/web/src/MediaBar.tsx` and

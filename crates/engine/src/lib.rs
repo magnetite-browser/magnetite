@@ -47,6 +47,7 @@ mod extensions;
 mod favicon;
 mod floatbar;
 mod frame;
+mod fullscreen;
 mod glyphs;
 mod keymap;
 mod keys;

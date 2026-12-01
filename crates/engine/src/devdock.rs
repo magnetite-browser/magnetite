@@ -405,8 +405,14 @@ impl Engine {
             });
             (window, inner.docked.get(&id).and_then(|d| d.window.clone()))
         };
-        let (page, tools) = self.split_slot(id, slot);
-        let page = self.device_rect(id, page);
+        let (page, tools) = if let Some(full) = self.fullscreen_page_rect(id) {
+            // In its own full screen, over its docked DevTools too
+            // (`fullscreen.rs`).
+            (full, None)
+        } else {
+            let (page, tools) = self.split_slot(id, slot);
+            (self.device_rect(id, page), tools)
+        };
         // Square where the page reaches the window's edges (`PageFrame`).
         let radius = self.corner_radius(id);
         let place = |w: &Window, rect: &Rect| {
