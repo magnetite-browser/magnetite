@@ -674,7 +674,26 @@ wrap_request_handler! {
                 && let Some(id) = engine.content_id_for(browser.as_deref())
                 && !engine.is_mini(id)
             {
+                // Without its tracking parameters, as Chromium would load it.
+                let referrer = CefString::from(&r.referrer_url()).to_string();
+                let url = crate::trackers::navigation_target(&url, &referrer).unwrap_or(url);
                 Engine::post(Box::new(move || Engine::global().change_engine(id, &url)));
+                return 1;
+            }
+            // A page's address loses its tracking parameters before the
+            // page asks for anything, also where a service worker would
+            // answer instead of the site (`trackers.rs`). Redirects are
+            // seen to by the request's own handler.
+            if self.kind == Kind::Content && main && is_redirect == 0
+                && let Some(r) = request.as_ref()
+                && CefString::from(&r.method()).to_string() == "GET"
+                && let Some(id) = engine.content_id_for(browser.as_deref())
+                && let Some(clean) = crate::trackers::navigation_target(
+                    &CefString::from(&r.url()).to_string(),
+                    &CefString::from(&r.referrer_url()).to_string(),
+                )
+            {
+                Engine::post(Box::new(move || Engine::global().content_load_url(id, &clean)));
                 return 1;
             }
             if let Some(r) = engine.lock().router.clone() {
@@ -940,6 +959,10 @@ impl Engine {
     ) {
         let owner = self.devtools_owner(browser);
         let from = self.content_id_for(browser);
+        // The new page loads with no referrer: where the user came from.
+        if let Some(page) = browser.and_then(ImplBrowser::main_frame) {
+            crate::trackers::remember_opener(&url, &CefString::from(&page.url()).to_string());
+        }
         let locked = from.is_some_and(|id| self.content_lock(id).is_some());
         let context = match from.or(owner) {
             Some(id) => self.content_context(id),

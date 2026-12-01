@@ -135,6 +135,15 @@ impl EngineDelegate for MagnetiteApp {
                         && let Some(t) = s.find_tab_mut(&tab)
                     {
                         t.url.clone_from(&url);
+                        // A pinned page saved with tracking parameters loads
+                        // without them: that is its page from now on, not
+                        // one it was taken away to.
+                        let clean_home = (t.home_url.as_deref()).is_some_and(|h| {
+                            h != url && magnetite_core::links::clean_opened_link(h).0 == url
+                        });
+                        if clean_home {
+                            t.home_url = Some(url.clone());
+                        }
                     }
                 });
                 self.dev_url_changed(engine, id, &url);

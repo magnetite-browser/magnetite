@@ -27,8 +27,8 @@ outline the row. The chip's tooltip lists every state.
   and "Copy as Markdown" (`[title](url)`, cleaned URL); the command bar has
   all three. Pressed in a page, also a peek, the key copies that page's link.
 - Tracking parameters are a fixed list in `crates/core/src/links.rs`
-  (`fbclid`, `gclid`, `msclkid`, … and every name starting with `utm_`,
-  `pk_` or `mtm_`). It ships with the app and is never fetched. Order,
+  (`fbclid`, `gclid`, `msclkid`, Matomo's `pk_campaign` and the like, …
+  and every name starting with `utm_` or `mtm_`). It ships with the app and is never fetched. Order,
   encoding, repeated parameters and the fragment stay as they were.
   Settings → Links → "Remove trackers from copied links" (on by default)
   switches the removal off.

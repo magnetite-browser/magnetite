@@ -100,9 +100,9 @@ pub struct Settings {
     pub private_window: bool,
     /// Remove tracking parameters (utm_*, fbclid, …) when copying links.
     pub strip_trackers: bool,
-    /// Remove them from the address of a page another website or app sent
-    /// the user to, before it loads (`tracking-protection.md`). Not synced,
-    /// as the other settings of this kind.
+    /// Remove them from the address of a page before it loads, unless the
+    /// user came from the page's own site (`tracking-protection.md`). Not
+    /// synced, as the other settings of this kind.
     pub strip_trackers_on_open: bool,
     /// A web panel closes by itself when a page behind it is used
     /// (`web-panels.md`); off: it stays until it is closed.

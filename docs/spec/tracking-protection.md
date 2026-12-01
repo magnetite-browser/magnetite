@@ -53,24 +53,35 @@ another site's page: an ad, a share button, an embedded video or sign-in.
 
 Tracking parameters tell a site where a click came from: `utm_source`,
 `fbclid`, `gclid` and the others of the list Copy Link uses
-(`site-controls.md`).
+(`site-controls.md`), less `mkt_tok`, which unsubscribe pages read.
 
 | Setting | Values |
 |---|---|
 | Settings → Links → "Remove trackers from links you open" | on (the default), off |
 
-- On, a page the user reaches from another website, from another app or
-  by typing its address loads without them: Magnetite changes the address
-  before the request leaves, so the site never sees them, and the address
-  row shows the address without them.
+- On, a page loads without them unless the user came to it from its own
+  site: from another website, from another app, by typing its address or
+  from a bookmark. Magnetite changes the address before the navigation
+  starts, so neither the site nor a service worker of it sees them, and
+  the address row shows the address without them. A site shown in the
+  system's own web engine (`protected-video.md`) gets the clean address
+  too.
 - A redirect from one site to another (a link shortener, a click counter)
-  loses them on the way as well.
+  loses them on the way as well. A redirect within one site keeps what it
+  adds.
 - A site's links to its own pages (the same registrable domain) keep them:
-  the site saw the click anyway. Where the user came from is the page's
+  the site saw the click anyway. That holds for a link opened in a new
+  tab, a peek or a window too. Where the user came from is the page's
   referrer; a page that sends none (`Referrer-Policy: no-referrer`,
   `rel="noreferrer"`) counts as another site.
+- An address signed over its parameters (`signature`, `sig`,
+  `X-Amz-Signature`, `hmac`) stays whole: it would stop working. So do
+  pages this computer serves (`localhost`): they are the user's own work.
+- A pinned tab or favorite saved with tracking parameters takes the clean
+  address as its pinned page the first time it loads.
 - Only a page's own address, and only for `GET`: what a page loads is the
-  ad blocker's matter, and a form's data stays as it was sent.
+  ad blocker's matter, and a form sent with `POST` keeps its data. A form
+  sent with `GET` to another site loses fields named like trackers.
 - Not synced: each device has its own choice.
 
 ## Not built yet

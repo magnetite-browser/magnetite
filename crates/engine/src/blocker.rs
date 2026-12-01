@@ -171,7 +171,7 @@ fn kind_name(kind: ResourceType) -> Option<&'static str> {
 
 /// Whether `host` names this computer: `localhost`, a name under it, or a
 /// loopback address.
-fn is_this_computer(host: &str) -> bool {
+pub(crate) fn is_this_computer(host: &str) -> bool {
     let host = host.trim_start_matches('[').trim_end_matches(']');
     host == "localhost"
         || host.ends_with(".localhost")
@@ -232,8 +232,10 @@ fn page_script(url: &str) -> String {
 }
 
 /// The handler for a request a browser (`browser`, if any: service workers
-/// have none) is about to make, when the blocker stops or changes it or
-/// the privacy signal goes with it. The
+/// have none) is about to make, when the blocker stops or changes it, the
+/// privacy signal goes with it, or it is a page's own document, whose
+/// address loses its tracking parameters (`trackers::strip`, outermost, as
+/// CEF asks only that one about redirects). The
 /// page counts as the source, so a site's own exceptions and the user's
 /// allowed sites hold for everything in it, also its frames; without a
 /// page, the request's initiator. The request for a page's document itself
@@ -244,8 +246,8 @@ pub(crate) fn resource_request_handler(
     initiator: Option<&CefString>,
 ) -> Option<ResourceRequestHandler> {
     let handler = blocking_handler(browser, request, initiator);
-    let handler = crate::trackers::strip(request, initiator, handler);
-    crate::privacy::with_signal(request, handler)
+    let handler = crate::privacy::with_signal(request, handler);
+    crate::trackers::strip(request, initiator, handler)
 }
 
 /// `resource_request_handler` without the privacy signal and without

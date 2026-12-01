@@ -242,7 +242,7 @@
       "title": "Tracker in Links",
       "opened": {
         "label": "Tracker aus geöffneten Links entfernen",
-        "hint": "Eine Seite, auf die dich eine andere Website oder App schickt, lädt ohne Tracking-Parameter wie utm_source und fbclid. Links einer Website auf ihre eigenen Seiten behalten sie."
+        "hint": "Eine Seite lädt ohne Tracking-Parameter wie utm_source und fbclid, außer du kommst von ihrer eigenen Website. Signierte Links und Seiten auf diesem Computer bleiben, wie sie sind."
       },
       "copied": {
         "label": "Tracker aus kopierten Links entfernen",

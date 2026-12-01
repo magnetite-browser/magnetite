@@ -27,10 +27,27 @@ const TRACKING_PARAMS: &[&str] = &[
     "s_cid",
     "wickedid",
     "_openstat",
+    // Matomo (Piwik) campaigns; not every `pk_…`, which sites use for ids.
+    "pk_campaign",
+    "pk_cpn",
+    "pk_kwd",
+    "pk_keyword",
+    "pk_source",
+    "pk_medium",
+    "pk_content",
+    "pk_cid",
 ];
 
 /// Prefixes treated like the names above (`utm_source`, `utm_medium`, …).
-const TRACKING_PREFIXES: &[&str] = &["utm_", "pk_", "mtm_"];
+const TRACKING_PREFIXES: &[&str] = &["utm_", "mtm_"];
+
+/// Tracking names a page may need when it is opened: Marketo's unsubscribe
+/// pages read `mkt_tok` to know who unsubscribes. Copy Link still drops it.
+const NEEDED_WHEN_OPENED: &[&str] = &["mkt_tok"];
+
+/// Names of a signature over the address: such a link breaks when any of
+/// its parameters goes (signed downloads, verification links).
+const SIGNATURES: &[&str] = &["signature", "sig", "x-amz-signature", "hmac"];
 
 fn is_tracking(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
@@ -41,6 +58,33 @@ fn is_tracking(name: &str) -> bool {
 /// Remove tracking parameters from `url`. Returns the cleaned URL and how many
 /// parameters were removed; a URL without any comes back unchanged.
 pub fn clean_link(url: &str) -> (String, usize) {
+    clean_with(url, is_tracking)
+}
+
+/// `clean_link` for an address about to be opened: a signed address stays
+/// whole, and so do the tracking names a page may need (`mkt_tok`).
+pub fn clean_opened_link(url: &str) -> (String, usize) {
+    let query = url
+        .split('#')
+        .next()
+        .and_then(|u| u.split_once('?'))
+        .map(|(_, q)| q);
+    let names = || {
+        query
+            .into_iter()
+            .flat_map(|q| q.split('&'))
+            .map(|p| p.split_once('=').map_or(p, |(n, _)| n))
+    };
+    if names().any(|n| SIGNATURES.contains(&n.to_ascii_lowercase().as_str())) {
+        return (url.to_string(), 0);
+    }
+    clean_with(url, |name| {
+        is_tracking(name) && !NEEDED_WHEN_OPENED.contains(&name.to_ascii_lowercase().as_str())
+    })
+}
+
+/// Remove the parameters `drop` picks from `url`, as `clean_link` says.
+fn clean_with(url: &str, drop: impl Fn(&str) -> bool) -> (String, usize) {
     let (before_fragment, fragment) = match url.split_once('#') {
         Some((b, f)) => (b, Some(f)),
         None => (url, None),
@@ -53,7 +97,7 @@ pub fn clean_link(url: &str) -> (String, usize) {
         .split('&')
         .filter(|pair| {
             let name = pair.split_once('=').map_or(*pair, |(n, _)| n);
-            let drop = !name.is_empty() && is_tracking(name);
+            let drop = !name.is_empty() && drop(name);
             removed += usize::from(drop);
             !drop
         })
@@ -121,6 +165,25 @@ mod tests {
             clean_link("https://a.org/?utmost=1"),
             ("https://a.org/?utmost=1".into(), 0),
             "prefix needs the underscore"
+        );
+    }
+
+    #[test]
+    fn opened_links_keep_what_a_page_needs() {
+        // A Marketo unsubscribe page reads its token; Copy Link drops it.
+        let unsubscribe = "https://pages.example/Unsubscribe.html?mkt_tok=abc&utm_source=mail";
+        assert_eq!(
+            clean_opened_link(unsubscribe).0,
+            "https://pages.example/Unsubscribe.html?mkt_tok=abc"
+        );
+        assert_eq!(clean_link(unsubscribe).1, 2);
+        // A signed address stays whole.
+        let signed = "https://shop.example/verify?id=1&utm_source=mail&signature=f00";
+        assert_eq!(clean_opened_link(signed), (signed.to_string(), 0));
+        // Only Matomo's campaign names, not every `pk_…`.
+        assert_eq!(
+            clean_link("https://shop.example/?pk_id=7&pk_campaign=x").0,
+            "https://shop.example/?pk_id=7"
         );
     }
 

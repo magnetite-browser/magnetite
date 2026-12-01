@@ -242,7 +242,7 @@
       "title": "Trackers in links",
       "opened": {
         "label": "Remove trackers from links you open",
-        "hint": "A page you reach from another website or app loads without tracking parameters such as utm_source and fbclid. A site's links to its own pages keep them."
+        "hint": "A page loads without tracking parameters such as utm_source and fbclid, unless you came to it from its own site. Signed links and pages on this computer stay as they are."
       },
       "copied": {
         "label": "Remove trackers from copied links",
