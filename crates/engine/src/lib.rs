@@ -112,7 +112,7 @@ pub use events::{
     ContentId, DevPanel, DevToolsAction, DividerAction, DownloadReport, DownloadState, EngineEvent,
     ExtensionMenuAction, ExtensionTabPlace, MemoryPressure, OpenedBy, Shortcut, Side, UrlSource,
 };
-pub use extensions::{ExtensionInfo, is_extension_id};
+pub use extensions::{ExtensionInfo, NewTabPage, is_extension_id};
 pub use frame::{PageFrame, SidebarSide};
 pub use keymap::{Action, Combo, First, KeysError, Overrides, Priorities};
 pub use keys::set_page_first_sites;

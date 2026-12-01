@@ -5,7 +5,9 @@
 //! Name, icon and options page come from its manifest; names may be
 //! localised through `_locales`. Only extensions with a toolbar action are
 //! listed (`action`; in Manifest V2 `browser_action` or `page_action`): the
-//! others have nothing to click.
+//! others have nothing to click. An extension's own new tab page
+//! (`chrome_url_overrides.newtab`) is read too, with or without an action:
+//! Settings can have new tabs open it (`Engine::new_tab_page`).
 //!
 //! Opening: an extension's action (its popup, or its click handler) runs
 //! through Chromium's `Extensions.triggerAction` on the private `DevTools` pipe
@@ -47,6 +49,24 @@ pub struct ExtensionInfo {
     /// It came from the Chrome Web Store, so it has a page there to
     /// install it from again (in another profile).
     pub from_store: bool,
+    /// It has a toolbar action. Only those are listed (`Engine::extensions`);
+    /// the others are read for their new tab page alone.
+    #[serde(skip)]
+    action: bool,
+    /// `chrome-extension://…` page it shows in place of Chromium's new tab
+    /// page (`chrome_url_overrides.newtab`), if it has one.
+    #[serde(skip)]
+    new_tab_page: Option<String>,
+}
+
+/// The page an extension shows in place of Chromium's new tab page
+/// (`Engine::new_tab_page`).
+#[derive(Debug, Clone)]
+pub struct NewTabPage {
+    /// `chrome-extension://<id>/<page>`.
+    pub url: String,
+    /// The extension's name.
+    pub name: String,
 }
 
 /// Chromium's preference with the ids pinned in its own UI.
@@ -138,10 +158,11 @@ const COMMAND_LINE: u64 = 8;
 /// Icon size we look for (the sidebar shows them at 16 pt, 2× on Retina).
 const ICON_SIZE: u64 = 32;
 
-/// Enabled extensions with a toolbar action in the Chromium profile at
-/// `profile_dir`, sorted by name. Unreadable entries are skipped, and so are
-/// those loaded with `--load-extension` from a folder that is not in
-/// `command_line`, this run's list of such folders.
+/// Enabled extensions in the Chromium profile at `profile_dir`, sorted by
+/// name: those with a toolbar action or a new tab page of their own.
+/// Unreadable entries are skipped, and so are those loaded with
+/// `--load-extension` from a folder that is not in `command_line`, this
+/// run's list of such folders.
 pub fn installed(profile_dir: &Path, command_line: &[PathBuf]) -> Vec<ExtensionInfo> {
     let mut settings = serde_json::Map::new();
     let mut pinned = Vec::new();
@@ -222,13 +243,20 @@ fn extension(
         manifest
             .get("browser_action")
             .or_else(|| manifest.get("page_action"))
-    }?;
+    };
+    let page_url = |page: &str| format!("chrome-extension://{id}/{}", page.trim_start_matches('/'));
+    let new_tab_page = (manifest.pointer("/chrome_url_overrides/newtab"))
+        .and_then(Value::as_str)
+        .map(page_url);
+    if action.is_none() && new_tab_page.is_none() {
+        return None;
+    }
     let name = localised(
         &dir,
         &manifest,
         manifest.get("name").and_then(Value::as_str)?,
     );
-    let icon = best_icon(action.get("default_icon"))
+    let icon = best_icon(action.and_then(|a| a.get("default_icon")))
         .or_else(|| best_icon(manifest.get("icons")))
         .and_then(|rel| inside(&dir, &rel));
     let options = manifest
@@ -239,11 +267,12 @@ fn extension(
         id: id.to_string(),
         name,
         icon,
-        options_url: options
-            .map(|p| format!("chrome-extension://{id}/{}", p.trim_start_matches('/'))),
+        options_url: options.map(page_url),
         chromium_pinned: false,
         incognito: entry.get("incognito").and_then(Value::as_bool) == Some(true),
         from_store: entry.get("from_webstore").and_then(Value::as_bool) == Some(true),
+        action: action.is_some(),
+        new_tab_page,
     })
 }
 
@@ -334,12 +363,12 @@ pub(crate) struct ExtensionCache {
 }
 
 impl Engine {
-    /// Installed extensions of `profile`'s context. An in-memory context
-    /// has none of its own: Chromium makes it an off-the-record child of
-    /// the default profile, and runs in it those of the default profile's
-    /// extensions that have "Allow in Incognito" on. They are listed
-    /// without their options page, which only opens in the profile an
-    /// extension is installed in.
+    /// Installed extensions of `profile`'s context that have a toolbar
+    /// action. An in-memory context has none of its own: Chromium makes it
+    /// an off-the-record child of the default profile, and runs in it those
+    /// of the default profile's extensions that have "Allow in Incognito"
+    /// on. They are listed without their options page, which only opens in
+    /// the profile an extension is installed in.
     pub fn extensions(&self, profile: Option<&ContextProfile>) -> Vec<ExtensionInfo> {
         if profile.is_some_and(|p| p.ephemeral) {
             let mut list = self.extensions(None);
@@ -349,6 +378,49 @@ impl Engine {
             }
             return list;
         }
+        let mut list = self.installed_in(profile);
+        list.retain(|e| e.action);
+        list
+    }
+
+    /// The page an extension of `profile`'s context shows in place of
+    /// Chromium's new tab page, and its name. With several, the one
+    /// Chromium shows: the first of its overrides (`new_tab_pages`) once the
+    /// context is open, else the first by name. None for an in-memory
+    /// context: Chromium shows no extension's page as a private profile's
+    /// new tab page either.
+    pub fn new_tab_page(&self, profile: Option<&ContextProfile>) -> Option<NewTabPage> {
+        if profile.is_some_and(|p| p.ephemeral) {
+            return None;
+        }
+        let order = (self.live_context(profile).as_ref()).map_or_else(Vec::new, new_tab_pages);
+        // Chromium's order, by extension: an override is that extension's page.
+        let rank = |id: &str| {
+            let page = format!("chrome-extension://{id}/");
+            (order.iter().position(|p| p.starts_with(&page))).unwrap_or(usize::MAX)
+        };
+        // `min_by_key` keeps the first of equals: the list is sorted by name.
+        let first = (self.installed_in(profile).into_iter())
+            .filter(|e| e.new_tab_page.is_some())
+            .min_by_key(|e| rank(&e.id))?;
+        Some(NewTabPage {
+            url: first.new_tab_page?,
+            name: first.name,
+        })
+    }
+
+    /// The context of `profile` if it is open: the default profile's always
+    /// is, another one's once a page of it was.
+    fn live_context(&self, profile: Option<&ContextProfile>) -> Option<RequestContext> {
+        match profile.map(|p| p.id.as_str()).unwrap_or_default() {
+            "" => request_context_get_global_context(),
+            id => self.lock().contexts.get(id).cloned(),
+        }
+    }
+
+    /// Installed extensions of lasting profile `profile` (`installed`), as
+    /// they are now.
+    fn installed_in(&self, profile: Option<&ContextProfile>) -> Vec<ExtensionInfo> {
         let dir = match profile.filter(|p| !p.id.is_empty()) {
             Some(p) => self.config.profile_dir(&p.id),
             None => self.config.default_profile_dir(),
@@ -370,10 +442,7 @@ impl Engine {
             (self.lock().extensions.by_profile).insert(dir, (stamp, list.clone()));
             list
         });
-        let context = match profile.map(|p| p.id.as_str()).unwrap_or_default() {
-            "" => request_context_get_global_context(),
-            id => self.lock().contexts.get(id).cloned(),
-        };
+        let context = self.live_context(profile);
         // What was removed or turned off since the file was written. Read
         // once: CEF copies the settings of every extension on each read,
         // and this runs with every state the sidebar gets.
@@ -687,6 +756,42 @@ mod tests {
             Some(real(
                 tmp.join(format!("Extensions/{page_action}/1.0/feed.png"))
             ))
+        );
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    #[test]
+    fn a_new_tab_page_is_read_with_or_without_an_action() {
+        let tmp = std::env::temp_dir().join(format!("magnetite-ext-ntp-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let page_only = "jjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjj";
+        let both = "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk";
+        write(
+            &tmp.join(format!("Extensions/{page_only}/1.0/manifest.json")),
+            r#"{"name":"Start","manifest_version":3,"chrome_url_overrides":{"newtab":"/start.html"}}"#,
+        );
+        write(
+            &tmp.join(format!("Extensions/{both}/1.0/manifest.json")),
+            r#"{"name":"Tabs","manifest_version":3,"action":{},"chrome_url_overrides":{"newtab":"tab.html"}}"#,
+        );
+        let prefs = json!({ "extensions": { "settings": {
+            page_only: { "location": 1, "path": format!("{page_only}/1.0") },
+            both: { "location": 1, "path": format!("{both}/1.0") },
+        }}});
+        write(&tmp.join("Secure Preferences"), &prefs.to_string());
+
+        let list = installed(&tmp, &[]);
+        let read: Vec<_> = (list.iter())
+            .map(|e| (e.name.as_str(), e.action, e.new_tab_page.as_deref()))
+            .collect();
+        let start = format!("chrome-extension://{page_only}/start.html");
+        let tab = format!("chrome-extension://{both}/tab.html");
+        assert_eq!(
+            read,
+            [
+                ("Start", false, Some(start.as_str())),
+                ("Tabs", true, Some(tab.as_str()))
+            ]
         );
         let _ = std::fs::remove_dir_all(&tmp);
     }

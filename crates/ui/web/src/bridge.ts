@@ -381,6 +381,8 @@ export interface Settings {
   check_updates: boolean;
   /** What a click on the sidebar's archive and downloads button opens. */
   library_opens: LibraryView;
+  /** What New Tab opens: the command bar, or the page of the extension that replaces the new tab page in the space's profile (the command bar where there is none). */
+  new_tab_opens: "command_bar" | "extension";
   /** Which end of Today new tabs go to, and the New Tab row with them. */
   new_tabs_at: "top" | "bottom";
   /** Clear, above Today, leaves the tab in front and the other pages of its split. */

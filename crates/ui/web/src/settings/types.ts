@@ -33,6 +33,8 @@ export interface Info {
   extensions: ExtensionInfo[];
   /** The extensions of every lasting profile. */
   profile_extensions: { profile: string; extensions: ExtensionInfo[]; pinned: string[] }[];
+  /** The lasting profiles with an extension that replaces the new tab page, and its name: what New Tab can open there. */
+  new_tab_pages: { profile: string; name: string }[];
   /** The filter lists one can subscribe to, and whether downloads are under way. */
   adblock: {
     lists: { id: string; name: string; about: string; host: string; fetched_at: number | null; error: string | null }[];

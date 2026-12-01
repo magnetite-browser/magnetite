@@ -225,6 +225,14 @@ export function SettingsPage() {
   const shown = !searching || picked;
   // Ctrl+Tab is the Control key on a Mac too; elsewhere that key has its name in the page's language.
   const ctrl = IS_MAC ? "Ctrl" : t("settings.keys.ctrl");
+  // What New Tab can open besides the command bar: the extension that replaces the new tab page, by name, in each profile that has one.
+  const newTabNames = [...new Set(info.new_tab_pages.map((p) => p.name))];
+  const newTabName = newTabNames.length === 1 ? newTabNames[0] : undefined;
+  const newTabHint = newTabName !== undefined
+    ? t("settings.tabs.getting_around.new_tab_opens.hint", { name: newTabName })
+    : t("settings.tabs.getting_around.new_tab_opens.hint_several", {
+        names: info.new_tab_pages.map((p) => t("settings.tabs.getting_around.new_tab_opens.named_in", { name: p.name, profile: profileName(info.profiles.find((x) => x.id === p.profile)) ?? "" })).join(", "),
+      });
   /** The settings of one section. Among the results of a search, Favorites is its list, not the page of the favorite that was open: every favorite is found. */
   const body = (sectionId: string) => (
     <>
@@ -316,6 +324,15 @@ export function SettingsPage() {
           </Field>
           </Group>
           <Group title={t("settings.tabs.getting_around.title")}>
+          {newTabNames.length > 0 && (
+            <Field side label={t("settings.tabs.getting_around.new_tab_opens.label")} hint={newTabHint}>
+              <div className="seg">
+                {([["command_bar", t("settings.tabs.getting_around.new_tab_opens.command_bar")], ["extension", newTabName ?? t("settings.tabs.getting_around.new_tab_opens.extension")]] as const).map(([opens, label]) => (
+                  <button key={opens} data-on={settings.new_tab_opens === opens || undefined} aria-pressed={settings.new_tab_opens === opens} onClick={() => update({ new_tab_opens: opens })}>{label}</button>
+                ))}
+              </div>
+            </Field>
+          )}
           <Field side label={t("settings.tabs.getting_around.new_tabs.label")} hint={t("settings.tabs.getting_around.new_tabs.hint")}>
             <div className="seg">
               {([["top", t("settings.tabs.getting_around.new_tabs.top")], ["bottom", t("settings.tabs.getting_around.new_tabs.bottom")]] as const).map(([end, label]) => (

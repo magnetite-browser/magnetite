@@ -279,6 +279,14 @@
     },
     "getting_around": {
       "title": "Getting around",
+      "new_tab_opens": {
+        "label": "New Tab opens",
+        "hint": "The command bar, or the new tab page of {name} as a Today tab. The private space, and spaces whose profile does not have {name}, keep the command bar.",
+        "hint_several": "The command bar, or as a Today tab the new tab page of the extension in the space's profile: {names}. The private space, and spaces whose profile has none, keep the command bar.",
+        "command_bar": "Command bar",
+        "extension": "Extension's page",
+        "named_in": "{name} in {profile}"
+      },
       "new_tabs": {
         "label": "New tabs go to",
         "hint": "The top or the bottom of your Today tabs, with the New Tab row. Restored and unpinned tabs always come back at the top.",

@@ -16,7 +16,8 @@ From top to bottom:
    page itself; such a tab opens as a page's link opened in a new tab does
    ("Tab rows"), in the page's profile. The top bar's buttons do the same.
 2. **Address row**: site controls, the host of the current page (one of
-   Magnetite's own pages shows its name, as "Settings") and a
+   Magnetite's own pages or an extension's page shows its title, as
+   "Settings") and a
    copy-link button. A click on the host opens the command bar with the
    address (`command-bar.md`). An open peek shows its controls here instead.
    With Settings → Appearance → "Extension bar" on, a row of pinned
@@ -46,7 +47,9 @@ From top to bottom:
    Today tabs with them; tabs that come back (restored, unpinned, moved
    from another space) still go to the top. This device's own,
    `settings.new_tabs_at` (`"top"` or `"bottom"`); it is not synced. A
-   page's new tab can go below its tab instead ("Tab rows" below).
+   page's new tab can go below its tab instead ("Tab rows" below). The
+   New Tab row opens the command bar, or an extension's new tab page
+   (`extensions.md`, "New tab page").
 8. **Footer**: the button for bookmarks, the history, downloads and the
    archive (`bookmarks.md`, `history.md`, `downloads.md`, `archive.md`; its menu also opens
    Settings), one icon
@@ -479,7 +482,7 @@ without a restart, and is the same in every window.
 
 | Action | Shortcut |
 |---|---|
-| New tab (command bar) | Cmd+T |
+| New tab (command bar, or an extension's new tab page) | Cmd+T |
 | Change the address | Cmd+L |
 | Close the tab | Cmd+W |
 | Reopen the last archived tab | Cmd+Shift+T |
@@ -540,8 +543,9 @@ reported (its address is kept per tab in `state.json`). Otherwise it uses
 the local cache, `<data-dir>/favicons/<host>.png`, written when a page loads
 (never for a private profile). A page of a private profile fetches its icon
 itself, in its own context, and the sidebar shows it from memory; it is
-not saved. Without an icon the row shows the first
-letter of the host. The sidebar never fetches the icon of a site that was
+not saved. An extension's page shows its extension's icon
+(`magnetite://ui/ext-icons/<id>`): the sidebar cannot load the page's own.
+Without an icon the row shows the first letter of the host. The sidebar never fetches the icon of a site that was
 not opened.
 
 ## Not built yet

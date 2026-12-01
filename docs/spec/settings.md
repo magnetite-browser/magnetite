@@ -40,9 +40,10 @@ A section's name has no "&": "Tabs and archive".
   background, or switch to it) and to a link that is copied (trackers
   removed).
 - **Tabs and archive** has when tabs are archived and suspended, whether
-  Clear keeps the tab you are on, how long the archive keeps them, which
-  end of Today new tabs go to, the order of Ctrl+Tab and what the archive
-  button opens.
+  Clear keeps the tab you are on, how long the archive keeps them, what
+  New Tab opens (only while an extension replaces the new tab page,
+  `extensions.md`), which end of Today new tabs go to, the order of
+  Ctrl+Tab and what the archive button opens.
 - **Spaces** lists the spaces and has a page for each space (below).
 - **Profiles**, **Favorites** and **Bookmarks** are below too.
 - **Permissions** has the order of cameras and of microphones, and lists

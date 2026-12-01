@@ -279,6 +279,14 @@
     },
     "getting_around": {
       "title": "Zwischen Tabs wechseln",
+      "new_tab_opens": {
+        "label": "„Neuer Tab“ öffnet",
+        "hint": "Die Befehlsleiste oder die Neuer-Tab-Seite von {name} als Heute-Tab. Der private Space und Spaces, deren Profil {name} nicht hat, behalten die Befehlsleiste.",
+        "hint_several": "Die Befehlsleiste oder als Heute-Tab die Neuer-Tab-Seite der Erweiterung im Profil des Space: {names}. Der private Space und Spaces, deren Profil keine hat, behalten die Befehlsleiste.",
+        "command_bar": "Befehlsleiste",
+        "extension": "Seite der Erweiterung",
+        "named_in": "{name} in {profile}"
+      },
       "new_tabs": {
         "label": "Position neuer Tabs",
         "hint": "Oben oder unten bei deinen Heute-Tabs, zusammen mit der Zeile „Neuer Tab“. Wiederhergestellte und gelöste Tabs kommen immer oben hinein.",

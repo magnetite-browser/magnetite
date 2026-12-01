@@ -129,6 +129,10 @@ pub struct Settings {
     pub check_updates: bool,
     /// What a click on the sidebar's archive and downloads button opens.
     pub library_opens: LibraryView,
+    /// What New Tab opens (⌘T, the New Tab row, "+" → New Tab): the command
+    /// bar, or the page an extension shows in place of Chromium's new tab
+    /// page (`MagnetiteApp::new_tab`). This device's own choice, never synced.
+    pub new_tab_opens: NewTabOpens,
     /// Which end of Today new tabs go to, and the New Tab row with them.
     /// Tabs that come back (restored, unpinned, moved) go to the top
     /// either way. This device's own choice, never synced.
@@ -600,6 +604,20 @@ pub enum TodayEnd {
     Top,
 }
 
+/// What New Tab opens (Settings → Tabs and archive). A value this version
+/// does not know reads as the default, as for `NewTabLinks`.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum NewTabOpens {
+    /// The page of the extension that replaces the new tab page in the
+    /// space's profile, as a Today tab; the command bar where there is none.
+    Extension,
+    /// Last: `serde(other)` has to be.
+    #[default]
+    #[serde(other)]
+    CommandBar,
+}
+
 /// A view behind the sidebar's archive and downloads button. While something
 /// downloads, a click opens Downloads whatever the setting says.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -1015,6 +1033,7 @@ impl Default for Settings {
             chromium_pins_seen: HashMap::new(),
             check_updates: true,
             library_opens: LibraryView::Archive,
+            new_tab_opens: NewTabOpens::CommandBar,
             new_tabs_at: TodayEnd::Top,
             clear_keeps_current: true,
             tab_order: TabOrder::Recent,

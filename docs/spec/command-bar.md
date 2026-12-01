@@ -16,7 +16,10 @@ nothing typed leaves the device before Enter opens an address or a search.
 | "New profile for this space…" or "… for this favorite…" | a name | creates a separate profile and assigns it |
 | `Cmd+Option+N` in any app (the quick search), File → New Mini Window | empty | opens the address or search in a mini window (`mini-window.md`) |
 
-With no tab open, `Cmd+L` behaves like `Cmd+T`. A tab that goes from one
+Settings → Tabs and archive → "New Tab opens" can make the first row open
+the new tab page of an extension instead (`extensions.md`, "New tab page").
+With no tab open, `Cmd+L` opens the bar for a new tab, as `Cmd+T` does by
+default. A tab that goes from one
 of Magnetite's own pages to a website, or back, gets a new page in the
 profile it belongs to (Magnetite's own pages run in the default profile
 only). `Cmd+Shift+=` opens to the

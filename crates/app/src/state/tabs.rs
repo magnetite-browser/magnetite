@@ -11,8 +11,8 @@ use magnetite_engine::{ContentId, MediaState, MemoryPressure};
 use super::history::page_of;
 use super::settings::{MAX_ARCHIVE_DAYS, NEVER_ARCHIVE};
 use super::{
-    AppState, ArchivedTab, ChosenProfile, NewTabPlace, Peek, PeekOver, TabRuntime, TodayEnd,
-    new_id, now,
+    AppState, ArchivedTab, ChosenProfile, NewTabOpens, NewTabPlace, Peek, PeekOver, TabRuntime,
+    TodayEnd, new_id, now,
 };
 
 /// The page of `split` whose row shows the split in space `sp`: the first
@@ -616,6 +616,17 @@ impl AppState {
         id
     }
 
+    /// The profile whose extension's page New Tab opens, if Settings has it
+    /// open one (`new_tab_opens`): the active space's, where the tab goes.
+    /// None for the command bar, and in the private space: its profiles live
+    /// in memory, and Chromium shows no extension's page as their new tab
+    /// page.
+    pub fn new_tab_page_profile(&self) -> Option<&str> {
+        let wanted = self.settings.new_tab_opens == NewTabOpens::Extension;
+        (wanted && !self.is_private_space(&self.active_space))
+            .then(|| self.active_space().profile_id.as_str())
+    }
+
     /// Whether tab `id` is in use out of sight: it has media, playing or
     /// paused, or is being shared.
     /// Such a tab is never unloaded or archived in the background, which
@@ -1131,6 +1142,17 @@ mod tests {
         let id = s.new_today_tab(&space, "https://example.org/", "a1");
         s.place_below_opener(&id, "a");
         assert_eq!(today(&s), ["top", "a", "a1", "b", "c", "bottom"]);
+    }
+
+    #[test]
+    fn new_tab_opens_an_extensions_page_only_when_asked_and_never_in_private() {
+        let mut s = state();
+        assert_eq!(s.new_tab_page_profile(), None);
+        s.settings.new_tab_opens = NewTabOpens::Extension;
+        let profile = s.active_space().profile_id.clone();
+        assert_eq!(s.new_tab_page_profile(), Some(profile.as_str()));
+        s.active_space = s.open_private_space(false);
+        assert_eq!(s.new_tab_page_profile(), None);
     }
 
     #[test]

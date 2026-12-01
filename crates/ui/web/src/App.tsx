@@ -179,7 +179,7 @@ export function App() {
   // The New Tab row sits at the end of Today that new tabs go to, so a new tab shows next to it.
   const newTabsAtBottom = state.settings.new_tabs_at === "bottom";
   const newTabRow = (
-    <button className="row newtab w-full" onClick={() => send({ cmd: "open_palette", mode: "new" })} title={`${isPrivate ? t("sidebar.today.new_private_tab_title") : t("sidebar.today.new_tab_title")}${keysHint(state.keys, "new_tab")}`}>
+    <button className="row newtab w-full" onClick={() => send({ cmd: "shortcut", shortcut: "new_tab" })} title={`${isPrivate ? t("sidebar.today.new_private_tab_title") : t("sidebar.today.new_tab_title")}${keysHint(state.keys, "new_tab")}`}>
       <span className="icon-slot"><Plus width={15} height={15} /></span>
       <span className="title text-left">{isPrivate ? t("sidebar.today.new_private_tab") : t("common.new_tab")}</span>
     </button>
@@ -358,7 +358,7 @@ export function App() {
             ],
             [
               { id: "split", label: t("sidebar.new_menu.split"), Icon: SplitIcon, disabled: !activeItem, run: () => send({ cmd: "open_palette", mode: "split" }) },
-              { id: "tab", label: isPrivate ? t("sidebar.new_menu.private_tab") : t("common.new_tab"), Icon: TabPlus, shortcut: keysLabel(state.keys.new_tab), run: () => send({ cmd: "open_palette", mode: "new" }) },
+              { id: "tab", label: isPrivate ? t("sidebar.new_menu.private_tab") : t("common.new_tab"), Icon: TabPlus, shortcut: keysLabel(state.keys.new_tab), run: () => send({ cmd: "shortcut", shortcut: "new_tab" }) },
             ],
           ]}
         />

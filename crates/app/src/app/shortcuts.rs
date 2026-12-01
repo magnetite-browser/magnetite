@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 use super::{LinkVariant, MagnetiteApp, PaletteMode};
 use crate::state::typed_site;
+use crate::url_policy;
 
 impl MagnetiteApp {
     /// Hand the engine the keys the shortcuts have now and who gets them
@@ -121,6 +122,23 @@ impl MagnetiteApp {
         self.push_state(engine);
     }
 
+    /// New Tab (⌘T, the menus, the New Tab row, "+" → New Tab): the command
+    /// bar, or with Settings → Tabs and archive set so, the page that an
+    /// extension of the active space's profile shows in place of Chromium's
+    /// new tab page, as a Today tab (`AppState::new_tab_page_profile`). The
+    /// command bar all the same where that profile has no such extension.
+    pub(super) fn new_tab(&self, engine: &Engine) {
+        let page = (self.with_state(|s| s.new_tab_page_profile().map(|p| s.context(Some(p)))))
+            .and_then(|context| engine.new_tab_page(context.as_ref()));
+        match page {
+            // An address Chromium keeps, as for an extension's own tab.
+            Some(page) => {
+                self.open_url_from(engine, &page.url, false, url_policy::Source::Chromium, None);
+            }
+            None => Self::open_palette(engine, PaletteMode::New, None, None),
+        }
+    }
+
     /// Open the command palette centred over the page area; the quick
     /// search in a window of its own, on the screen with the pointer.
     pub(super) fn open_palette(
@@ -223,7 +241,7 @@ impl MagnetiteApp {
                 engine.focus_sidebar();
                 Self::ui_call(engine, "openSitePanel", &json!({}));
             }
-            Shortcut::NewTab => Self::open_palette(engine, PaletteMode::New, None, None),
+            Shortcut::NewTab => self.new_tab(engine),
             // Without several windows (Settings) the key keeps what it did
             // before: a new tab.
             Shortcut::NewWindow => {

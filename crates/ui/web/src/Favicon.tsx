@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { hostOf } from "./bridge";
+import { extensionIcon, hostOf } from "./bridge";
 
 /**
  * Favicon for a tab. Sources, in order: the live icon of a loaded page
  * (`src`), then the engine's local cache (`/favicons/<host>.png` on this
  * page's own origin, magnetite://ui; written whenever a page was loaded
- * before), then a neutral letter tile. The sidebar never contacts a site the
- * user has not opened. The path is relative so the website's live demo, which
- * runs this code, finds its sample icons the same way.
+ * before) or, for an extension's page, whose own icon this page cannot
+ * load, the extension's icon (`/ext-icons/<id>`), then a neutral letter
+ * tile. The sidebar never contacts a site the user has not opened. The
+ * path is relative so the website's live demo, which runs this code, finds
+ * its sample icons the same way.
  */
 export function Favicon({ url, src, loading }: { url: string; src?: string | null; loading?: boolean }) {
   const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
@@ -41,8 +43,10 @@ function httpUrl(url: string): URL | null {
   }
 }
 
-/** Same key as `favicon::cache_key` in the engine. */
+/** The engine's copy of the icon of the page at `url`, by the same key as `favicon::cache_key`; an extension's page has its extension's icon. */
 function cachedIcon(url: string): string | null {
+  const extension = /^chrome-extension:\/\/([a-p]{32})\//.exec(url)?.[1];
+  if (extension) return extensionIcon(extension);
   const u = httpUrl(url);
   return u ? `/favicons/${u.host.toLowerCase().replace(/^www\./, "").replace(":", "_")}.png` : null;
 }

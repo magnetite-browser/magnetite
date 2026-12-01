@@ -2080,6 +2080,14 @@ impl MagnetiteApp {
                         json!({ "profile": id, "extensions": engine.extensions(context.as_ref()), "pinned": pinned })
                     })
                     .collect();
+                // For Settings → Tabs and archive: what New Tab can open.
+                let new_tab_pages: Vec<_> = (lasting.iter())
+                    .filter_map(|id| {
+                        let context = self.with_state(|s| s.context(Some(id)));
+                        let page = engine.new_tab_page(context.as_ref())?;
+                        Some(json!({ "profile": id, "name": page.name }))
+                    })
+                    .collect();
                 let keychain = if engine.config().use_mock_keychain {
                     "test"
                 } else {
@@ -2098,6 +2106,7 @@ impl MagnetiteApp {
                         "keychain": keychain,
                         "extensions": extensions,
                         "profile_extensions": profile_extensions,
+                        "new_tab_pages": new_tab_pages,
                         "sync_signed_in": sync::signed_in(s.data_dir()),
                         "settings": for_ui(json!({ "settings": s.settings }))["settings"],
                         "profiles": s.sidebar.profiles.iter().filter(|p| !s.private_profiles.contains(&p.id)).map(|p| {
