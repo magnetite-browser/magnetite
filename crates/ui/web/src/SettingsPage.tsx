@@ -290,8 +290,9 @@ export function SettingsPage() {
             </select>
           </Field>
           </Group>
-          <Group title={t("settings.links.copied.title")}>
-          <Toggle label={t("settings.links.copied.strip_trackers.label")} hint={t("settings.links.copied.strip_trackers.hint")} checked={settings.strip_trackers} onChange={(v) => update({ strip_trackers: v })} />
+          <Group title={t("settings.links.trackers.title")}>
+          <Toggle label={t("settings.links.trackers.opened.label")} hint={t("settings.links.trackers.opened.hint")} checked={settings.strip_trackers_on_open} onChange={(v) => update({ strip_trackers_on_open: v })} />
+          <Toggle label={t("settings.links.trackers.copied.label")} hint={t("settings.links.trackers.copied.hint")} checked={settings.strip_trackers} onChange={(v) => update({ strip_trackers: v })} />
           </Group>
         </>
       )}

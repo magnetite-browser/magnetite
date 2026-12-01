@@ -2450,6 +2450,7 @@ impl MagnetiteApp {
                 engine.set_autofill(settings.autofill);
                 engine.set_extension_new_tabs(settings.new_tab_opens == NewTabOpens::Extension);
                 magnetite_engine::set_global_privacy_control(settings.global_privacy_control);
+                magnetite_engine::set_strip_tracking_parameters(settings.strip_trackers_on_open);
                 // Refused (an extension or a policy decides it), the setting
                 // stays as it was, as for the DNS switch below.
                 let cookies_refused = settings.block_third_party_cookies != cookies_before

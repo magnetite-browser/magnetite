@@ -46,7 +46,7 @@
     },
     "links": {
       "label": "Links",
-      "intro": "Was mit Links passiert, die du in einer anderen App anklickst, die eine Seite in einem neuen Tab öffnet oder die du kopierst."
+      "intro": "Was mit Links passiert, die du in einer anderen App anklickst, die eine Seite in einem neuen Tab öffnet, und mit den Trackern in Links, die du öffnest oder kopierst."
     },
     "search": {
       "label": "Suche",
@@ -238,9 +238,13 @@
         "below": "unter dem Tab, von dem er kommt"
       }
     },
-    "copied": {
-      "title": "Kopierte Links",
-      "strip_trackers": {
+    "trackers": {
+      "title": "Tracker in Links",
+      "opened": {
+        "label": "Tracker aus geöffneten Links entfernen",
+        "hint": "Eine Seite, auf die dich eine andere Website oder App schickt, lädt ohne Tracking-Parameter wie utm_source und fbclid. Links einer Website auf ihre eigenen Seiten behalten sie."
+      },
+      "copied": {
         "label": "Tracker aus kopierten Links entfernen",
         "hint": "„Link kopieren“ entfernt Tracking-Parameter wie utm_source und fbclid."
       }

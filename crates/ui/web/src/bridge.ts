@@ -370,6 +370,8 @@ export interface Settings {
   /** With several windows, the private space opens in a window of its own; this device's own choice. */
   private_window: boolean;
   strip_trackers: boolean;
+  /** Remove tracking parameters from the address of a page another website or app sent the user to, before it loads (Settings → Links). */
+  strip_trackers_on_open: boolean;
   /** A web panel closes by itself when a page behind it is used. */
   panel_autoclose: boolean;
   load_pinned_at_start: boolean;

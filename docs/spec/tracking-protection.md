@@ -49,6 +49,30 @@ another site's page: an ad, a share button, an embedded video or sign-in.
 - Off, Chromium's own default counts again: third-party cookies are allowed.
 - Not synced: each device has its own choice.
 
+## Trackers in links you open
+
+Tracking parameters tell a site where a click came from: `utm_source`,
+`fbclid`, `gclid` and the others of the list Copy Link uses
+(`site-controls.md`).
+
+| Setting | Values |
+|---|---|
+| Settings → Links → "Remove trackers from links you open" | on (the default), off |
+
+- On, a page the user reaches from another website, from another app or
+  by typing its address loads without them: Magnetite changes the address
+  before the request leaves, so the site never sees them, and the address
+  row shows the address without them.
+- A redirect from one site to another (a link shortener, a click counter)
+  loses them on the way as well.
+- A site's links to its own pages (the same registrable domain) keep them:
+  the site saw the click anyway. Where the user came from is the page's
+  referrer; a page that sends none (`Referrer-Policy: no-referrer`,
+  `rel="noreferrer"`) counts as another site.
+- Only a page's own address, and only for `GET`: what a page loads is the
+  ad blocker's matter, and a form's data stays as it was sent.
+- Not synced: each device has its own choice.
+
 ## Not built yet
 
 - An exception for one site, as the site panel has for permissions.
@@ -56,6 +80,7 @@ another site's page: an ad, a share button, an embedded video or sign-in.
   tab closes.
 - Protection against fingerprinting (canvas, fonts, hardware details).
 
-Code: `crates/engine/src/cookies.rs`; the partitioning is Chromium's own
+Code: `crates/engine/src/cookies.rs`, `crates/engine/src/trackers.rs`
+(the list: `crates/core/src/links.rs`); the partitioning is Chromium's own
 (`ThirdPartyStoragePartitioning`, the split HTTP cache and network state
 partitioning, which Chrome's start-up turns on and CEF keeps).

@@ -243,10 +243,13 @@ pub(crate) fn resource_request_handler(
     request: Option<&Request>,
     initiator: Option<&CefString>,
 ) -> Option<ResourceRequestHandler> {
-    crate::privacy::with_signal(request, blocking_handler(browser, request, initiator))
+    let handler = blocking_handler(browser, request, initiator);
+    let handler = crate::trackers::strip(request, initiator, handler);
+    crate::privacy::with_signal(request, handler)
 }
 
-/// `resource_request_handler` without the privacy signal.
+/// `resource_request_handler` without the privacy signal and without
+/// taking tracking parameters off a page's address.
 fn blocking_handler(
     browser: Option<&Browser>,
     request: Option<&Request>,

@@ -87,6 +87,7 @@ mod stray;
 mod strings;
 mod system;
 mod tabshare;
+mod trackers;
 mod trash;
 mod web_search;
 #[cfg(target_os = "windows")]
@@ -131,6 +132,7 @@ pub use sitedata::{
     ClearReport, PermissionEntry, PermissionKind, PermissionRow, PermissionValue, in_domain,
     registrable_domain,
 };
+pub use trackers::set_strip_tracking_parameters;
 pub use trash::move_to_trash;
 pub use web_search::{WebSearch, set_web_search};
 #[cfg(target_os = "windows")]
