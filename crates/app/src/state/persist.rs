@@ -42,6 +42,9 @@ pub(super) struct Persisted {
     /// `AppState::synced_sidebar`, as it may be saved (`lasting_copy`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     synced_sidebar: Option<SidebarSnapshot>,
+    /// `AppState::sidebar_write_due`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    sidebar_write_due: bool,
     /// `AppState::synced_archive`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     synced_archive: Option<Vec<magnetite_core::archive::Key>>,
@@ -147,6 +150,8 @@ impl AppState {
             .as_ref()
             .filter(|p| p.settings.sync.enabled)
             .and_then(|p| p.synced_archive.clone());
+        let sidebar_write_due =
+            (persisted.as_ref()).is_some_and(|p| p.settings.sync.enabled && p.sidebar_write_due);
         let closed_here = (persisted.as_ref())
             .map(|p| {
                 p.closed_here.clone().unwrap_or_else(|| {
@@ -265,7 +270,7 @@ impl AppState {
             private_profiles: BTreeSet::new(),
             pruned_private: Vec::new(),
             fresh_private: BTreeSet::new(),
-            sidebar_write_due: false,
+            sidebar_write_due,
             unsynced_spaces,
             first_start,
             recent_tabs: Vec::new(),
@@ -419,6 +424,7 @@ impl AppState {
             deleted_profiles: self.deleted_profiles.clone(),
             unsynced_spaces: self.unsynced_spaces.clone(),
             synced_sidebar: self.synced_sidebar.as_ref().map(|s| self.lasting_copy(s)),
+            sidebar_write_due: self.sidebar_write_due,
             synced_archive: self.synced_archive.clone(),
             windows,
         }
@@ -662,6 +668,19 @@ mod tests {
         assert_eq!(loaded.deleted_profiles, ["old"]);
         assert!(!loaded.sidebar.profiles.iter().any(|p| p.id == "secret"));
         assert_eq!(loaded.unsynced_spaces, [space, "deleted".into()].into());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_due_write_survives_a_restart() {
+        let mut s = state();
+        s.settings.sync.enabled = true;
+        s.synced_sidebar = Some(s.sidebar_for_sync());
+        s.sidebar_write_due = true;
+        s.persist();
+        let dir = s.data_dir().to_path_buf();
+        let loaded = AppState::load_or_default(&dir, ArcImport::Never);
+        assert!(loaded.sidebar_write_due && loaded.sidebar_to_write());
         let _ = std::fs::remove_dir_all(dir);
     }
 
