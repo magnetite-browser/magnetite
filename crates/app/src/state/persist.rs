@@ -263,6 +263,7 @@ impl AppState {
             private_home: 1,
             private_alone: false,
             private_profiles: BTreeSet::new(),
+            pruned_private: Vec::new(),
             unsynced_spaces,
             first_start,
             recent_tabs: Vec::new(),

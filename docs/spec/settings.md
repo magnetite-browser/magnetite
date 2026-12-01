@@ -100,7 +100,7 @@ Four sections of the group Organization:
   profile (drag its handle, or the arrow keys on it), to show in every
   space or in the spaces ticked (below), to give a profile, and to remove (its page
   is in the archive afterwards, unless it ran in a private profile: then
-  nothing of it is kept, and its profile goes with it). The columns are headed "Name", "Shows
+  nothing of it is kept, and its profile goes once nothing else uses it). The columns are headed "Name", "Shows
   in" and "Profile"; a narrow page has no room for columns, and none of
   the heads. "A new favorite" adds one by its address (`sidebar.md`), in
   the profile chosen beside the address (the choices of "Choosing a

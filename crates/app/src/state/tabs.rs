@@ -772,9 +772,12 @@ impl AppState {
             tab.keep_active = false;
             tab.end_panel();
             let archived_at = now();
+            // A favorite has no space: it comes back in the one in front,
+            // never the private one, which keeps nothing.
+            let space = space.unwrap_or_else(|| self.lasting_space(&self.active_space));
             self.archive.push(ArchivedTab {
                 tab,
-                space_id: space.unwrap_or_else(|| self.active_space.clone()),
+                space_id: space,
                 archived_at,
                 other: magnetite_core::Other::new(),
             });
@@ -1653,19 +1656,27 @@ mod tests {
             s.find_tab_mut(id).unwrap().url = "https://example.org/elsewhere".into();
         }
         let archived = s.archive.len();
+        // Removed while the private space is in front: it comes back in a
+        // space that keeps it.
+        let lasting = s.active_space.clone();
+        s.active_space = s.open_private_space(false);
 
         s.remove_favorite(&kept);
         let record = s.archive.pop().unwrap();
         assert_eq!(record.tab.id, kept);
         assert_eq!(record.tab.url, "https://example.org/mail", "at its address");
         assert_eq!(record.tab.home_url, None, "it comes back as a Today tab");
+        assert_eq!(record.space_id, lasting);
+        s.release_private_profiles();
 
         s.remove_favorite(&secret);
         assert!(s.find_tab(&secret).is_none());
         assert_eq!(s.archive.len(), archived, "no record of a private one");
-        // Its profile is named after the site: it goes with it.
+        // Its profile is named after the site: it goes with it, and the
+        // engine lets go of its context.
         assert!(!s.sidebar.profiles.iter().any(|p| p.id == profile));
         assert!(!s.sidebar.favorites.iter().any(|f| f.profile_id == profile));
+        assert!(s.release_private_profiles().contains(&profile));
     }
 
     #[test]

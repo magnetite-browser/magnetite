@@ -339,7 +339,8 @@ impl AppState {
     /// nothing uses them. A deletion like any other: remembered, so the
     /// profile is not taken back from another device's list. Not those of
     /// the private space: no other device hears of them, and they go their
-    /// own way (`release_private_profiles`).
+    /// own way (`release_private_profiles`), which also hands the engine
+    /// the contexts of those dropped here.
     pub fn prune_private_profiles(&mut self) {
         let unused: Vec<String> = self
             .sidebar
@@ -351,6 +352,7 @@ impl AppState {
             .collect();
         for id in unused {
             self.forget_profile(&id);
+            self.pruned_private.push(id);
         }
     }
 }

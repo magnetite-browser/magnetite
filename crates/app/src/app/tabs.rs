@@ -224,6 +224,10 @@ pub(super) fn move_tab(s: &mut AppState, id: &str, to: &Destination) {
     if private(from.as_deref()) != to_private || (to_private && section != Section::Today) {
         return;
     }
+    // A private favorite that becomes a Today tab stays private: it keeps
+    // its profile, so it is neither saved nor archived.
+    let keeps_private = section == Section::Today && s.is_favorite(id) && s.is_private_tab(id);
+    let private_profile = keeps_private.then(|| s.profile_for_tab(id)).flatten();
     let Some((mut tab, _)) = s.take_tab(id) else {
         return;
     };
@@ -284,6 +288,9 @@ pub(super) fn move_tab(s: &mut AppState, id: &str, to: &Destination) {
             }
             // Only favorites and pinned tabs open as web panels.
             tab.end_panel();
+            if private_profile.is_some() {
+                tab.profile_id = private_profile;
+            }
             if let Some(sp) = s.space_mut(space_id) {
                 let i = index.min(sp.today.len());
                 sp.today.insert(i, tab);
@@ -1443,6 +1450,34 @@ mod tests {
 
     fn ids(tabs: &[magnetite_core::TabItem]) -> Vec<&str> {
         tabs.iter().map(|t| t.id.as_str()).collect()
+    }
+
+    #[test]
+    fn a_private_favorite_moved_to_today_stays_private() {
+        let mut s = state();
+        let private = Some(crate::state::ChosenProfile::Private);
+        let (fav, profile) = s
+            .add_favorite("https://example.net/", "example.net", private)
+            .unwrap();
+        let space = s.active_space.clone();
+        let to = Destination {
+            space: &space,
+            section: Section::Today,
+            index: 0,
+            folder: None,
+            profile: None,
+        };
+        move_tab(&mut s, &fav, &to);
+        assert_eq!(s.sidebar.spaces[0].today[0].id, fav);
+        assert!(s.is_private_tab(&fav));
+        assert_eq!(s.profile_for_tab(&fav), Some(profile));
+        assert!(
+            s.lasting_sidebar().all_tabs().all(|t| t.id != fav),
+            "not saved"
+        );
+        let archived = s.archive.len();
+        s.archive_tab(&fav);
+        assert_eq!(s.archive.len(), archived, "nor archived");
     }
 
     #[test]

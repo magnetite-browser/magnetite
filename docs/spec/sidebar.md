@@ -280,7 +280,8 @@ Code: `crates/engine/src/tabshare.rs`, `tabshare_hook.js`;
   another page on screen, else the space's first tab). With none left, no
   tab is in front; a closed pinned tab does not load again by itself.
 - "Remove from favorites" and "Move to …" put the tab at the top of Today,
-  in the current space or the chosen one. Where the spaces use more than
+  in the current space or the chosen one. A private favorite stays private
+  there: a Today tab in its profile, neither saved nor archived. Where the spaces use more than
   one profile, each space to move to shows its profile in a small box
   after its name, so two spaces of the same name can be told apart.
 - Moving does not reload the page, unless the tab lands in another
