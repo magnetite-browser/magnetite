@@ -285,7 +285,10 @@ Code: `crates/engine/src/tabshare.rs`, `tabshare_hook.js`;
   one profile, each space to move to shows its profile in a small box
   after its name, so two spaces of the same name can be told apart.
 - Moving does not reload the page, unless the tab lands in another
-  profile: then it loads again there. A tab that enters Pinned or the favorites
+  profile: then it loads again there. A private tab that lands where it is
+  no longer private (a private favorite dragged to Pinned of a lasting
+  space) goes back to its home page, named after its site: where it went
+  was private browsing. A tab that enters Pinned or the favorites
   takes its current address as home page if it has none; a tab that enters
   Today loses it.
 
