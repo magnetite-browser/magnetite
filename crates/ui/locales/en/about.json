@@ -1,7 +1,7 @@
 {
   "version": "Version {version}",
   "links": {
-    "website": "Web site",
+    "website": "Website",
     "source": "Source code",
     "release_notes": "Release notes",
     "report": "Report a problem",
@@ -13,12 +13,12 @@
   },
   "licence": {
     "label": "License",
-    "hint": "Magnetite is made available to you under the European Union Public Licence 1.2 (EUPL 1.2) and may be freely used, studied, shared, or changed. Changes you share are shared under this same license. Included with Magnetite is open source software under a variety of other licenses, such as FFmpeg (licensed under LGPL 2.1) and the Chromium Embedded Framework; the licenses for this included software apply independently of the EUPL. For a complete list of the open source software included with Magnetite, the licenses applicable, and instructions for obtaining the source code of each independently of Magnetite,see 'Open source licenses'. For a list of the open source software included with the Chromium Embedded Framework, see 'Chromium licenses'.",
+    "hint": "Magnetite is made available to you under the European Union Public Licence 1.2 (EUPL 1.2) and may be freely used, studied, shared, or changed. Changes you share are shared under this same license. Included with Magnetite is open source software under a variety of other licenses, such as the Chromium Embedded Framework; the licenses for this included software apply independently of the EUPL. This software uses code of FFmpeg licensed under the LGPLv2.1. For a complete list of the open source software included with Magnetite, the licenses applicable, and instructions for obtaining the source code of each independently of Magnetite, see “Open source licenses”. For a list of the open source software included with the Chromium Embedded Framework, see “Chromium licenses”.",
     "eupl": "The EUPL 1.2 license",
     "open_source": "Open source licenses",
     "chromium": "Chromium licenses"
   },
-  "copyright": "Copyright © 2026 by the Magnetite contributors. All rights reserved.",
+  "copyright": "© the Magnetite contributors.",
   "updates": {
     "label": "Updates",
     "idle": "Not checked.",
@@ -37,7 +37,7 @@
     "how_to": "How to update",
     "check_now": "Check now",
     "auto": "Check for updates automatically",
-    "auto_hint": "When launched, and every five hours when running. This entails querying api.github.com for new releases published via Magnetite's public repository. No identifiers or data not inherent to a simple HTTPS GET request are transmitted, and a PKI security check is automatically performed with every update to ensure that only legitimate binaries are installed."
+    "auto_hint": "At launch and every five hours while running, Magnetite looks for a new release on the project's GitHub page. Nothing that identifies you is sent beyond the connection itself, and every update must carry a valid signature from the project's release key before it is installed."
   },
   "system_dialog": {
     "title": "Magnetite {version} is available",
