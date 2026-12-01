@@ -541,6 +541,7 @@
     "slim_icons": {
       "label": "Icon size",
       "hint": "How big the icons are; the sidebar is as wide as they need.",
+      "very_small": "Very small",
       "small": "Small",
       "medium": "Medium",
       "large": "Large"

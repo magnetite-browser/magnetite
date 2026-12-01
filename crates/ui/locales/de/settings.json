@@ -541,6 +541,7 @@
     "slim_icons": {
       "label": "Symbolgröße",
       "hint": "Wie groß die Symbole sind; die Seitenleiste ist so breit, wie sie es brauchen.",
+      "very_small": "Sehr klein",
       "small": "Klein",
       "medium": "Mittel",
       "large": "Groß"

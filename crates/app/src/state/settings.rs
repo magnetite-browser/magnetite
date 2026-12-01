@@ -566,8 +566,9 @@ pub enum SidebarEffect {
 /// How big the slim sidebar's icons are (Settings → Appearance). A value
 /// this version does not know reads as the default, as for `NewTabLinks`.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "snake_case")]
 pub enum SlimIcons {
+    VerySmall,
     Small,
     Large,
     /// Last: `serde(other)` has to be.
@@ -581,6 +582,7 @@ impl SlimIcons {
     /// the sidebar page, `App.tsx`).
     pub fn size(self) -> u32 {
         match self {
+            Self::VerySmall => 16,
             Self::Small => 20,
             Self::Medium => 24,
             Self::Large => 28,
@@ -1460,6 +1462,11 @@ mod tests {
             ..slim
         };
         assert_eq!(bar.docked_width(), 56);
+        let very_small: Appearance = serde_json::from_str(
+            r#"{"slim_sidebar":true,"top_bar":true,"slim_icons":"very_small"}"#,
+        )
+        .unwrap();
+        assert_eq!(very_small.docked_width(), 48);
         let large = Appearance {
             slim_icons: SlimIcons::Large,
             text_scale: 130,

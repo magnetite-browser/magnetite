@@ -507,10 +507,10 @@ export interface MenuData {
 }
 
 /** The sizes of the slim sidebar's icons. */
-export type SlimIcons = "small" | "medium" | "large";
+export type SlimIcons = "very_small" | "small" | "medium" | "large";
 
 /** An icon's size in the slim sidebar, in px (`SlimIcons::size` in the app, which makes the sidebar that wide). */
-export const SLIM_ICON_PX: Record<SlimIcons, number> = { small: 20, medium: 24, large: 28 };
+export const SLIM_ICON_PX: Record<SlimIcons, number> = { very_small: 16, small: 20, medium: 24, large: 28 };
 
 /** A side of the window the sidebar can be docked on. */
 export type SidebarSide = "left" | "right";

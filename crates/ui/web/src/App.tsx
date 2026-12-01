@@ -303,14 +303,14 @@ export function App() {
       <div key={space.id} className="space-list flex flex-1 min-h-0 flex-col" style={{ ["--enter-x" as string]: `${enter.current.x}px`, ...(swipe.offset ? { transform: `translateX(${swipe.offset}px)`, transition: "none" } : {}) }}>
         {isPrivate ? (
         <div className="space-title" onContextMenu={(e) => { e.preventDefault(); spaceMenu(e.clientX, e.clientY); }}>
-          <span className="grid h-5 w-5 shrink-0 place-items-center" style={{ color: "var(--space)" }}><MaskIcon width={15} height={15} /></span>
+          <span className="grid h-5 w-5 shrink-0 place-items-center" style={{ color: "var(--space)" }}><MaskIcon width={slimView ? 17 : 15} height={slimView ? 17 : 15} /></span>
           <span className="truncate">{space.title}</span>
           <button className="ib sm ml-auto" title={`${t("sidebar.space.hide_private")}${keysHint(state.keys, "hide_private_space")}`} aria-label={t("sidebar.space.hide_private")} onClick={() => send({ cmd: "hide_private_space" })}><PrivateIcon width={14} height={14} /></button>
           <button className="ib sm" title={`${t("sidebar.space.close_private")}${keysHint(state.keys, "close_private_space")}`} aria-label={t("sidebar.space.close_private")} onClick={() => send({ cmd: "close_private_space" })}><Close width={14} height={14} /></button>
         </div>
         ) : (
         <div className="space-title group" onContextMenu={(e) => { e.preventDefault(); spaceMenu(e.clientX, e.clientY); }} onDoubleClick={() => setRenamingSpace(space.id)}>
-          <button className="space-icon grid h-5 w-5 shrink-0 place-items-center rounded-md" style={{ color: "var(--space)" }} title={slimView ? space.title : t("sidebar.space.change_icon")} onClick={(e) => (slimView ? spaceMenu(e.clientX, e.clientY) : pickSpaceIcon(e.clientX, e.clientY))}><SpaceIcon space={space} size={15} /></button>
+          <button className="space-icon grid h-5 w-5 shrink-0 place-items-center rounded-md" style={{ color: "var(--space)" }} title={slimView ? space.title : t("sidebar.space.change_icon")} onClick={(e) => (slimView ? spaceMenu(e.clientX, e.clientY) : pickSpaceIcon(e.clientX, e.clientY))}><SpaceIcon space={space} size={slimView ? 17 : 15} /></button>
           {renamingSpace === space.id ? (
             <RenameInput value={space.title} onCommit={(title) => { send({ cmd: "rename_space", id: space.id, title }); setRenamingSpace(null); }} onCancel={() => setRenamingSpace(null)} />
           ) : (

@@ -463,8 +463,8 @@ switches at once, without a restart.
 
 Settings → Appearance → **Slim sidebar** (off by default, offered with the
 top bar) narrows the docked sidebar to its icons. **Icon size** below it
-chooses how big they are: small (20 points), medium (24, the default) or
-large (28). The sidebar is 32 points wider than its icons at the default
+chooses how big they are: very small (16 points), small (20), medium (24,
+the default) or large (28). The sidebar is 32 points wider than its icons at the default
 text size, and grows with it. It counts only with the top bar, which holds
 what needs the width: the window's buttons, navigation and the address.
 Turning the bar off shows the sidebar at its width; turning it on again
@@ -491,8 +491,8 @@ makes it slim again.
 - It has no edge to drag, and Settings hides the width while it is on.
   Hidden (`Cmd+S`), the sidebar that slides out is slim too.
 - Both choices are this device's own, `settings.appearance.slim_sidebar`
-  and `slim_icons` (`"small"`, `"medium"`, `"large"`); they are not
-  synced.
+  and `slim_icons` (`"very_small"`, `"small"`, `"medium"`, `"large"`); they
+  are not synced.
 
 ## Frame around the page
 

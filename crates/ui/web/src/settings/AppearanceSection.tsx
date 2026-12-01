@@ -205,7 +205,7 @@ const PAGE_FRAMES = [
 
 /** The choices for the size of the slim sidebar's icons. */
 const SLIM_ICON_SIZES = [
-  [t("settings.appearance.slim_icons.small"), "small"], [t("settings.appearance.slim_icons.medium"), "medium"], [t("settings.appearance.slim_icons.large"), "large"],
+  [t("settings.appearance.slim_icons.very_small"), "very_small"], [t("settings.appearance.slim_icons.small"), "small"], [t("settings.appearance.slim_icons.medium"), "medium"], [t("settings.appearance.slim_icons.large"), "large"],
 ] as const satisfies readonly (readonly [string, Appearance["slim_icons"]])[];
 
 /** The choices for the height and spacing of the sidebar rows. */
