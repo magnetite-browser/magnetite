@@ -17,7 +17,7 @@ import { openMenuWindow } from "./menuWindow";
 import { ExtensionBar, PinnedExtensions } from "./PinnedExtensions";
 import { DeviceTabRow, FavoriteLists, NodeList, RenameInput, SplitRow, TabRow, countTabs, dropAmongPinned, movedUnder, profileColor, type RowContext } from "./Rows";
 import { windowBackground } from "./backgrounds";
-import { IS_LINUX, IS_MAC, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, findTab, findTabInSpace, hostOf, onNotice, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, profileName, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
+import { IS_LINUX, IS_MAC, SLIM_ICON_PX, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, findTab, findTabInSpace, hostOf, onNotice, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, profileName, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
 import { IconPicker, SpaceIcon } from "./Glyphs";
 import { SpaceSwitcher } from "./SpaceSwitcher";
 import { dragging, endDrag, indexAfterTaking, movedIds } from "./dnd";
@@ -264,7 +264,7 @@ export function App() {
 
 
   return (
-    <div className="flex flex-col h-full" style={spaceVars} ref={swipe.ref} data-float={FLOAT || undefined} data-side={side} data-slim={slimView || undefined} key={FLOAT ? shownAt : undefined}>
+    <div className="flex flex-col h-full" style={slimView ? { ...spaceVars, ["--slim-icon" as string]: `${SLIM_ICON_PX[state.settings.appearance.slim_icons] ?? SLIM_ICON_PX.medium}px` } : spaceVars} ref={swipe.ref} data-float={FLOAT || undefined} data-side={side} data-slim={slimView || undefined} key={FLOAT ? shownAt : undefined}>
       {!FLOAT && !slim && <SidebarResizer side={side} />}
       {/* With the top bar on, it holds the band and the address (TopBar.tsx); the floating sidebar keeps its own, but for a slim one. */}
       {!topBar && !slim && (<>

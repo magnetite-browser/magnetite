@@ -469,8 +469,10 @@ export interface Appearance {
   sidebar_side: SidebarSide;
   /** A row of extension icons below the sidebar's address, in place of the icons in its title band. */
   extension_bar: boolean;
-  /** The docked sidebar shows only icons; counts only with the top bar (`isSlim`). */
+  /** The docked sidebar shows only icons; counts only with the top bar. */
   slim_sidebar: boolean;
+  /** How big the slim sidebar's icons are (`SLIM_ICON_PX`); it is as wide as they need. */
+  slim_icons: SlimIcons;
   /** When the frame shows around the pages (`windowed`: not in full screen); without it they reach the window's edges. */
   page_frame: "always" | "windowed" | "never";
   /** How each space looks beyond its colour, by space id; a space without an entry has `DEFAULT_LOOK`. Kept on this device. */
@@ -503,6 +505,12 @@ export interface MenuData {
   token: string;
   rows: MenuRowData[];
 }
+
+/** The sizes of the slim sidebar's icons. */
+export type SlimIcons = "small" | "medium" | "large";
+
+/** An icon's size in the slim sidebar, in px (`SlimIcons::size` in the app, which makes the sidebar that wide). */
+export const SLIM_ICON_PX: Record<SlimIcons, number> = { small: 20, medium: 24, large: 28 };
 
 /** A side of the window the sidebar can be docked on. */
 export type SidebarSide = "left" | "right";

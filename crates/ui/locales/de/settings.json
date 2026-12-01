@@ -538,6 +538,13 @@
       "top_bar": "Obere Leiste",
       "top_bar_right": "Obere Leiste, Seitenleiste rechts"
     },
+    "slim_icons": {
+      "label": "Symbolgröße",
+      "hint": "Wie groß die Symbole sind; die Seitenleiste ist so breit, wie sie es brauchen.",
+      "small": "Klein",
+      "medium": "Mittel",
+      "large": "Groß"
+    },
     "slim_sidebar": {
       "label": "Schmale Seitenleiste",
       "hint": "Nur die Symbole von Favoriten, Tabs und Ordnern, damit die Seiten mehr Platz haben. Beim Darüberfahren steht ihr Name da, ein Rechtsklick öffnet ihr Menü daneben."

@@ -203,6 +203,11 @@ const PAGE_FRAMES = [
   [t("settings.appearance.frame.always"), "always"], [t("settings.appearance.frame.windowed"), "windowed"], [t("settings.appearance.frame.never"), "never"],
 ] as const satisfies readonly (readonly [string, Appearance["page_frame"]])[];
 
+/** The choices for the size of the slim sidebar's icons. */
+const SLIM_ICON_SIZES = [
+  [t("settings.appearance.slim_icons.small"), "small"], [t("settings.appearance.slim_icons.medium"), "medium"], [t("settings.appearance.slim_icons.large"), "large"],
+] as const satisfies readonly (readonly [string, Appearance["slim_icons"]])[];
+
 /** The choices for the height and spacing of the sidebar rows. */
 const DENSITIES = [
   [t("settings.appearance.density.compact"), "compact"], [t("settings.appearance.density.comfortable"), "comfortable"], [t("settings.appearance.density.spacious"), "spacious"],
@@ -226,6 +231,15 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
       )}
       {draft.top_bar && (
         <Toggle label={t("settings.appearance.slim_sidebar.label")} hint={t("settings.appearance.slim_sidebar.hint")} checked={draft.slim_sidebar} onChange={(on) => set({ slim_sidebar: on }, true)} />
+      )}
+      {draft.top_bar && draft.slim_sidebar && (
+        <Field side label={t("settings.appearance.slim_icons.label")} hint={t("settings.appearance.slim_icons.hint")}>
+          <div className="seg">
+            {SLIM_ICON_SIZES.map(([label, size]) => (
+              <button key={size} data-on={draft.slim_icons === size || undefined} aria-pressed={draft.slim_icons === size} onClick={() => set({ slim_icons: size }, true)}>{label}</button>
+            ))}
+          </div>
+        </Field>
       )}
       <Field side label={t("settings.appearance.frame.label")} hint={t("settings.appearance.frame.hint")}>
         <div className="seg">

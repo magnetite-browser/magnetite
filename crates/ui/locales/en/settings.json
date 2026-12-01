@@ -538,6 +538,13 @@
       "top_bar": "Top bar",
       "top_bar_right": "Top bar, sidebar right"
     },
+    "slim_icons": {
+      "label": "Icon size",
+      "hint": "How big the icons are; the sidebar is as wide as they need.",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
     "slim_sidebar": {
       "label": "Slim sidebar",
       "hint": "Only the icons of favorites, tabs and folders, for more room for the pages. A hover names them; a right-click opens their menu beside it."
