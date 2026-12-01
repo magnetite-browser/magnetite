@@ -7,12 +7,13 @@
 // other apps, and whether to start a sync chain. Nothing is read, sent or changed before the user chooses; what
 // was chosen comes in, and the system is asked about the default browser, at
 // the end with "Start browsing". Everything here is in Settings too.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import appIcon from "./assets/icon.png?url";
 import { LAYOUTS, applyAppearance, layoutOf, send, type Appearance, type ImportPreview, type ImportSource, type SpaceChoice } from "./bridge";
 import { Glyph, GLYPH_NAMES, SpaceGlyph } from "./Glyphs";
 import { AdblockIcon, Back, Check, DevicesIcon, DownloadIcon, Forward, PaletteIcon, PrivacyIcon, Search, SiteIcon, WarningIcon, type IconComponent } from "./Icons";
 import { Switch, Toggle } from "./settings/fields";
+import { ImportBlockedNotice } from "./settings/ImportBrowsers";
 import { SEARCH_ENGINES } from "./settings/searchEngines";
 import { EXTERNAL_LINKS } from "./settings/externalLinks";
 import { keysLabel, SHORTCUT_LABEL, type ShortcutAction } from "./settings/shortcutKeys";
@@ -46,8 +47,8 @@ const TEXT_SIZES = [
 ] as const;
 const DENSITIES = [[t("welcome.look.density.compact"), "compact"], [t("welcome.look.density.comfortable"), "comfortable"], [t("welcome.look.density.spacious"), "spacious"]] as const;
 
-/** What the app found in a chosen browser, while it reads, or why it could not. */
-type Preview = { state: "reading" } | { state: "read"; found: ImportPreview } | { state: "failed"; error: string };
+/** What the app found in a chosen browser, while it reads, or why it could not (`blocked`: macOS keeps its data from Magnetite). */
+type Preview = { state: "reading" } | { state: "read"; found: ImportPreview } | { state: "failed"; error: string } | { state: "blocked" };
 
 /** "A", "A and B", "A, B and C". */
 const listed = (names: string[]) => (names.length < 2 ? names.join("") : t("welcome.done.tabs.and", { rest: names.slice(0, -1).join(", "), last: names[names.length - 1]! }));
@@ -97,6 +98,9 @@ export function Welcome() {
   const [icons, setIcons] = useState<Record<string, Record<number, string>>>({});
   const [left, setLeft] = useState<Record<string, number[]>>({});
   const [picker, setPicker] = useState<{ key: string; index: number } | null>(null);
+  // The latest read of each browser: an answer to an earlier one (chosen,
+  // left and chosen again while it read) is dropped.
+  const reads = useRef<Record<string, number>>({});
   useEffect(() => {
     if (step === "import" && sources === null) void send({ cmd: "import_sources" }).then((r) => setSources(r.sources ?? []));
   }, [step, sources]);
@@ -155,6 +159,9 @@ export function Welcome() {
   /** The spaces of a chosen browser under the names they will have. */
   const spaceName = (key: string, index: number, title: string) => names[key]?.[index]?.trim() || title;
   const read = (key: string) => {
+    const nth = (reads.current[key] ?? 0) + 1;
+    reads.current[key] = nth;
+    const latest = () => reads.current[key] === nth;
     setPreviews((all) => ({ ...all, [key]: { state: "reading" } }));
     // What was chosen for its spaces goes by their place in the preview, and
     // the browser may have changed since the last one: it starts over.
@@ -164,21 +171,28 @@ export function Welcome() {
     setPicker((now) => (now?.key === key ? null : now));
     send({ cmd: "import_preview", key }).then(
       (preview) => {
+        if (!latest()) return;
+        if ("blocked" in preview) {
+          setPreviews((all) => ({ ...all, [key]: { state: "blocked" } }));
+          return setChosen((keys) => keys.filter((k) => k !== key));
+        }
         setPreviews((all) => ({ ...all, [key]: { state: "read", found: preview } }));
         // Nothing in it: nothing to choose.
         if (preview.spaces.length === 0) setChosen((keys) => keys.filter((k) => k !== key));
       },
       (e: unknown) => {
+        if (!latest()) return;
         setPreviews((all) => ({ ...all, [key]: { state: "failed", error: e instanceof Error ? e.message : String(e) } }));
         setChosen((keys) => keys.filter((k) => k !== key));
       },
     );
   };
-  const toggle = (key: string) => {
-    if (chosen.includes(key)) return setChosen((keys) => keys.filter((k) => k !== key));
-    setChosen((keys) => [...keys, key]);
+  /** Choose browser `key` and read it; also "Try again" after macOS kept it from Magnetite. */
+  const pick = (key: string) => {
+    setChosen((keys) => (keys.includes(key) ? keys : [...keys, key]));
     read(key);
   };
+  const toggle = (key: string) => (chosen.includes(key) ? setChosen((keys) => keys.filter((k) => k !== key)) : pick(key));
   const isLeft = (key: string, index: number) => left[key]?.includes(index) ?? false;
   // Two spaces cannot share a name: of the spaces coming in, in the order
   // they come, a later one gets a number, as the app will give it.
@@ -271,8 +285,8 @@ export function Welcome() {
     const { failed = [] } = await send({ cmd: "finish_welcome", import: keys, spaces, default_browser: makeDefault });
     if (failed.length === 0) return;
     setChosen((now) => now.filter((k) => !failed.some((f) => f.key === k)));
-    setPreviews((all) => ({ ...all, ...Object.fromEntries(failed.map((f) => [f.key, { state: "failed", error: f.error }])) }));
-    const failures = failed.map((f) => t("welcome.import.browser.error", { browser: f.name, error: f.error })).join(" ");
+    setPreviews((all) => ({ ...all, ...Object.fromEntries(failed.map((f) => [f.key, f.blocked ? { state: "blocked" } : { state: "failed", error: f.error }])) }));
+    const failures = failed.map((f) => t("welcome.import.browser.error", { browser: f.name, error: f.blocked ? t("import.blocked.reason") : f.error })).join(" ");
     setProblem(t("welcome.done.import_failed", { count: failed.length, failures }));
     setStarting(false);
   };
@@ -387,9 +401,10 @@ export function Welcome() {
                         <span className="wel-initial" aria-hidden>{s.name.slice(0, 1)}</span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{s.name}</span>
-                          <span className="block truncate text-[12.5px] text-[var(--muted)]" style={p?.state === "failed" ? { color: "var(--warn)" } : undefined}>
+                          <span className="block truncate text-[12.5px] text-[var(--muted)]" style={p?.state === "failed" || p?.state === "blocked" ? { color: "var(--warn)" } : undefined}>
                             {p?.state === "reading" && t("welcome.import.browser.reading")}
                             {p?.state === "failed" && t("welcome.import.browser.failed")}
+                            {p?.state === "blocked" && t("welcome.import.browser.blocked")}
                             {p?.state === "read" && (p.found.spaces.length === 0 ? t("welcome.import.browser.empty") : !on ? t("welcome.import.browser.not_coming") : importing.includes(s.key) ? t("welcome.import.browser.coming") : t("welcome.import.browser.all_off"))}
                             {!p && t("welcome.import.browser.unread")}
                           </span>
@@ -401,6 +416,7 @@ export function Welcome() {
               )}
               {sources?.map((s) => {
                 const p = previews[s.key];
+                if (p?.state === "blocked") return <ImportBlockedNotice key={s.key} browser={s.name} retry={() => pick(s.key)} />;
                 return p?.state === "failed" ? <Notice key={s.key}>{t("welcome.import.browser.error", { browser: s.name, error: p.error })}</Notice> : null;
               })}
               {shown.length > 0 && (

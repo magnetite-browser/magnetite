@@ -14,6 +14,7 @@ const KEYS = {
   microphone: "NSMicrophoneUsageDescription",
   bluetooth: "NSBluetoothAlwaysUsageDescription",
   passkeys: "NSWebBrowserPublicKeyCredentialUsageDescription",
+  app_data: "NSAppDataUsageDescription",
 };
 
 const tag = process.argv[2];

@@ -420,6 +420,11 @@ fn site_names(sites: &[String]) -> Vec<String> {
     sites
 }
 
+/// What the slim sidebar adds to the width of its icons, in points at the
+/// default text size: 8 on each side of an icon in its tile, and 8 on each
+/// side of the tile (`index.css`, `[data-slim]`).
+const SLIM_AROUND_ICONS: u32 = 32;
+
 /// How the sidebar and Magnetite's own pages look (Settings → Appearance).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
@@ -440,6 +445,12 @@ pub struct Appearance {
     /// A row of extension icons below the sidebar's address, in place of
     /// the icons in its title band.
     pub extension_bar: bool,
+    /// The docked sidebar shows only icons (`docked_width`). Counts only
+    /// with the top bar (`slim`), which holds what needs the width: the
+    /// window's buttons, navigation and the address.
+    pub slim_sidebar: bool,
+    /// How big the slim sidebar's icons are; it is as wide as they need.
+    pub slim_icons: SlimIcons,
     /// When the frame shows around the pages; without it they reach the
     /// window's edges.
     pub page_frame: magnetite_engine::PageFrame,
@@ -484,6 +495,8 @@ impl Default for Appearance {
             top_bar: false,
             sidebar_side: magnetite_engine::SidebarSide::Left,
             extension_bar: false,
+            slim_sidebar: false,
+            slim_icons: SlimIcons::Medium,
             page_frame: magnetite_engine::PageFrame::Always,
             looks: BTreeMap::new(),
         }
@@ -499,6 +512,23 @@ impl Appearance {
             self.sidebar_side
         } else {
             magnetite_engine::SidebarSide::Left
+        }
+    }
+
+    /// Whether the docked sidebar is slim now: chosen, and the top bar on.
+    pub fn slim(&self) -> bool {
+        self.slim_sidebar && self.top_bar
+    }
+
+    /// The docked sidebar's width in points: the slim one, as wide as its
+    /// icons need and growing with the text size as they do, or the one
+    /// dragged or chosen.
+    pub fn docked_width(&self) -> u32 {
+        if self.slim() {
+            let width = self.slim_icons.size() + SLIM_AROUND_ICONS;
+            (width * self.text_scale.clamp(85, 130)).div_ceil(100)
+        } else {
+            Self::sidebar_width(self.sidebar_width)
         }
     }
 
@@ -535,6 +565,33 @@ pub enum SidebarEffect {
     Fade,
     /// The stored image (`SpaceLook::sidebar_image`).
     Image,
+}
+
+/// How big the slim sidebar's icons are (Settings → Appearance). A value
+/// this version does not know reads as the default, as for `NewTabLinks`.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SlimIcons {
+    VerySmall,
+    Small,
+    Large,
+    /// Last: `serde(other)` has to be.
+    #[default]
+    #[serde(other)]
+    Medium,
+}
+
+impl SlimIcons {
+    /// An icon's size in points at the default text size (`--slim-icon` in
+    /// the sidebar page, `App.tsx`).
+    pub fn size(self) -> u32 {
+        match self {
+            Self::VerySmall => 16,
+            Self::Small => 20,
+            Self::Medium => 24,
+            Self::Large => 28,
+        }
+    }
 }
 
 /// Row height and spacing in the sidebar.
@@ -1409,6 +1466,35 @@ mod tests {
         // Saved before the choice existed: on the left.
         let older: Appearance = serde_json::from_str(r#"{"top_bar":true}"#).unwrap();
         assert_eq!(older.docked_side(), SidebarSide::Left);
+    }
+
+    /// The slim sidebar counts only with the top bar, which holds the
+    /// window's buttons and the address. It is as wide as its icons need,
+    /// and grows with the text size.
+    #[test]
+    fn the_sidebar_is_slim_only_with_the_top_bar() {
+        let slim: Appearance =
+            serde_json::from_str(r#"{"slim_sidebar":true,"sidebar_width":300}"#).unwrap();
+        assert_eq!(slim.docked_width(), 300);
+        let bar = Appearance {
+            top_bar: true,
+            ..slim
+        };
+        assert_eq!(bar.docked_width(), 56);
+        let very_small: Appearance = serde_json::from_str(
+            r#"{"slim_sidebar":true,"top_bar":true,"slim_icons":"very_small"}"#,
+        )
+        .unwrap();
+        assert_eq!(very_small.docked_width(), 48);
+        let large = Appearance {
+            slim_icons: SlimIcons::Large,
+            text_scale: 130,
+            ..bar
+        };
+        assert_eq!(large.docked_width(), 78);
+        // A size a later version adds reads as the default one.
+        let later: Appearance = serde_json::from_str(r#"{"slim_icons":"huge"}"#).unwrap();
+        assert_eq!(later.slim_icons, SlimIcons::Medium);
     }
 
     #[test]

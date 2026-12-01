@@ -10,7 +10,7 @@ Settings.
 
 | Place | What it offers |
 |---|---|
-| Sidebar, top row | Pinned extensions, after the sidebar button. Click: open the extension. Right-click: "Options" (if it has some), "Remove from Sidebar" ("Remove from Top Bar" while the top bar holds the icons) |
+| Sidebar, top row | Pinned extensions, after the sidebar button. Click: open the extension. Right-click: "Options" (if it has some), "Manage extension", "Remove from Sidebar" ("Remove from Top Bar" while the top bar holds the icons) |
 | Sidebar, extension bar | With Settings → Appearance → "Extension bar" on: the same icons in a row of their own below the address, not in the top row. A button at its right edge lists the extensions without an icon |
 | Top bar | The same icons, after the address. A button after them lists the extensions without an icon |
 | Menu bar → Extensions (macOS) | Every extension (click opens it), "Show in Sidebar" to pin or unpin each, "Manage Extensions…", "Chrome Web Store…" |
@@ -107,6 +107,12 @@ Settings.
 - With no page open, a notice asks to open one first.
 - "Options" opens the extension's options page as a tab, in the profile of
   the page in front, where the extension is installed.
+- "Manage extension" opens the extension's details on Chromium's extensions
+  page (`chrome://extensions/?id=<id>`) as a tab, in the profile it is
+  installed in: that of the page in front, or the default profile behind a
+  private one. There are its site access, its permissions, "Allow in
+  Incognito", removing it and, for one from the Chrome Web Store, its page
+  there.
 - Pages an extension opens itself (a welcome page, `chrome.tabs.create`, a
   normal window) open as Magnetite tabs in the profile they came from (on
   Linux, an options page meant to open in a tab stays a window, see
@@ -269,6 +275,12 @@ Tried by hand:
 
 - Popup placement follows Chromium: at a top corner of the page, not
   under the icon itself.
+- An icon's right-click menu is Magnetite's own: the site access submenu
+  and the items an extension adds to its icon's menu itself
+  (`chrome.contextMenus` for its action) are missing. An extension that adds
+  them to a page's menu too, as OneTab does, has them there. The Chrome
+  toolbar inside pages ("Show the Chrome toolbar inside pages") has
+  Chromium's own menu with all of them.
 - Popups open two seconds or more late: CEF holds each popup's page until a
   timeout ([CEF #4350](https://github.com/chromiumembedded/cef/issues/4350),
   see `docs/development/upstream.md`). A second click during the wait would

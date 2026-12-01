@@ -432,7 +432,7 @@ still drags the window.
 Dragging the sidebar's edge towards the pages sets its width (220 to 360 points, 264 by
 default; double-click resets). Settings → Appearance has the width too, plus
 text size (85 to 130 %), row density (compact, comfortable, spacious), the
-layout and the frame around the page (both below).
+layout, the slim sidebar and the frame around the page (all below).
 
 ## Top bar
 
@@ -461,6 +461,41 @@ switches at once, without a restart.
   pages. Turning the bar off ("Toggle top bar") docks the sidebar at the
   left; turning it on again puts it back at the right.
 - Empty space in the bar drags the window; a double-click maximizes it.
+
+## Slim sidebar
+
+Settings → Appearance → **Slim sidebar** (off by default, offered with the
+top bar) narrows the docked sidebar to its icons. **Icon size** below it
+chooses how big they are: very small (16 points), small (20), medium (24,
+the default) or large (28). The sidebar is 32 points wider than its icons at the default
+text size, and grows with it. It counts only with the top bar, which holds
+what needs the width: the window's buttons, navigation and the address.
+Turning the bar off shows the sidebar at its width; turning it on again
+makes it slim again.
+
+- Favorites stand in one column. The space shows its icon; pinned tabs,
+  folders and Today tabs show theirs, without a name. A hover
+  shows the name and address in the system's label. An unread tab has a dot
+  at its icon's corner, and an unloaded page's icon keeps its colours, a
+  little faded.
+- An open folder's tabs follow its icon on a faint ground, not indented.
+  The pages of a split stand one below the other in its tile. A media row
+  shows the tab's icon and play or pause. The divider shows its line only.
+- The footer stacks the library button, the space in front and "+". A
+  click on the library button or on "+" opens their entries as a menu; one
+  on the space opens the list of spaces (`spaces.md`).
+- Right-click menus open in a small window of their own at the pointer,
+  as the sidebar could not hold them; it closes on a pick, on Esc or when
+  it loses the keyboard. A click on the space icon opens the space's menu.
+- While it shows what needs the room, the sidebar takes its full width and
+  the pages make way: a library view (bookmarks, history, downloads,
+  archive), a name being edited, the icon picker. It turns slim again once
+  that closes.
+- It has no edge to drag, and Settings hides the width while it is on.
+  Hidden (`Cmd+S`), the sidebar that slides out is slim too.
+- Both choices are this device's own, `settings.appearance.slim_sidebar`
+  and `slim_icons` (`"very_small"`, `"small"`, `"medium"`, `"large"`); they
+  are not synced.
 
 ## Frame around the page
 

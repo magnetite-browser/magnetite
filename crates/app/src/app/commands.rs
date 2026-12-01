@@ -37,6 +37,105 @@ fn import_error(error: ImportError) -> String {
     }
 }
 
+/// macOS keeps another app's data from Magnetite until the user allows it
+/// (Privacy & Security → Files & Folders): the page then says where. A
+/// file's own mode, and every refusal on other systems, keeps the
+/// importer's text, which names the file.
+fn blocked(error: &ImportError) -> bool {
+    cfg!(target_os = "macos") && error.is_denied()
+}
+
+/// Read browser `key` (see `ImportSources`) and answer the UI query with
+/// what `then` makes of it, on the UI thread. The read runs on a worker
+/// thread: macOS may ask the user before Magnetite reads another app's
+/// data, and the read waits for that answer. When the data stays out of
+/// reach (`blocked`), the answer is `{ "blocked": true }`.
+fn read_browser(
+    engine: &Engine,
+    key: &str,
+    then: impl FnOnce(&MagnetiteApp, &Engine, magnetite_importer::SidebarSnapshot) -> Value
+    + Send
+    + 'static,
+) -> Result<(), String> {
+    let browser = magnetite_importer::installed()
+        .into_iter()
+        .find(|b| b.key == key)
+        .ok_or(t!("app.errors.browser_missing"))?;
+    let Some(ticket) = engine.defer_reply() else {
+        return Ok(());
+    };
+    std::thread::spawn(move || {
+        let read = magnetite_importer::import(&browser);
+        Engine::post(Box::new(move || {
+            let engine = Engine::global();
+            let reply = match (read, global()) {
+                (Ok(snap), Some(app)) => Ok(then(&app, engine, snap).to_string()),
+                (Ok(_), None) => Err(t!("app.errors.closing").into()),
+                (Err(e), _) if blocked(&e) => Ok(json!({ "blocked": true }).to_string()),
+                (Err(e), _) => Err(import_error(e)),
+            };
+            engine.finish_reply(ticket, reply);
+        }));
+    });
+    Ok(())
+}
+
+/// Read the browsers `import` (keys of `ImportSources`) for the welcome
+/// page's "Start browsing", with what was chosen for their spaces applied.
+/// All or nothing: when one cannot be read, what the page shows for each
+/// that failed (`key`, `name`, `error`, `blocked`).
+fn read_chosen(
+    import: &[String],
+    spaces: &HashMap<String, Vec<SpaceChoice>>,
+) -> Result<Vec<magnetite_importer::SidebarSnapshot>, Vec<Value>> {
+    let installed = magnetite_importer::installed();
+    let mut read = Vec::new();
+    let mut failed = Vec::new();
+    for key in import {
+        let browser = installed.iter().find(|b| b.key == key);
+        let name = browser.map_or(key.as_str(), |b| b.name);
+        let result = browser
+            .ok_or_else(|| (t!("app.errors.not_on_computer").to_string(), false))
+            .and_then(|b| {
+                magnetite_importer::import(b).map_err(|e| {
+                    let blocked = blocked(&e);
+                    (import_error(e), blocked)
+                })
+            });
+        match result {
+            Ok(snap) => read.push(match spaces.get(key) {
+                Some(chosen) => choose_spaces(snap, chosen),
+                None => snap,
+            }),
+            Err((error, blocked)) => failed.push(json!({
+                "key": key,
+                "name": name,
+                "error": error,
+                "blocked": blocked,
+            })),
+        }
+    }
+    if failed.is_empty() {
+        Ok(read)
+    } else {
+        Err(failed)
+    }
+}
+
+/// Open System Settings → Privacy & Security → Files & Folders, where the
+/// user lets Magnetite read another browser's data (`blocked`).
+fn open_files_and_folders() -> Result<(), String> {
+    if !cfg!(target_os = "macos") {
+        return Err("only on macOS".into());
+    }
+    let mut child = std::process::Command::new("/usr/bin/open")
+        .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    std::thread::spawn(move || child.wait());
+    Ok(())
+}
+
 /// `import_error` for a bookmarks file.
 fn file_import_error(error: ImportError) -> String {
     match error {
@@ -200,6 +299,11 @@ pub(super) enum UiCommand {
     },
     /// Open an extension's options page as a tab.
     ExtensionOptions {
+        id: String,
+    },
+    /// Open an extension's details on Chromium's extensions page as a tab:
+    /// site access, permissions, removing it.
+    ManageExtension {
         id: String,
     },
     /// Reload the active page, or the tab `id`.
@@ -911,6 +1015,30 @@ pub(super) enum UiCommand {
         #[serde(default)]
         dev_bar: bool,
     },
+    /// Show a menu of the sidebar's in a window of its own, `width` by
+    /// `height` at (`x`, `y`) in the sidebar page's coordinates: the slim
+    /// sidebar has no room for one. `menu` is its rows, without what they
+    /// do: a pick names its place back to the sidebar (`MenuPick`).
+    MenuWindow {
+        menu: Value,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    },
+    /// The menu window asks for its menu.
+    GetMenu,
+    /// The slim sidebar takes its full width (`on`) while it shows what
+    /// needs the room (a library view, a name being edited), or goes back.
+    SlimExpand {
+        on: bool,
+    },
+    /// A row of the menu window was picked: `token` names the menu, `path`
+    /// the row (its place, and in an opened list its place there).
+    MenuPick {
+        token: String,
+        path: Vec<usize>,
+    },
     /// A sidebar pop-up opened: give the sidebar keyboard focus.
     FocusSidebar,
     /// A press on the top bar or the developer bar (Linux): the page gets
@@ -1097,15 +1225,19 @@ pub(super) enum UiCommand {
     /// Browsers on this computer we can import from.
     ImportSources,
     /// Read the browser `key` (see `ImportSources`) and say what an import
-    /// would add, space by space. Nothing is added.
+    /// would add, space by space. Nothing is added. `{ "blocked": true }`
+    /// when macOS keeps its data from us (see `read_browser`).
     ImportPreview {
         key: String,
     },
     /// Add the spaces, tabs and bookmarks of the browser `key` (see
-    /// `ImportSources`) next to ours.
+    /// `ImportSources`) next to ours; `{ "blocked": true }` as above.
     ImportFrom {
         key: String,
     },
+    /// System Settings where macOS lets Magnetite read another browser's
+    /// data, after an import came back blocked (macOS only).
+    OpenFilesAndFolders,
     /// Add the bookmarks of a bookmarks file (`html`: its text, as Safari
     /// and other browsers export it) to space `space`, or to the current
     /// one.
@@ -1169,6 +1301,7 @@ impl MagnetiteApp {
     /// laid out with the sidebar on the right and no bar for the window's
     /// buttons.
     pub(super) fn apply_layout(engine: &Engine, appearance: &crate::state::Appearance) {
+        engine.set_sidebar_width(appearance.docked_width());
         let side = appearance.docked_side();
         if appearance.top_bar {
             engine.set_top_bar_visible(true);
@@ -1176,6 +1309,44 @@ impl MagnetiteApp {
         } else {
             engine.set_sidebar_side(side);
             engine.set_top_bar_visible(false);
+        }
+    }
+
+    /// The rest of `FinishWelcome` once every chosen browser was read
+    /// (`read`): close the welcome page, add the imports (the first takes
+    /// the place of the starter space) and show the first of them.
+    fn finish_welcome(
+        &self,
+        engine: &Engine,
+        read: Vec<magnetite_importer::SidebarSnapshot>,
+        default_browser: bool,
+    ) {
+        let pages: Vec<String> = self.with_state(|s| {
+            (s.sidebar.all_tabs())
+                .filter(|t| t.url.starts_with(WELCOME_URL))
+                .map(|t| t.id.clone())
+                .collect()
+        });
+        for id in pages {
+            self.close_tab(engine, &id);
+        }
+        let first = self.with_state(|s| {
+            let mut first = None;
+            for snap in read {
+                first = first.or(s.add_first_import(snap).first);
+            }
+            first
+        });
+        if let Some(space) = first {
+            self.activate_space(engine, &space);
+        } else {
+            // Nothing to show yet: the command bar, for an address.
+            self.push_state(engine);
+            Self::open_palette(engine, PaletteMode::New, None, None);
+        }
+        if default_browser {
+            // macOS asks the user; nothing more to do with the answer.
+            engine.make_default_browser(Box::new(|_| {}));
         }
     }
 
@@ -2251,7 +2422,6 @@ impl MagnetiteApp {
                     }
                     Ok::<_, String>((settings, code_changed))
                 })?;
-                engine.set_sidebar_width(settings.appearance.sidebar_width);
                 Self::apply_layout(engine, &settings.appearance);
                 engine.set_page_frame(settings.appearance.page_frame);
                 engine
@@ -2374,6 +2544,31 @@ impl MagnetiteApp {
                 );
                 engine.open_bar_popup(dev_bar, &url, (x, y), (width, height));
             }
+            UiCommand::MenuWindow {
+                menu,
+                x,
+                y,
+                width,
+                height,
+            } => {
+                *lock(&self.menu_window) = menu;
+                engine.open_sidebar_popup(
+                    "magnetite://ui/popup?kind=menu",
+                    (x, y),
+                    (width, height),
+                );
+            }
+            UiCommand::GetMenu => return Ok(lock(&self.menu_window).clone()),
+            UiCommand::SlimExpand { on } => {
+                let a = self.with_state(|s| s.settings.appearance.clone());
+                if a.slim() {
+                    let full = crate::state::Appearance::sidebar_width(a.sidebar_width);
+                    engine.set_sidebar_width(if on { full } else { a.docked_width() });
+                }
+            }
+            UiCommand::MenuPick { token, path } => {
+                Self::ui_call(engine, "menuPick", &json!({ "token": token, "path": path }));
+            }
             UiCommand::FocusSidebar => engine.focus_sidebar(),
             UiCommand::BarPressed => {
                 #[cfg(target_os = "linux")]
@@ -2400,58 +2595,27 @@ impl MagnetiteApp {
                 spaces,
                 default_browser,
             } => {
-                // Read everything first: a browser that cannot be read
-                // leaves the sidebar as it is, and the page says which.
-                let installed = magnetite_importer::installed();
-                let mut read = Vec::new();
-                let mut failed = Vec::new();
-                for key in &import {
-                    let browser = installed.iter().find(|b| b.key == key);
-                    let name = browser.map_or(key.as_str(), |b| b.name);
-                    let result = browser
-                        .ok_or_else(|| t!("app.errors.not_on_computer").to_string())
-                        .and_then(|b| magnetite_importer::import(b).map_err(import_error));
-                    match result {
-                        Ok(snap) => read.push(match spaces.get(key) {
-                            Some(chosen) => choose_spaces(snap, chosen),
-                            None => snap,
-                        }),
-                        Err(error) => {
-                            failed.push(json!({ "key": key, "name": name, "error": error }));
-                        }
-                    }
-                }
-                if !failed.is_empty() {
-                    return Ok(json!({ "failed": failed }));
-                }
-                let pages: Vec<String> = self.with_state(|s| {
-                    (s.sidebar.all_tabs())
-                        .filter(|t| t.url.starts_with(WELCOME_URL))
-                        .map(|t| t.id.clone())
-                        .collect()
+                // Read everything first, off the UI thread as in
+                // `read_browser`: a browser that cannot be read leaves the
+                // sidebar as it is, and the page says which.
+                let Some(ticket) = engine.defer_reply() else {
+                    return Ok(Value::Null);
+                };
+                std::thread::spawn(move || {
+                    let read = read_chosen(&import, &spaces);
+                    Engine::post(Box::new(move || {
+                        let engine = Engine::global();
+                        let reply = match (read, global()) {
+                            (Err(failed), _) => Ok(json!({ "failed": failed })),
+                            (Ok(read), Some(app)) => {
+                                app.finish_welcome(engine, read, default_browser);
+                                Ok(json!({}))
+                            }
+                            (Ok(_), None) => Err(t!("app.errors.closing").into()),
+                        };
+                        engine.finish_reply(ticket, reply.map(|v| v.to_string()));
+                    }));
                 });
-                for id in pages {
-                    self.close_tab(engine, &id);
-                }
-                // The first import takes the place of the starter space.
-                let first = self.with_state(|s| {
-                    let mut first = None;
-                    for snap in read {
-                        first = first.or(s.add_first_import(snap).first);
-                    }
-                    first
-                });
-                if let Some(space) = first {
-                    self.activate_space(engine, &space);
-                } else {
-                    // Nothing to show yet: the command bar, for an address.
-                    self.push_state(engine);
-                    Self::open_palette(engine, PaletteMode::New, None, None);
-                }
-                if default_browser {
-                    // macOS asks the user; nothing more to do with the answer.
-                    engine.make_default_browser(Box::new(|_| {}));
-                }
             }
             UiCommand::OpenPalette { mode, side, tab } => {
                 Self::open_palette(engine, mode, side, tab.as_deref());
@@ -2500,6 +2664,21 @@ impl MagnetiteApp {
                     let user = url_policy::Source::User;
                     self.open_url_from(engine, &url, false, user, Some(&context));
                 }
+            }
+            UiCommand::ManageExtension { id } => {
+                if !magnetite_engine::is_extension_id(&id) {
+                    return Err(t!("app.errors.no_extension").into());
+                }
+                // In the profile it is installed in: that of the page in
+                // front, or the default one behind a private profile, whose
+                // extensions are the default profile's (`""`).
+                let context = self
+                    .with_state(|s| s.front_context())
+                    .filter(|c| !c.ephemeral)
+                    .map_or_else(String::new, |c| c.id);
+                let url = format!("chrome://extensions/?id={id}");
+                let user = url_policy::Source::User;
+                self.open_url_from(engine, &url, false, user, Some(&context));
             }
             UiCommand::ShowArchive => Self::ui_call(engine, "openArchive", &json!({})),
             UiCommand::Downloads => return Ok(self.with_state(|s| s.downloads.for_ui())),
@@ -2696,6 +2875,10 @@ impl MagnetiteApp {
                 self.show_prompts(engine);
             }
             UiCommand::SidebarWidth { width, done } => {
+                // The slim sidebar has no edge to drag.
+                if self.with_state(|s| s.settings.appearance.slim()) {
+                    return Ok(json!({ "ok": false }));
+                }
                 let width = crate::state::Appearance::sidebar_width(width);
                 engine.set_sidebar_width(width);
                 if done {
@@ -2757,31 +2940,26 @@ impl MagnetiteApp {
                 return Ok(json!({ "sources": sources }));
             }
             UiCommand::ImportPreview { key } => {
-                let browser = magnetite_importer::installed()
-                    .into_iter()
-                    .find(|b| b.key == key)
-                    .ok_or(t!("app.errors.browser_missing"))?;
-                let snap = magnetite_importer::import(&browser).map_err(import_error)?;
-                let (spaces, favorites) = preview(snap);
-                return Ok(json!({ "spaces": spaces, "favorites": favorites }));
+                read_browser(engine, &key, |_, _, snap| {
+                    let (spaces, favorites) = preview(snap);
+                    json!({ "spaces": spaces, "favorites": favorites })
+                })?;
             }
             UiCommand::ImportFrom { key } => {
-                let browser = magnetite_importer::installed()
-                    .into_iter()
-                    .find(|b| b.key == key)
-                    .ok_or(t!("app.errors.browser_missing"))?;
-                let snap = magnetite_importer::import(&browser).map_err(import_error)?;
-                let added = self.with_state(|s| s.add_import(snap));
-                match &added.first {
-                    Some(space) => self.activate_space(engine, space),
-                    None => self.push_state(engine),
-                }
-                return Ok(json!({
-                    "spaces": added.spaces,
-                    "tabs": added.tabs,
-                    "bookmarks": added.bookmarks,
-                }));
+                read_browser(engine, &key, |app, engine, snap| {
+                    let added = app.with_state(|s| s.add_import(snap));
+                    match &added.first {
+                        Some(space) => app.activate_space(engine, space),
+                        None => app.push_state(engine),
+                    }
+                    json!({
+                        "spaces": added.spaces,
+                        "tabs": added.tabs,
+                        "bookmarks": added.bookmarks,
+                    })
+                })?;
             }
+            UiCommand::OpenFilesAndFolders => open_files_and_folders()?,
             UiCommand::ImportBookmarks { html, space } => {
                 if html.len() > MAX_BOOKMARKS_FILE {
                     return Err(t!("app.errors.bookmarks_file_too_large").into());

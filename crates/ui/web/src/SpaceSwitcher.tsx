@@ -8,8 +8,12 @@ import { indexAfterTaking, sideOf } from "./dnd";
 // (`dnd.ts`), so the lists above do not take a space for one of their rows.
 let dragged: string | null = null;
 
-/** The footer's space icons: click to switch, right-click for the menu, drag to reorder. */
-export function SpaceSwitcher({ spaces, current, privateSpace, onMenu }: { spaces: Space[]; current: string; privateSpace: string | null; onMenu: (x: number, y: number, space: Space) => void }) {
+/**
+ * The footer's space icons: click to switch, right-click for the menu, drag
+ * to reorder. The slim sidebar (`slim`) has room for the space in front
+ * only: a click there opens the list of spaces.
+ */
+export function SpaceSwitcher({ spaces, current, privateSpace, onMenu, slim = false }: { spaces: Space[]; current: string; privateSpace: string | null; onMenu: (x: number, y: number, space: Space) => void; slim?: boolean }) {
   // The icon a dragged space hovers, and the side of it the space would go to.
   const [over, setOver] = useState<{ id: string; side: "left" | "right" } | null>(null);
   // Where the dragged space goes when dropped on that side of icon `i`, or
@@ -22,7 +26,7 @@ export function SpaceSwitcher({ spaces, current, privateSpace, onMenu }: { space
 
   return (
     <div className="scroll flex min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto px-0.5" style={{ overflowY: "hidden" }}>
-      {spaces.map((s, i) => (
+      {spaces.map((s, i) => (slim && s.id !== current ? null :
         <button
           key={s.id}
           className="sp"
@@ -54,7 +58,7 @@ export function SpaceSwitcher({ spaces, current, privateSpace, onMenu }: { space
             if (dragged && index !== null) send({ cmd: "move_space", id: dragged, index });
             dragged = null;
           }}
-          onClick={() => send({ cmd: "switch_space", id: s.id })}
+          onClick={() => send(slim ? { cmd: "open_palette", mode: "spaces" } : { cmd: "switch_space", id: s.id })}
           onContextMenu={(e) => { e.preventDefault(); onMenu(e.clientX, e.clientY, s); }}
           title={s.title}
         >

@@ -1,13 +1,14 @@
 // The top bar's pop-ups (magnetite://ui/popup?kind=…): the site panel, the
 // copy menu, an extension's menu, the list of extensions without an icon and the developer tools' panels, each in a window just below the top bar,
-// which is too short to hold them. Closes on Esc, on a pick or when it loses
-// the keyboard.
+// which is too short to hold them; and the slim sidebar's menus (kind
+// "menu", `menuWindow.tsx`) at the pointer. Closes on Esc, on a pick or when
+// it loses the keyboard.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ContextMenu, type MenuItem } from "./ContextMenu";
+import { ContextMenu, type MenuItem, type MenuLeaf } from "./ContextMenu";
 import { EmulationPanel, TimezonePanel } from "./DevBar";
 import { extensionMenu, moreExtensionsMenu } from "./PinnedExtensions";
 import { SitePanel } from "./SitePanel";
-import { accentCss, applyAppearance, findTab, send, subscribe, type LinkVariant, type UiState } from "./bridge";
+import { accentCss, applyAppearance, findTab, send, subscribe, type LinkVariant, type MenuData, type MenuRowData, type UiState } from "./bridge";
 import { t } from "./i18n";
 
 const params = new URLSearchParams(location.search);
@@ -21,14 +22,29 @@ const COPY_ITEMS: MenuItem[] = [
   { label: t("page.copy_menu.markdown"), onClick: copy("markdown") },
 ];
 
+/** The rows of the slim sidebar's menu, each picked by sending its place back. */
+function menuItems({ token, rows }: MenuData): MenuItem[] {
+  const pick = (path: number[]) => () => void send({ cmd: "menu_pick", token, path });
+  const leaf = (r: MenuRowData, path: number[]): MenuLeaf =>
+    r.separator ? { separator: true } : { ...shown(r), tag: r.tag, checked: r.checked, selected: r.selected, disabled: r.disabled, danger: r.danger, confirm: r.confirm, onClick: pick(path) };
+  return rows.map((r, top) => (r.items ? { ...shown(r), items: r.items.map((s, sub) => leaf(s, [top, sub])), filter: r.filter } : leaf(r, [top])));
+}
+
+/** What every row shows, its picture from markup. */
+function shown(r: MenuRowData) {
+  return { label: r.label ?? "", dot: r.dot, title: r.title, hint: r.hint, icon: r.icon ? <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: r.icon }} /> : undefined };
+}
+
 export function TopBarPopup() {
   const [state, setState] = useState<UiState | null>(null);
+  const [menu, setMenu] = useState<MenuData | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const close = useCallback(() => void send({ cmd: "palette_close" }), []);
   useEffect(() => subscribe(setState), []);
   useEffect(() => {
     document.documentElement.dataset.window = "";
     send({ cmd: "get_state" }).then((s) => window.__magnetite?.setState(s));
+    if (KIND === "menu") void send({ cmd: "get_menu" }).then(setMenu);
   }, []);
   const appearance = state?.settings.appearance;
   useLayoutEffect(() => {
@@ -72,7 +88,8 @@ export function TopBarPopup() {
   const extension = KIND === "extension" ? state.extensions.find((e) => e.id === ID) : undefined;
   // The top bar names the extensions its button lists, in its order.
   const rest = KIND === "extensions" ? (ID?.split(",") ?? []).flatMap((id) => state.extensions.find((e) => e.id === id) ?? []) : [];
-  const items = KIND === "copy" ? COPY_ITEMS : KIND === "extensions" ? moreExtensionsMenu(rest) : extension ? extensionMenu(extension, "Top Bar") : [];
+  if (KIND === "menu" && !menu) return null;
+  const items = KIND === "menu" && menu ? menuItems(menu) : KIND === "copy" ? COPY_ITEMS : KIND === "extensions" ? moreExtensionsMenu(rest) : extension ? extensionMenu(extension, "Top Bar") : [];
   return (
     <div ref={root}>
       <ContextMenu x={0} y={0} items={items} onClose={close} />

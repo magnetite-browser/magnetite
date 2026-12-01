@@ -1,13 +1,15 @@
 // Pinned extensions in the sidebar's top row, or in the top bar. A click
 // opens the extension (its popup) for the page in front; right-click offers
-// its options and taking it out of the sidebar or the top bar. In the top
+// its options, its details on Chromium's extensions page and taking it out
+// of the sidebar or the top bar. In the top
 // bar a button after the icons lists the extensions without one. All
 // extensions are in the menu bar too.
 import { useEffect, useState } from "react";
-import { SEPARATOR, type MenuItem } from "./ContextMenu";
+import { SEPARATOR, rowsHeight, type MenuItem } from "./ContextMenu";
 import { PuzzleIcon } from "./Icons";
 import { IS_MAC, extensionIcon, send, type ExtensionInfo, type UiState } from "./bridge";
 import { t } from "./i18n";
+import { menuOf } from "./menus";
 
 /** Longest wait for a popup before the button takes clicks again (CEF holds
  * each popup for 2 s, see docs/development/upstream.md). */
@@ -131,10 +133,15 @@ function ExtensionIcon({ extension: e }: { extension: ExtensionInfo }) {
 
 /** The items of extension `e`'s menu; `place` is where its icon sits. */
 export function extensionMenu(e: ExtensionInfo, place: "Sidebar" | "Top Bar"): MenuItem[] {
-  return [
-    ...(e.options_url ? [{ label: t("sidebar.extensions.options"), onClick: () => send({ cmd: "extension_options", id: e.id }) }] : []),
-    { label: place === "Top Bar" ? t("sidebar.extensions.remove_from_top_bar") : t("sidebar.extensions.remove_from_sidebar"), onClick: () => send({ cmd: "pin_extension", id: e.id, pinned: false }) },
-  ];
+  return menuOf({
+    edit: [
+      !!e.options_url && { label: t("sidebar.extensions.options"), onClick: () => send({ cmd: "extension_options", id: e.id }) },
+      { label: t("sidebar.extensions.manage_extension"), onClick: () => send({ cmd: "manage_extension", id: e.id }) },
+    ],
+    remove: [
+      { label: place === "Top Bar" ? t("sidebar.extensions.remove_from_top_bar") : t("sidebar.extensions.remove_from_sidebar"), onClick: () => send({ cmd: "pin_extension", id: e.id, pinned: false }) },
+    ],
+  });
 }
 
 function ExtensionButton({ extension: e, openMenu, popups }: { extension: ExtensionInfo; openMenu: OpenMenu; popups: boolean }) {
@@ -153,7 +160,7 @@ function ExtensionButton({ extension: e, openMenu, popups }: { extension: Extens
   }, [opening]);
   const menu = (x: number, y: number) => {
     const items = extensionMenu(e, popups ? "Top Bar" : "Sidebar");
-    if (popups) send({ cmd: "top_bar_popup", popup: "extension", id: e.id, x, y, width: 208, height: 8 + items.length * 28 });
+    if (popups) send({ cmd: "top_bar_popup", popup: "extension", id: e.id, x, y, width: 208, height: 8 + rowsHeight(items) });
     else openMenu(x, y, items);
   };
   return (

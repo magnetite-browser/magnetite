@@ -546,6 +546,18 @@
       "top_bar": "Top bar",
       "top_bar_right": "Top bar, sidebar right"
     },
+    "slim_icons": {
+      "label": "Icon size",
+      "hint": "How big the icons are; the sidebar is as wide as they need.",
+      "very_small": "Very small",
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
+    "slim_sidebar": {
+      "label": "Slim sidebar",
+      "hint": "Only the icons of favorites, tabs and folders, for more room for the pages. A hover names them; a right-click opens their menu beside it."
+    },
     "extension_bar": {
       "label": "Extension bar",
       "hint": "A row of pinned extensions below the address, with a button that lists the rest. The icons leave the row above it."

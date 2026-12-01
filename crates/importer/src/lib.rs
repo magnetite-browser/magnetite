@@ -43,6 +43,18 @@ pub enum ImportError {
     Empty(String),
 }
 
+impl ImportError {
+    /// The system refused the read (EPERM). On macOS this is how it keeps
+    /// another app's data from Magnetite until the user allows it (Privacy
+    /// & Security → Files & Folders). A file's own mode gives EACCES
+    /// instead, which the file error explains.
+    pub fn is_denied(&self) -> bool {
+        const EPERM: i32 = 1;
+        cfg!(unix)
+            && matches!(self, Self::Read { source, .. } if source.raw_os_error() == Some(EPERM))
+    }
+}
+
 /// Only web pages come along: the other browser's own pages do not exist
 /// here, and Magnetite does not open local files from stored data. A web
 /// address is what the app takes for one when it adds the import
@@ -440,6 +452,21 @@ mod tests {
             std::io::ErrorKind::FileTooLarge
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A read the system refuses (EPERM, macOS keeping another app's data)
+    /// is told apart from a file's own mode (EACCES) and a missing file: only
+    /// for the first does the app say where the user can allow it.
+    #[cfg(unix)]
+    #[test]
+    fn only_a_refused_read_counts_as_denied() {
+        let read = |source| ImportError::Read {
+            path: "Local State".into(),
+            source,
+        };
+        assert!(read(std::io::Error::from_raw_os_error(1)).is_denied());
+        assert!(!read(std::io::Error::from_raw_os_error(13)).is_denied());
+        assert!(!read(std::io::ErrorKind::NotFound.into()).is_denied());
     }
 
     /// Opening a FIFO for reading waits for a writer that never comes.

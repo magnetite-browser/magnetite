@@ -5,7 +5,7 @@ import { DownloadsView } from "./DownloadsView";
 import { HistoryView } from "./HistoryView";
 import { LibraryButton } from "./LibraryButton";
 import { SidebarResizer } from "./SidebarResizer";
-import { ContextMenu, type MenuItem } from "./ContextMenu";
+import { ContextMenu, SEPARATOR, type MenuItem } from "./ContextMenu";
 import { menuOf, profileRow } from "./menus";
 import { Back, ChevronDown, Close, Dots, FolderIcon, Forward, Plus, MaskIcon, PrivateIcon, Reload, SidebarIcon, SmartFolderIcon, SpacePlus, SplitIcon, TabPlus } from "./Icons";
 import { AddressRow } from "./AddressRow";
@@ -13,10 +13,11 @@ import { CaptureToast } from "./CaptureToast";
 import { record } from "./recorder";
 import { MediaBar, type MediaEntry } from "./MediaBar";
 import { NewMenu } from "./NewMenu";
+import { openMenuWindow } from "./menuWindow";
 import { ExtensionBar, PinnedExtensions } from "./PinnedExtensions";
 import { DeviceTabRow, FavoriteLists, NodeList, RenameInput, SplitRow, TabRow, countTabs, dropAmongPinned, movedUnder, profileColor, type RowContext } from "./Rows";
 import { windowBackground } from "./backgrounds";
-import { IS_LINUX, IS_MAC, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, findTab, findTabInSpace, hostOf, onNotice, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, profileName, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
+import { IS_LINUX, IS_MAC, SLIM_ICON_PX, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, findTab, findTabInSpace, hostOf, onNotice, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, profileName, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
 import { IconPicker, SpaceIcon } from "./Glyphs";
 import { SpaceSwitcher } from "./SpaceSwitcher";
 import { dragging, endDrag, indexAfterTaking, movedIds } from "./dnd";
@@ -102,7 +103,18 @@ export function App() {
     if (textScale !== undefined && density !== undefined) applyAppearance({ text_scale: textScale, density });
   }, [textScale, density]);
 
-  const openMenu = useCallback((x: number, y: number, items: MenuItem[]) => setMenu({ x, y, items }), []);
+  // The slim sidebar (Settings → Appearance): only icons, its menus in a
+  // window of their own (`menuWindow.tsx`). It takes its full width while it
+  // shows what needs the room, and is a plain sidebar then.
+  const slim = !!state?.settings.appearance.slim_sidebar && !!state.settings.appearance.top_bar;
+  const needsRoom = panel !== null || renaming !== null || renamingSpace !== null || iconPicker !== null;
+  const slimView = slim && !needsRoom;
+  const inMenuWindow = useRef(slimView);
+  inMenuWindow.current = slimView;
+  useEffect(() => {
+    if (slim) void send({ cmd: "slim_expand", on: needsRoom });
+  }, [slim, needsRoom]);
+  const openMenu = useCallback((x: number, y: number, items: MenuItem[]) => (inMenuWindow.current ? openMenuWindow(x, y, items) : setMenu({ x, y, items })), []);
 
   if (!state) return <div className="h-full" />;
   const space = state.sidebar.spaces.find((s) => s.id === state.active_space) ?? state.sidebar.spaces[0]!;
@@ -137,7 +149,7 @@ export function App() {
   // Today. One of favorites only is a tile in their list.
   const isFavorite = (id: string) => favoriteLists.some((f) => f.items.some((t) => t.id === id));
   const looseSplit = state.split && !splitIds(state.split).some((id) => splitAt.has(id)) && !splitIds(state.split).every(isFavorite) ? state.split : null;
-  const ctx: RowContext = { state, spaceId: space.id, openMenu, renaming, setRenaming, newProfileFor, splitAt, inSplit, pickIcon };
+  const ctx: RowContext = { state, spaceId: space.id, openMenu, renaming, setRenaming, newProfileFor, splitAt, inSplit, pickIcon, slim: slimView };
   // The space's profile shows beside its name once there is more than one to tell apart.
   const spaceProfile = state.sidebar.profiles.filter((p) => !p.ephemeral).length > 1 ? state.sidebar.profiles.find((p) => p.id === space.profile_id) : undefined;
   // The pinned tabs can be hidden, space by space. The tab in front stays: its row (a split's: the row of the split) is the one left, at its own place for what is dropped on it.
@@ -184,6 +196,20 @@ export function App() {
       <span className="title text-left">{isPrivate ? t("sidebar.today.new_private_tab") : t("common.new_tab")}</span>
     </button>
   );
+
+  // What "+" in the footer makes, in two groups.
+  const newGroups = [
+    [
+      { id: "space", label: t("sidebar.new_menu.space"), Icon: SpacePlus, shortcut: keysLabel(state.keys.new_space), run: () => send({ cmd: "open_palette", mode: "new_space" }) },
+      { id: "private", label: t("sidebar.new_menu.private_space"), Icon: MaskIcon, shortcut: keysLabel(state.keys.private_space), run: () => send({ cmd: "open_private_space" }) },
+      { id: "folder", label: t("sidebar.new_menu.folder"), Icon: FolderIcon, disabled: isPrivate, run: () => send({ cmd: "new_folder", title: "" }) },
+      { id: "smart", label: t("sidebar.new_menu.smart_folder"), Icon: SmartFolderIcon, disabled: isPrivate, run: () => send({ cmd: "smart_folder_dialog" }) },
+    ],
+    [
+      { id: "split", label: t("sidebar.new_menu.split"), Icon: SplitIcon, disabled: !activeItem, run: () => send({ cmd: "open_palette", mode: "split" }) },
+      { id: "tab", label: isPrivate ? t("sidebar.new_menu.private_tab") : t("common.new_tab"), Icon: TabPlus, shortcut: keysLabel(state.keys.new_tab), run: () => send({ cmd: "shortcut", shortcut: "new_tab" }) },
+    ],
+  ];
 
   // Shown over the library views too: "That file was moved or deleted" answers a click in Downloads.
   const noticeBox = notice && <div className="notice" role="status">{notice}</div>;
@@ -238,10 +264,10 @@ export function App() {
 
 
   return (
-    <div className="flex flex-col h-full" style={spaceVars} ref={swipe.ref} data-float={FLOAT || undefined} data-side={side} key={FLOAT ? shownAt : undefined}>
-      {!FLOAT && <SidebarResizer side={side} />}
-      {/* With the top bar on, it holds the band and the address (TopBar.tsx); the floating sidebar keeps its own. */}
-      {!topBar && (<>
+    <div className="flex flex-col h-full" style={slimView ? { ...spaceVars, ["--slim-icon" as string]: `${SLIM_ICON_PX[state.settings.appearance.slim_icons] ?? SLIM_ICON_PX.medium}px` } : spaceVars} ref={swipe.ref} data-float={FLOAT || undefined} data-side={side} data-slim={slimView || undefined} key={FLOAT ? shownAt : undefined}>
+      {!FLOAT && !slim && <SidebarResizer side={side} />}
+      {/* With the top bar on, it holds the band and the address (TopBar.tsx); the floating sidebar keeps its own, but for a slim one. */}
+      {!topBar && !slim && (<>
       {/* Traffic-light band (macOS keeps room for the window's buttons): sidebar toggle left, navigation right. Empty space drags the window. */}
       <div className={`titlebar-drag hdr flex h-[42px] shrink-0 items-center gap-0.5 ${FLOAT || !IS_MAC ? "pl-2" : "pl-[86px]"} pr-2`}>
         {windowButtons}
@@ -277,14 +303,14 @@ export function App() {
       <div key={space.id} className="space-list flex flex-1 min-h-0 flex-col" style={{ ["--enter-x" as string]: `${enter.current.x}px`, ...(swipe.offset ? { transform: `translateX(${swipe.offset}px)`, transition: "none" } : {}) }}>
         {isPrivate ? (
         <div className="space-title" onContextMenu={(e) => { e.preventDefault(); spaceMenu(e.clientX, e.clientY); }}>
-          <span className="grid h-5 w-5 shrink-0 place-items-center" style={{ color: "var(--space)" }}><MaskIcon width={15} height={15} /></span>
+          <span className="grid h-5 w-5 shrink-0 place-items-center" style={{ color: "var(--space)" }}><MaskIcon width={slimView ? 17 : 15} height={slimView ? 17 : 15} /></span>
           <span className="truncate">{space.title}</span>
           <button className="ib sm ml-auto" title={`${t("sidebar.space.hide_private")}${keysHint(state.keys, "hide_private_space")}`} aria-label={t("sidebar.space.hide_private")} onClick={() => send({ cmd: "hide_private_space" })}><PrivateIcon width={14} height={14} /></button>
           <button className="ib sm" title={`${t("sidebar.space.close_private")}${keysHint(state.keys, "close_private_space")}`} aria-label={t("sidebar.space.close_private")} onClick={() => send({ cmd: "close_private_space" })}><Close width={14} height={14} /></button>
         </div>
         ) : (
         <div className="space-title group" onContextMenu={(e) => { e.preventDefault(); spaceMenu(e.clientX, e.clientY); }} onDoubleClick={() => setRenamingSpace(space.id)}>
-          <button className="grid h-5 w-5 shrink-0 place-items-center rounded-md" style={{ color: "var(--space)" }} title={t("sidebar.space.change_icon")} onClick={(e) => pickSpaceIcon(e.clientX, e.clientY)}><SpaceIcon space={space} size={15} /></button>
+          <button className="space-icon grid h-5 w-5 shrink-0 place-items-center rounded-md" style={{ color: "var(--space)" }} title={slimView ? space.title : t("sidebar.space.change_icon")} onClick={(e) => (slimView ? spaceMenu(e.clientX, e.clientY) : pickSpaceIcon(e.clientX, e.clientY))}><SpaceIcon space={space} size={slimView ? 17 : 15} /></button>
           {renamingSpace === space.id ? (
             <RenameInput value={space.title} onCommit={(title) => { send({ cmd: "rename_space", id: space.id, title }); setRenamingSpace(null); }} onCancel={() => setRenamingSpace(null)} />
           ) : (
@@ -331,38 +357,29 @@ export function App() {
       <CaptureToast />
       {noticeBox}
 
-      {/* Footer: archive and downloads left (one button), spaces centred, new right */}
-      <div className="flex h-12 shrink-0 items-center gap-1 px-2">
-        <LibraryButton opens={state.settings.library_opens} keys={state.keys} onOpen={setPanel} />
-        <SpaceSwitcher spaces={state.sidebar.spaces} current={space.id} privateSpace={state.private_space} onMenu={spaceMenu} />
+      {/* Footer: archive and downloads left (one button), spaces centred, new right; the slim sidebar stacks them, with only the space in front */}
+      <div className="footer flex h-12 shrink-0 items-center gap-1 px-2">
+        <LibraryButton opens={state.settings.library_opens} keys={state.keys} onOpen={setPanel} menu={slimView ? openMenu : undefined} />
+        <SpaceSwitcher spaces={state.sidebar.spaces} current={space.id} privateSpace={state.private_space} onMenu={spaceMenu} slim={slimView} />
         <button
           className="ib lg plus-btn"
           aria-label={newMenu ? t("sidebar.new_menu.close") : t("sidebar.new_menu.open")}
           aria-expanded={newMenu}
           data-open={newMenu || undefined}
           onMouseDown={(e) => newMenu && e.stopPropagation()}
-          onClick={() => setNewMenu((o) => !o)}
+          onClick={(e) => {
+            if (!slimView) return setNewMenu((o) => !o);
+            const r = e.currentTarget.getBoundingClientRect();
+            openMenu(r.left, r.top, newGroups.flatMap((group, i) => [
+              ...(i > 0 ? [SEPARATOR] : []),
+              ...group.map(({ label, Icon, shortcut, disabled, run }) => ({ label, icon: <Icon width={16} height={16} />, hint: shortcut || undefined, disabled, onClick: run })),
+            ]));
+          }}
         >
           <Plus width={18} height={18} />
         </button>
       </div>
-      {newMenu && (
-        <NewMenu
-          onClose={closeNewMenu}
-          groups={[
-            [
-              { id: "space", label: t("sidebar.new_menu.space"), Icon: SpacePlus, shortcut: keysLabel(state.keys.new_space), run: () => send({ cmd: "open_palette", mode: "new_space" }) },
-              { id: "private", label: t("sidebar.new_menu.private_space"), Icon: MaskIcon, shortcut: keysLabel(state.keys.private_space), run: () => send({ cmd: "open_private_space" }) },
-              { id: "folder", label: t("sidebar.new_menu.folder"), Icon: FolderIcon, disabled: isPrivate, run: () => send({ cmd: "new_folder", title: "" }) },
-              { id: "smart", label: t("sidebar.new_menu.smart_folder"), Icon: SmartFolderIcon, disabled: isPrivate, run: () => send({ cmd: "smart_folder_dialog" }) },
-            ],
-            [
-              { id: "split", label: t("sidebar.new_menu.split"), Icon: SplitIcon, disabled: !activeItem, run: () => send({ cmd: "open_palette", mode: "split" }) },
-              { id: "tab", label: isPrivate ? t("sidebar.new_menu.private_tab") : t("common.new_tab"), Icon: TabPlus, shortcut: keysLabel(state.keys.new_tab), run: () => send({ cmd: "shortcut", shortcut: "new_tab" }) },
-            ],
-          ]}
-        />
-      )}
+      {newMenu && <NewMenu onClose={closeNewMenu} groups={newGroups} />}
 
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} takeFocus />}
       {iconPicker && (

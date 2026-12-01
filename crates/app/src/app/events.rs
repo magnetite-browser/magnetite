@@ -18,12 +18,10 @@ impl EngineDelegate for MagnetiteApp {
         trace(|| format!("event {}", event.name()));
         match event {
             EngineEvent::Ready => {
-                let (toolbar, dock, width, autofill, quick) = self.with_state(|s| {
-                    let a = s.settings.appearance.clone().clamped();
+                let (toolbar, dock, autofill, quick) = self.with_state(|s| {
                     (
                         s.settings.chrome_toolbar,
                         s.settings.devtools_dock,
-                        a.sidebar_width,
                         s.settings.autofill,
                         s.settings.quick_search,
                     )
@@ -49,8 +47,10 @@ impl EngineDelegate for MagnetiteApp {
                 self.apply_web_search();
                 // Before the first page: its address decides its engine.
                 engine.set_system_engine_sites(self.system_engine_sites());
-                engine.set_sidebar_width(width);
-                Self::apply_layout(engine, &self.with_state(|s| s.settings.appearance.clone()));
+                Self::apply_layout(
+                    engine,
+                    &self.with_state(|s| s.settings.appearance.clone().clamped()),
+                );
                 engine.set_page_frame(self.with_state(|s| s.settings.appearance.page_frame));
                 if toolbar {
                     engine.set_chrome_toolbar(true);

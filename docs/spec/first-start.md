@@ -56,6 +56,8 @@ the answer:
   with the profile and the favorites that only it used, and a browser with
   every space switched off is not imported. A browser that cannot be read
   says why, at once, and is not chosen; one with nothing to import neither.
+  One that macOS keeps from Magnetite says where to allow it, with a
+  button to System Settings and "Try again" (`import.md`).
   Below the list the step says that passwords and extensions are not read,
   and where they come from instead (`passwords-and-autofill.md`,
   `extensions.md`).

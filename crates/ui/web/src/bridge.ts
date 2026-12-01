@@ -471,11 +471,48 @@ export interface Appearance {
   sidebar_side: SidebarSide;
   /** A row of extension icons below the sidebar's address, in place of the icons in its title band. */
   extension_bar: boolean;
+  /** The docked sidebar shows only icons; counts only with the top bar. */
+  slim_sidebar: boolean;
+  /** How big the slim sidebar's icons are (`SLIM_ICON_PX`); it is as wide as they need. */
+  slim_icons: SlimIcons;
   /** When the frame shows around the pages (`windowed`: not in full screen); without it they reach the window's edges. */
   page_frame: "always" | "windowed" | "never";
   /** How each space looks beyond its colour, by space id; a space without an entry has `DEFAULT_LOOK`. Kept on this device. */
   looks: Record<Id, SpaceLook>;
 }
+
+/**
+ * A menu's row as data, for the menu window (`menuWindow.ts`): what a
+ * `MenuItem` shows, without what it does. `icon` is its picture as markup.
+ */
+export interface MenuRowData {
+  separator?: boolean;
+  label?: string;
+  icon?: string;
+  dot?: string;
+  title?: string;
+  hint?: string;
+  tag?: string;
+  checked?: boolean;
+  selected?: boolean;
+  disabled?: boolean;
+  danger?: boolean;
+  confirm?: string;
+  items?: MenuRowData[];
+  filter?: { placeholder: string; none: string };
+}
+
+/** A menu for the menu window; `token` names it when a row is picked. */
+export interface MenuData {
+  token: string;
+  rows: MenuRowData[];
+}
+
+/** The sizes of the slim sidebar's icons. */
+export type SlimIcons = "very_small" | "small" | "medium" | "large";
+
+/** An icon's size in the slim sidebar, in px (`SlimIcons::size` in the app, which makes the sidebar that wide). */
+export const SLIM_ICON_PX: Record<SlimIcons, number> = { very_small: 16, small: 20, medium: 24, large: 28 };
 
 /** A side of the window the sidebar can be docked on. */
 export type SidebarSide = "left" | "right";
@@ -550,6 +587,12 @@ export interface SyncSettings {
 export type ChosenProfile = { id: Id } | { new: string } | "private";
 
 export type Command =
+  /** A menu of the sidebar's in a window of its own (`menuWindow.ts`), at (`x`, `y`) in this page's points. */
+  | { cmd: "menu_window"; menu: MenuData; x: number; y: number; width: number; height: number }
+  | { cmd: "get_menu" }
+  | { cmd: "menu_pick"; token: string; path: number[] }
+  /** The slim sidebar takes its full width while it shows what needs the room. */
+  | { cmd: "slim_expand"; on: boolean }
   | { cmd: "ready" }
   | { cmd: "activate_tab"; id: Id }
   | { cmd: "close_tab"; id: Id }
@@ -559,6 +602,7 @@ export type Command =
   | { cmd: "open_extension"; id: string }
   | { cmd: "pin_extension"; id: string; pinned: boolean; profile?: Id }
   | { cmd: "extension_options"; id: string }
+  | { cmd: "manage_extension"; id: string }
   | { cmd: "go_forward" }
   /** Middle click on back (-1), reload (0) or forward (1): that page of the front page's history in a new tab. */
   | { cmd: "open_history_tab"; step: -1 | 0 | 1 }
@@ -811,6 +855,8 @@ export type Command =
   /** Read browser `key` and say what an import would add; nothing is added. */
   | { cmd: "import_preview"; key: string }
   | { cmd: "import_from"; key: string }
+  /** System Settings → Privacy & Security → Files & Folders, after an import came back `blocked` (macOS). */
+  | { cmd: "open_files_and_folders" }
   /** The text of a bookmarks file (the HTML browsers export): its bookmarks join the current space's. */
   | { cmd: "import_bookmarks"; html: string; space?: Id }
   /** The bookmarks of the spaces `spaces`, or of every space when none is named, as the text of a file. */
@@ -832,6 +878,11 @@ export interface ImportSource {
 export interface ImportPreview {
   spaces: { title: string; icon?: string | null; tabs: number; bookmarks: number }[];
   favorites: number;
+}
+
+/** The answer of an import when macOS keeps the browser's data from Magnetite until the user allows it. */
+export interface ImportBlocked {
+  blocked: true;
 }
 
 /** What was chosen for the imported space at `index` of the preview, while it is still called `from`: a new name, an icon (a glyph name), or leaving it out. */
@@ -912,6 +963,8 @@ export interface MediaDevice {
  */
 interface Replies {
   get_state: UiState;
+  /** The menu the menu window shows (`menuWindow.ts`). */
+  get_menu: MenuData;
   get_settings: Info;
   /** `error`: why these keys cannot be a shortcut; nothing changed. */
   set_shortcut: { error?: string };
@@ -945,13 +998,13 @@ interface Replies {
   update_status: UpdateInfo;
   check_updates: UpdateInfo;
   import_sources: { sources: ImportSource[] };
-  import_preview: ImportPreview;
-  import_from: { spaces: number; tabs: number; bookmarks: number };
+  import_preview: ImportPreview | ImportBlocked;
+  import_from: { spaces: number; tabs: number; bookmarks: number } | ImportBlocked;
   import_bookmarks: { bookmarks: number };
   add_bookmark: { saved: boolean };
   new_bookmark_folder: { id: Id | null };
-  /** `failed`: browsers that could not be read; then nothing was imported and the page stays. */
-  finish_welcome: { failed?: { key: string; name: string; error: string }[] };
+  /** `failed`: browsers that could not be read (`blocked`: by macOS); then nothing was imported and the page stays. */
+  finish_welcome: { failed?: { key: string; name: string; error: string; blocked: boolean }[] };
   capture_frame: CaptureFrame | { image?: undefined };
   capture_copy: { copied: boolean };
   capture_save: { saved: string | null };
@@ -1006,6 +1059,8 @@ declare global {
       windowSize: (width: number, height: number) => void;
       /** The empty page: where the pages over it are now. */
       pageCards: (at: PageCards) => void;
+      /** A row of the menu window was picked (`menuWindow.ts`). */
+      menuPick: (pick: { token: string; path: number[] }) => void;
     };
   }
 }
@@ -1177,6 +1232,7 @@ const notices = signal<string>();
 const captures = signal<CaptureEvent>();
 const records = signal();
 const pageCards = cached<PageCards>();
+const menuPicks = signal<{ token: string; path: number[] }>();
 
 /**
  * Where this page's top left corner lies on the screen, as the last pointer
@@ -1230,6 +1286,7 @@ window.__magnetite = {
   recordingReady: ({ name }) => captures.emit({ kind: "recorded", name }),
   windowSize,
   pageCards: pageCards.emit,
+  menuPick: menuPicks.emit,
 };
 // Until the app's first word: a page's outer size is its window's.
 windowSize(window.outerWidth, window.outerHeight);
@@ -1248,6 +1305,8 @@ export interface PageCards {
 }
 /** The empty page: the pages over it, now and whenever they move. */
 export const onPageCards = pageCards.on;
+/** A row of the menu window was picked. */
+export const onMenuPick = menuPicks.on;
 /** The UI state, now (once the app sent it) and on every push. */
 export const subscribe = states.on;
 /** A recording is asked for (the sidebar, the top bar and the developer bar listen). */
