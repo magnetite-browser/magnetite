@@ -57,7 +57,8 @@
     "folder": "New Folder",
     "smart_folder": "New Smart Folder",
     "split": "New Split",
-    "private_tab": "New Private Tab"
+    "private_tab": "New Private Tab",
+    "isolated_tab": "New Isolated Tab"
   },
   "tab_menu": {
     "reload": "Reload",
@@ -70,6 +71,8 @@
     "remove_from_favorites": "Remove from favorites",
     "add_to_bookmarks": "Add to bookmarks",
     "keep_active": "Keep active",
+    "preserve_data": "Preserve data",
+    "preserve_data_hint": "Keep this isolated tab's logins and site data after it closes and after a restart. Off: they are deleted with the tab.",
     "open_as_panel": "Open as panel",
     "mobile_view": "Mobile view",
     "open_in_split": "Open in split view",
@@ -115,7 +118,9 @@
     "kept_active_label": "Kept active",
     "share_instead": "Share this tab instead",
     "archive": "Archive",
-    "unload": "Unload page: the tab stays"
+    "unload": "Unload page: the tab stays",
+    "isolated_forgotten": "Isolated tab: its own cookies and storage, shared with no other tab and forgotten when it closes",
+    "isolated_kept": "Isolated tab: its own cookies and storage, shared with no other tab and kept"
   },
   "favorites": {
     "panel": "panel",

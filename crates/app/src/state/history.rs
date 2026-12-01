@@ -192,8 +192,10 @@ impl AppState {
         }
     }
 
-    /// Whether page window `content` runs in a private profile; `None` for a
-    /// window that is no tab, not the peek and no mini window.
+    /// Whether page window `content` keeps its visits to itself: it runs in
+    /// a private profile, or in an isolated tab's, also one whose data is
+    /// kept. `None` for a window that is no tab, not the peek and no mini
+    /// window.
     fn page_is_private(&self, content: magnetite_engine::ContentId) -> Option<bool> {
         if let Some(p) = self.page_outside(content) {
             let profiles = &self.sidebar.profiles;
@@ -201,11 +203,11 @@ impl AppState {
                 profiles
                     .iter()
                     .find(|x| x.id == p.profile)
-                    .is_none_or(|x| x.ephemeral),
+                    .is_none_or(|x| x.ephemeral || x.isolated),
             );
         }
         let tab = self.content_to_tab.get(&content)?;
-        Some(self.is_private_tab(tab))
+        Some(self.is_private_tab(tab) || self.isolated_profile(tab).is_some())
     }
 
     fn page_url(&self, content: magnetite_engine::ContentId) -> Option<String> {
@@ -337,6 +339,7 @@ mod tests {
             name: "Secret".into(),
             is_default: false,
             ephemeral: true,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });

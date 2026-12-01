@@ -19,6 +19,9 @@
     "split": "In Split View öffnen",
     "open_link": "Link in Vorschau öffnen"
   },
+  "isolated": {
+    "open_link": "Link in isoliertem Tab öffnen"
+  },
   "page_menu": {
     "search_for": "Mit {engine} nach „{text}“ suchen"
   },
@@ -77,6 +80,7 @@
     "first_space": "Persönlich",
     "private": "Privat",
     "private_profile": "{name} (privat)",
+    "isolated": "Isolierter Tab",
     "new_space": "Neuer Space",
     "new_folder": "Neuer Ordner",
     "new_profile": "Neues Profil",

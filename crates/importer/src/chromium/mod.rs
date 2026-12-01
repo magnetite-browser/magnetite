@@ -47,6 +47,7 @@ pub fn import(root: &Path, name: &str) -> Result<SidebarSnapshot, ImportError> {
             name: title,
             is_default: i == 0,
             ephemeral: false,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });

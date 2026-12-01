@@ -84,6 +84,12 @@ Tracking parameters tell a site where a click came from: `utm_source`,
   sent with `GET` to another site loses fields named like trackers.
 - Not synced: each device has its own choice.
 
+## A site kept apart
+
+An isolated tab (`spaces.md`, "Isolated tabs") has a profile of its own:
+whatever a site sets there is seen in that tab only, and forgotten with it
+unless its data is kept.
+
 ## Not built yet
 
 - An exception for one site, as the site panel has for permissions.

@@ -126,6 +126,13 @@ from a context Magnetite did not make is not opened.
   so Chromium runs the default profile's extensions in them if, and only
   if, "Allow in Incognito" is on for the extension. Such an extension sees
   every private tab it runs in.
+- An isolated tab (`spaces.md`, "Isolated tabs") runs in a private profile
+  of its own until its data is kept, with all of the above. Keeping it
+  copies its cookies into a new profile on disk; forgetting it again
+  copies them back into memory, and the folder on disk is deleted at the
+  next start. Isolated profiles are never offered for a space or a
+  favorite (`AppState::prune_isolated_profiles` drops them once no tab or
+  archived tab uses them).
 - The sidebar (default context) never loads a remote favicon of a page in
   another profile: it would send the default profile's cookies to that site.
 

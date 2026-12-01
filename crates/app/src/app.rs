@@ -234,6 +234,8 @@ enum PaletteMode {
     Quick,
     /// The spaces by name, to go to one.
     Spaces,
+    /// Open something in a new isolated tab (`state/isolation.rs`).
+    Isolated,
 }
 
 impl PaletteMode {
@@ -247,6 +249,7 @@ impl PaletteMode {
             Self::NewProfile => "new_profile",
             Self::Quick => "quick",
             Self::Spaces => "spaces",
+            Self::Isolated => "isolated",
         }
     }
 }
@@ -339,10 +342,13 @@ impl MagnetiteApp {
         }
         // A private profile goes once nothing runs in it any more: a closed
         // private tab's, a removed private favorite's once its peek or mini
-        // window has gone. Not one just made and not given yet.
+        // window has gone. Not one just made and not given yet. So does an
+        // isolated tab's, with its last tab (`prune_isolated_profiles`).
         let released = self.with_state(|s| {
             s.prune_private_profiles();
-            s.release_private_profiles()
+            let mut released = s.release_private_profiles();
+            released.extend(s.prune_isolated_profiles());
+            released
         });
         if !released.is_empty() {
             engine.forget_contexts(&released);

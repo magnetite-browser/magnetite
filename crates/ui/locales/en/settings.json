@@ -617,6 +617,7 @@
     },
     "actions": {
       "new_tab": "New tab, search, commands",
+      "new_isolated_tab": "New isolated tab",
       "focus_address": "Change the address",
       "close_tab": "Close the tab (it moves to the archive)",
       "reopen_closed": "Reopen the last closed tab",

@@ -1968,6 +1968,7 @@ mod tests {
             name: "Work".into(),
             is_default: false,
             ephemeral: false,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });

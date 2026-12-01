@@ -20,6 +20,8 @@ pub enum Shortcut {
     ReopenClosed,
     TogglePin,
     NewSpace,
+    /// `Cmd+Option+T`: the command bar for a new isolated tab.
+    NewIsolatedTab,
     /// `Cmd+Shift+P`: open the private space, or go to it.
     PrivateSpace,
     /// `Cmd+Shift+X`: close the private space at once, from any
@@ -428,6 +430,11 @@ pub enum EngineEvent {
         source: UrlSource,
         context: Option<String>,
     },
+    /// The user chose "Open Link in Isolated Tab" in a page's menu: `url`
+    /// as a new isolated tab, in a profile of its own (not the page's).
+    OpenIsolatedRequested {
+        url: String,
+    },
     /// An extension opened a tab (`chrome.tabs.create`, or a normal window
     /// with `chrome.windows.create`), or a page did (`window.open`, a link
     /// with a target), and its page exists already: content `id`, loading
@@ -524,6 +531,7 @@ impl EngineEvent {
             Self::MediaAccessChanged { .. } => "MediaAccessChanged",
             Self::LoadingChanged { .. } => "LoadingChanged",
             Self::OpenUrlRequested { .. } => "OpenUrlRequested",
+            Self::OpenIsolatedRequested { .. } => "OpenIsolatedRequested",
             Self::ExtensionTabOpened { .. } => "ExtensionTabOpened",
             Self::ExtensionPinnedTab { .. } => "ExtensionPinnedTab",
             Self::Shortcut { .. } => "Shortcut",

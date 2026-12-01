@@ -6,7 +6,7 @@ import { t } from "../i18n";
 
 /** The shortcuts by group, each named by its texts (`settings.shortcuts.groups.<id>`, `settings.shortcuts.actions.<action>`). */
 export const SHORTCUT_GROUPS = [
-  { id: "tabs", actions: ["new_tab", "focus_address", "close_tab", "reopen_closed", "next_tab", "prev_tab", "toggle_pin", "new_split"] },
+  { id: "tabs", actions: ["new_tab", "new_isolated_tab", "focus_address", "close_tab", "reopen_closed", "next_tab", "prev_tab", "toggle_pin", "new_split"] },
   { id: "windows", actions: ["new_window", "close_window", "new_space", "private_space", "close_private_space", "hide_private_space", "next_space", "prev_space", "space_picker", "toggle_sidebar", "web_panel"] },
   { id: "page", actions: ["site_panel", "copy_link", "capture", "find", "find_next", "find_previous", "print"] },
   { id: "magnetite", actions: ["history", "downloads", "settings"] },

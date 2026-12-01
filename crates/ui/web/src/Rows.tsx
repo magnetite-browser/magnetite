@@ -445,11 +445,26 @@ export function TabRow({ ctx, tab, section, index, folderId, onDropAt }: {
       folderId={folderId}
       snoozable={isSmartItem(ctx.state, tab, folderId)}
       shareTarget={ctx.state.share_targets.includes(tab.id)}
+      isolated={isolated(ctx.state, ctx.spaceId, tab)}
       ctx={ctx}
       onDropAt={onDropAt}
     />
   );
 }
+
+/**
+ * An isolated tab: one of an ordinary space with a profile of its own, so it
+ * shares cookies and storage with nothing but what it opens. `"kept"` once
+ * its data is kept, `"forgotten"` while it goes with the tab, `null` for any
+ * other tab (the private space's are all isolated, and not marked).
+ */
+function isolated(state: UiState, spaceId: string, tab: TabItem): Isolation {
+  if (!tab.profile_id || spaceId === state.private_space) return null;
+  const profile = state.sidebar.profiles.find((p) => p.id === tab.profile_id);
+  return profile?.isolated ? (profile.ephemeral ? "forgotten" : "kept") : null;
+}
+
+type Isolation = "kept" | "forgotten" | null;
 
 interface InnerProps {
   tab: TabItem;
@@ -460,6 +475,8 @@ interface InnerProps {
   snoozable: boolean;
   /** A page shares another tab: the row offers to share this one instead. */
   shareTarget: boolean;
+  /** Runs in a profile of its own (`isolated`): its icon sits in a dashed frame. */
+  isolated: Isolation;
   section: Section;
   index: number;
   folderId?: string;
@@ -470,7 +487,7 @@ interface InnerProps {
 // Re-render only when this row's own data changes, or what its menu reads
 // (spaces, the active tab, the pages on screen).
 const TabRowInner = memo(
-  function TabRowInner({ tab, rt, active, renaming, snoozable, shareTarget, section, index, folderId, ctx, onDropAt }: InnerProps) {
+  function TabRowInner({ tab, rt, active, renaming, snoozable, shareTarget, isolated, section, index, folderId, ctx, onDropAt }: InnerProps) {
     // `left`/`right`: a tab hovers the middle and would open beside this one.
     const [over, setOver] = useState<"before" | "after" | Side | null>(null);
     // The user picks a time of their own to snooze until, in the title's place.
@@ -506,6 +523,9 @@ const TabRowInner = memo(
       if (section === "pinned" && e.detail > 0) setJustClosed(true);
       send({ cmd: "close_tab", id: tab.id });
     };
+    const icon = <Favicon url={tab.url} src={rt?.favicon} loading={rt?.loading} />;
+    // A box of its own around the icon: an isolated tab, in every sidebar width.
+    const ownIcon = isolated ? <span className="isolated-frame" title={t(`sidebar.tab_row.isolated_${isolated}`)}>{icon}</span> : icon;
     const joining = over === "left" || over === "right" ? findTab(ctx.state, dragging()?.id) : null;
     const preview = joining && [<SplitCell key={tab.id} tab={tab} rt={rt} />, <SplitCell key="ghost" tab={joining} rt={ctx.state.runtime[joining.id]} ghost />];
 
@@ -579,11 +599,11 @@ const TabRowInner = memo(
               aria-label={t("sidebar.tab_row.back_to_home_label", { host: hostOf(tab.home_url!) })}
               onClick={(e) => { e.stopPropagation(); send({ cmd: "reset_tab", id: tab.id }); }}
             >
-              <Favicon url={tab.url} src={rt?.favicon} loading={rt?.loading} />
+              {ownIcon}
               <span className="home-arrow"><HomeArrow width={13} height={13} /></span>
             </button>
           ) : (
-            <Favicon url={tab.url} src={rt?.favicon} loading={rt?.loading} />
+            ownIcon
           )}
           {pickingTime ? (
             <SnoozeUntilInput
@@ -700,7 +720,7 @@ const TabRowInner = memo(
     );
   },
   (a, b) =>
-    a.tab === b.tab && a.rt === b.rt && a.active === b.active && a.renaming === b.renaming && a.snoozable === b.snoozable && a.shareTarget === b.shareTarget &&
+    a.tab === b.tab && a.rt === b.rt && a.active === b.active && a.renaming === b.renaming && a.snoozable === b.snoozable && a.shareTarget === b.shareTarget && a.isolated === b.isolated &&
     a.section === b.section && a.index === b.index && a.folderId === b.folderId &&
     a.ctx.spaceId === b.ctx.spaceId && a.ctx.state.sidebar.spaces === b.ctx.state.sidebar.spaces &&
     a.ctx.state.active_tab === b.ctx.state.active_tab && a.ctx.state.panes === b.ctx.state.panes,

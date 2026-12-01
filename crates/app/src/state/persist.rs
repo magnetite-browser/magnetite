@@ -92,6 +92,7 @@ pub(super) fn default_sidebar() -> SidebarSnapshot {
         name: magnetite_ui::t!("spaces.profile_name.main").into(),
         is_default: true,
         ephemeral: false,
+        isolated: false,
         color: None,
         other: magnetite_core::Other::new(),
     });
@@ -641,6 +642,7 @@ mod tests {
             name: "Secret".into(),
             is_default: false,
             ephemeral: true,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });
@@ -718,6 +720,7 @@ mod tests {
             name: "Secret".into(),
             is_default: false,
             ephemeral: true,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });

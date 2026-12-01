@@ -238,6 +238,7 @@ impl AppState {
                     name: p.name,
                     is_default: false,
                     ephemeral: p.ephemeral,
+                    isolated: false,
                     color: None,
                     other: magnetite_core::Other::new(),
                 });
@@ -345,6 +346,7 @@ mod tests {
                 name: "Default".into(),
                 is_default: true,
                 ephemeral: false,
+                isolated: false,
                 color: None,
                 other: magnetite_core::Other::new(),
             }];
@@ -404,6 +406,7 @@ mod tests {
                 name: "Personal".into(),
                 is_default: true,
                 ephemeral: false,
+                isolated: false,
                 color: None,
                 other: magnetite_core::Other::new(),
             },
@@ -412,6 +415,7 @@ mod tests {
                 name: "Work".into(),
                 is_default: false,
                 ephemeral: false,
+                isolated: false,
                 color: None,
                 other: magnetite_core::Other::new(),
             },
@@ -607,6 +611,7 @@ mod tests {
             name: "Work".into(),
             is_default: false,
             ephemeral: false,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });

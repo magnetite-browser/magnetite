@@ -360,6 +360,16 @@ impl MagnetiteApp {
                 }
             }
             Shortcut::PrivateSpace => self.open_private_space(engine),
+            // The private space's tabs are isolated each: a new tab there.
+            Shortcut::NewIsolatedTab => {
+                let private = self.with_state(|s| s.is_private_space(&s.active_space));
+                let mode = if private {
+                    PaletteMode::New
+                } else {
+                    PaletteMode::Isolated
+                };
+                Self::open_palette(engine, mode, None, None);
+            }
             Shortcut::ClosePrivateSpace => self.close_private_space(engine),
             Shortcut::HidePrivateSpace => self.hide_private_space(engine),
             Shortcut::NewMini => Self::open_palette(engine, PaletteMode::Quick, None, None),

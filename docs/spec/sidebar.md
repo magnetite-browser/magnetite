@@ -82,7 +82,8 @@ the row turns the icon into a back arrow that takes the page back.
   button on hover: a × where the row goes away (a Today tab, which is
   archived), a minus where only the page is unloaded and the row stays (a
   pinned tab). A bold title marks a tab that
-  opened in the background and was not viewed yet.
+  opened in the background and was not viewed yet. An isolated tab's icon
+  sits in a dashed frame (`spaces.md`, "Isolated tabs").
 - Unread counts: chat and mail sites put the number of unread messages
   into their page title, in parentheses at its start ("(3) WhatsApp") or
   after its first word ("Inbox (12) - Gmail"), followed by a space or the
@@ -180,7 +181,8 @@ the row turns the icon into a back arrow that takes the page back.
   the order of every menu ("Context menus"): Reload, Share…, Copy link;
   Pin tab or Unpin tab, Back to pinned page, Add to or Remove from
   favorites, Add to bookmarks, Move to another space; Open in split view,
-  Open as panel, Mobile view, Keep active; Rename, Duplicate tab; and
+  Open as panel, Mobile view, Keep active, Preserve data (an isolated tab);
+  Rename, Duplicate tab; and
   Archive (Today) or Close. What has nothing to do right now is greyed out
   and says why on hover: Reload, and Close on a favorite or pinned tab,
   without a loaded page (Close stays for a favorite away from its pinned

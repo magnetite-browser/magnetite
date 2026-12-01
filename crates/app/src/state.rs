@@ -15,6 +15,7 @@ mod bookmarks;
 mod folders;
 mod history;
 pub mod import;
+mod isolation;
 mod panels;
 mod persist;
 mod phone_edits;
@@ -439,7 +440,11 @@ impl AppState {
     pub fn pins_mut(&mut self, profile: &str) -> &mut Vec<String> {
         let shown = self.settings.pinned_extensions.clone();
         for p in &self.sidebar.profiles {
-            if !p.is_default && !p.ephemeral && !self.private_profiles.contains(&p.id) {
+            if !p.is_default
+                && !p.ephemeral
+                && !p.isolated
+                && !self.private_profiles.contains(&p.id)
+            {
                 let own = self.settings.profile_pins.entry(p.id.clone());
                 own.or_insert_with(|| shown.clone());
             }
@@ -562,6 +567,7 @@ mod tests {
             name: "Work".into(),
             is_default: false,
             ephemeral: false,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });

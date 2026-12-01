@@ -11,6 +11,7 @@
   "file": {
     "title": "Ablage",
     "new_tab": "Neuer Tab",
+    "new_isolated_tab": "Neuer isolierter Tab",
     "new_window": "Neues Fenster",
     "new_space": "Neuer Space …",
     "private_space": "Privater Space",

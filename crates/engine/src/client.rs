@@ -1005,6 +1005,8 @@ pub(crate) fn same_site(a: &str, b: &str) -> bool {
 /// Command id of "Open Link in Peek" in a page's menu: the first id CEF
 /// leaves to us.
 const OPEN_LINK_IN_PEEK: ::std::os::raw::c_int = sys::cef_menu_id_t::MENU_ID_USER_FIRST as _;
+/// Command id of "Open Link in Isolated Tab", the next one.
+const OPEN_LINK_ISOLATED: ::std::os::raw::c_int = OPEN_LINK_IN_PEEK + 1;
 
 /// Put "Open Link in Peek" below "Open Link in New Window" in the menu `m`
 /// of the page `browser`: a Shift+click for the mouse. Chromium has that item
@@ -1026,6 +1028,28 @@ fn add_open_link_in_peek(m: &MenuModel, browser: Option<&Browser>) {
         at + 1,
         OPEN_LINK_IN_PEEK,
         Some(&CefString::from(magnetite_ui::t!("app.peek.open_link"))),
+    );
+}
+
+/// Put "Open Link in Isolated Tab" below "Open Link in Peek" (or "Open Link
+/// in New Window" where there is no peek item) in the menu `m` of a page.
+fn add_open_link_isolated(m: &MenuModel) {
+    let peek = m.index_of(OPEN_LINK_IN_PEEK);
+    let after = if peek >= 0 {
+        peek
+    } else {
+        match keys::command_id_for("IDC_CONTENT_CONTEXT_OPENLINKNEWWINDOW") {
+            Some(new_window) => m.index_of(new_window),
+            None => return,
+        }
+    };
+    let Ok(at) = usize::try_from(after) else {
+        return;
+    };
+    m.insert_item_at(
+        at + 1,
+        OPEN_LINK_ISOLATED,
+        Some(&CefString::from(magnetite_ui::t!("app.isolated.open_link"))),
     );
 }
 
@@ -1075,7 +1099,7 @@ wrap_context_menu_handler! {
         /// (Settings, Downloads): CEF's menu there keeps only its text editing
         /// items (`keep_text_editing`). Pages lose "Open Link in Incognito
         /// Window", which opens nothing here (`on_open_urlfrom_tab`), and gain
-        /// "Open Link in Peek". Their search item, and that of a page's popup
+        /// "Open Link in Peek" and "Open Link in Isolated Tab". Their search item, and that of a page's popup
         /// window, names the search engine of Settings.
         fn on_before_context_menu(
             &self,
@@ -1102,6 +1126,7 @@ wrap_context_menu_handler! {
                     m.remove(incognito);
                 }
                 add_open_link_in_peek(m, browser.as_deref());
+                add_open_link_isolated(m);
             }
             if matches!(self.kind, Kind::Content | Kind::Stray) {
                 name_search_engine(m, params.as_deref());
@@ -1126,6 +1151,11 @@ wrap_context_menu_handler! {
             if self.kind == Kind::Content && command_id == OPEN_LINK_IN_PEEK {
                 let Some(url) = params.map(|p| CefString::from(&p.link_url()).to_string()) else { return 0 };
                 Engine::global().request_open(browser.as_deref(), url, UrlSource::Page, false, true, false);
+                return 1;
+            }
+            if self.kind == Kind::Content && command_id == OPEN_LINK_ISOLATED {
+                let Some(url) = params.map(|p| CefString::from(&p.link_url()).to_string()) else { return 0 };
+                Engine::global().emit(EngineEvent::OpenIsolatedRequested { url });
                 return 1;
             }
             // Chromium would give the source a window of its own, and that

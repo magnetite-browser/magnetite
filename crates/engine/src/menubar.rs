@@ -355,6 +355,12 @@ pub fn install(mtm: MainThreadMarker) {
 
     b.menu(t!("menu.file.title"));
     b.command(t!("menu.file.new_tab"), "t", CMD, S::NewTab);
+    b.command(
+        t!("menu.file.new_isolated_tab"),
+        "t",
+        OPT_CMD,
+        S::NewIsolatedTab,
+    );
     b.command(t!("menu.file.new_window"), "n", CMD, S::NewWindow);
     b.command(t!("menu.file.new_space"), "n", SHIFT_CMD, S::NewSpace);
     b.command(

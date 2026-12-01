@@ -93,6 +93,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .row .meta { font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
 .row .slot { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
 .row .slot.ghost { opacity: 0; }
+/* An isolated tab (a profile of its own): its icon in a dashed frame, a box
+   of its own. The frame lies 4 px outside the 16 px icon, so the row does
+   not move; whole pixels, since a half one shifts it off centre. Eight
+   dashes, one in the middle of each side and one on each corner, the same
+   on all four sides (a CSS dashed border spaces them side by side). */
+.isolated-frame { position: relative; width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
+.isolated-frame::after { content: ""; position: absolute; inset: -4px; pointer-events: none; background: color-mix(in srgb, var(--space) 85%, transparent); -webkit-mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='0.75' y='0.75' width='22.5' height='22.5' rx='6.75' fill='none' stroke='%23000' stroke-width='1.5' pathLength='80' stroke-dasharray='6 4' stroke-dashoffset='-1.59'/></svg>") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='0.75' y='0.75' width='22.5' height='22.5' rx='6.75' fill='none' stroke='%23000' stroke-width='1.5' pathLength='80' stroke-dasharray='6 4' stroke-dashoffset='-1.59'/></svg>") center / 100% 100% no-repeat; }
 /* "Keep active": a mark, not a button. It makes room for the close button. */
 .row .kept { width: 16px; height: 20px; flex: none; display: grid; place-items: center; color: var(--muted); }
 .row:hover .kept, .row:focus-within .kept { visibility: hidden; }

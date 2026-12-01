@@ -104,6 +104,8 @@ export function tabMenu(ctx: RowContext, tab: TabItem, section: Section, at: { x
   const inFront = state.active_tab === tab.id;
   const keys = (label: string) => (inFront && label ? label : undefined);
   const away = !!tab.home_url && tab.home_url !== tab.url;
+  // An isolated tab's own profile: its data is kept, or goes with the tab.
+  const isolation = profiles.find((p) => p.id === tab.profile_id && p.isolated);
 
   // A favorite runs in the profile of its list; choosing another moves it.
   // Each profile has its own cookies and logins: two favorites of the same
@@ -131,7 +133,8 @@ export function tabMenu(ctx: RowContext, tab: TabItem, section: Section, at: { x
       section === "today" && !inPrivate && { label: t("sidebar.tab_menu.pin"), hint: keys(keysLabel(state.keys.toggle_pin)), onClick: () => send({ cmd: "pin", id: tab.id }) },
       section === "pinned" && { label: t("sidebar.tab_menu.unpin"), hint: keys(keysLabel(state.keys.toggle_pin)), onClick: () => send({ cmd: "unpin", id: tab.id }) },
       section === "pinned" && { label: t("sidebar.tab_menu.back_to_pinned"), disabled: !away, title: away ? tab.home_url : t("sidebar.tab_menu.why.at_pinned_page"), onClick: () => send({ cmd: "reset_tab", id: tab.id }) },
-      !inPrivate && !favorite && { label: t("sidebar.tab_menu.add_to_favorites"), onClick: () => send({ cmd: "move_tab", id: tab.id, space: ctx.spaceId, section: "favorites", index: 999 }) },
+      // A favorite runs in its list's profile: an isolated tab stays a tab.
+      !inPrivate && !favorite && !isolation && { label: t("sidebar.tab_menu.add_to_favorites"), onClick: () => send({ cmd: "move_tab", id: tab.id, space: ctx.spaceId, section: "favorites", index: 999 }) },
       favorite && { label: t("sidebar.tab_menu.remove_from_favorites"), onClick: () => send({ cmd: "move_tab", id: tab.id, space: ctx.spaceId, section: "today", index: 0 }) },
       !inPrivate && { label: t("sidebar.tab_menu.add_to_bookmarks"), onClick: () => send({ cmd: "add_bookmark", id: tab.id }) },
       // To the top of Today there.
@@ -149,6 +152,8 @@ export function tabMenu(ctx: RowContext, tab: TabItem, section: Section, at: { x
       // Spared from unloading and auto-archive until it is let go again.
       // Favorites and pinned tabs stay loaded anyway.
       section === "today" && { label: t("sidebar.tab_menu.keep_active"), checked: !!tab.keep_active, onClick: () => send({ cmd: "set_keep_active", id: tab.id, keep: !tab.keep_active }) },
+      // Its logins and site data, kept from now on or forgotten with the tab.
+      !!isolation && { label: t("sidebar.tab_menu.preserve_data"), checked: !isolation.ephemeral, title: t("sidebar.tab_menu.preserve_data_hint"), onClick: () => send({ cmd: "preserve_isolated", id: tab.id, preserve: !!isolation.ephemeral }) },
     ],
     edit: [
       { label: t("common.rename"), onClick: () => ctx.setRenaming(tab.id) },

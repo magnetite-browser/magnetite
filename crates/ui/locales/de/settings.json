@@ -617,6 +617,7 @@
     },
     "actions": {
       "new_tab": "Neuer Tab, Suche, Befehle",
+      "new_isolated_tab": "Neuer isolierter Tab",
       "focus_address": "Adresse ändern",
       "close_tab": "Tab schließen (wird archiviert)",
       "reopen_closed": "Zuletzt geschlossenen Tab wieder öffnen",

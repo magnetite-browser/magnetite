@@ -274,6 +274,18 @@ pub(super) enum UiCommand {
         #[serde(default)]
         side: Option<Side>,
     },
+    /// Open `url` (typed input) as a new isolated tab of the space in front.
+    NewIsolatedTab {
+        url: String,
+        #[serde(default)]
+        background: bool,
+    },
+    /// Keep the data of isolated tab `id` from now on, or forget it with
+    /// the tab (`AppState::preserve_isolated`).
+    PreserveIsolated {
+        id: String,
+        preserve: bool,
+    },
     Navigate {
         url: String,
     },
@@ -1422,6 +1434,12 @@ impl MagnetiteApp {
             } => {
                 self.open_url(engine, &url, background);
             }
+            UiCommand::NewIsolatedTab { url, background } => {
+                self.open_isolated(engine, &url, background, url_policy::Source::User);
+            }
+            UiCommand::PreserveIsolated { id, preserve } => {
+                self.preserve_isolated(engine, &id, preserve);
+            }
             UiCommand::Navigate { url } => {
                 let url = self.normalise_url(&url);
                 if !url_policy::allowed(&url, url_policy::Source::User) {
@@ -2259,7 +2277,8 @@ impl MagnetiteApp {
                 // And those of every lasting profile, for Settings →
                 // Extensions: an extension is installed profile by profile.
                 let lasting: Vec<String> = self.with_state(|s| {
-                    let lasting = s.sidebar.profiles.iter().filter(|p| !p.ephemeral);
+                    let lasting =
+                        (s.sidebar.profiles.iter()).filter(|p| !p.ephemeral && !p.isolated);
                     lasting.map(|p| p.id.clone()).collect()
                 });
                 let profile_extensions: Vec<_> = (lasting.iter())
@@ -2300,7 +2319,7 @@ impl MagnetiteApp {
                         "new_tab_pages": new_tab_pages,
                         "sync_signed_in": sync::signed_in(s.data_dir()),
                         "settings": for_ui(json!({ "settings": s.settings }))["settings"],
-                        "profiles": s.sidebar.profiles.iter().filter(|p| !s.private_profiles.contains(&p.id)).map(|p| {
+                        "profiles": s.sidebar.profiles.iter().filter(|p| !s.private_profiles.contains(&p.id) && !p.isolated).map(|p| {
                             let mut profile = json!(p);
                             profile["synced"] = json!(!kept_profiles.contains(&p.id));
                             profile

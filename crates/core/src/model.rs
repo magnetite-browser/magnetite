@@ -26,6 +26,11 @@ pub struct Profile {
     /// the browser quits.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ephemeral: bool,
+    /// The profile of an isolated tab and of the pages it opens: in memory
+    /// (`ephemeral`) until the user keeps its data. Never listed among the
+    /// profiles, given to a space or a favorite, or coloured.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub isolated: bool,
     /// The colour that tells the profile apart in the sidebar: its
     /// favorites' tiles are tinted with it, and so is its name beside a
     /// space. `None`: plain, as the default profile is until it is given
@@ -266,7 +271,7 @@ impl SidebarSnapshot {
     pub fn color_profiles(&mut self) {
         for at in 0..self.profiles.len() {
             let p = &self.profiles[at];
-            if p.is_default || p.ephemeral || p.color.is_some() {
+            if p.is_default || p.ephemeral || p.isolated || p.color.is_some() {
                 continue;
             }
             let users = |c: &Color| self.profiles.iter().filter(|p| p.color == Some(*c)).count();

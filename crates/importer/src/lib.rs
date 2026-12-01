@@ -106,6 +106,7 @@ pub(crate) fn default_profile_snapshot() -> SidebarSnapshot {
             name: "Default".into(),
             is_default: true,
             ephemeral: false,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         }],

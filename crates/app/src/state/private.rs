@@ -185,6 +185,7 @@ impl AppState {
             name: magnetite_ui::t!("app.names.private").into(),
             is_default: false,
             ephemeral: true,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });

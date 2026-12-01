@@ -26,6 +26,8 @@ export const SidebarIcon = icon(L.PanelLeft);
 export const Close = icon(L.X);
 /** The private space. */
 export const MaskIcon = icon(L.VenetianMask);
+/** An isolated tab: a box of its own, as its row's dashed frame. */
+export const IsolatedIcon = icon(L.SquareDashed);
 /** The top bar's maximize button (Linux, Windows). */
 export const Maximize = icon(L.Square, { size: 13 });
 export const ChevronDown = icon(L.ChevronDown);

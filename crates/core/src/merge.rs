@@ -573,6 +573,7 @@ mod tests {
                 name: "Default".into(),
                 is_default: true,
                 ephemeral: false,
+                isolated: false,
                 color: None,
                 other: crate::Other::new(),
             }],
@@ -927,6 +928,7 @@ mod tests {
             name: name.into(),
             is_default: false,
             ephemeral: false,
+            isolated: false,
             color: None,
             other: crate::Other::new(),
         };

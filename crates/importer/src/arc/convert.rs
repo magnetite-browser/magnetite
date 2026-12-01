@@ -151,6 +151,7 @@ fn profile_for(space: &raw::Space, ids: &mut ProfileIds, snapshot: &mut SidebarS
             name: format!("Profile {n}"),
             is_default: false,
             ephemeral: false,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });

@@ -11,6 +11,7 @@
   "file": {
     "title": "File",
     "new_tab": "New Tab",
+    "new_isolated_tab": "New Isolated Tab",
     "new_window": "New Window",
     "new_space": "New Space…",
     "private_space": "Private Space",

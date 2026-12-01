@@ -134,7 +134,8 @@ export interface FavoriteList {
 }
 
 export interface Snapshot {
-  profiles: { id: Id; name: string; is_default: boolean; ephemeral?: boolean; color?: Color }[];
+  /** `isolated`: the profile of an isolated tab, in memory (`ephemeral`) until its data is kept. */
+  profiles: { id: Id; name: string; is_default: boolean; ephemeral?: boolean; isolated?: boolean; color?: Color }[];
   /** One list per profile that has favorites; a favorite runs in its list's profile. */
   favorites: FavoriteList[];
   spaces: Space[];
@@ -315,7 +316,7 @@ export const extensionIcon = (id: string) => `/ext-icons/${id}`;
 export type Axis = "row" | "column";
 export type Side = "left" | "right" | "top" | "bottom";
 /** What the centred command palette opens for; every command-bar prompt uses it. `quick`: the quick search from anywhere (⌥⌘N), whose pick opens in a mini window. `spaces`: the list of all spaces, to go to one (`SpacePicker`). */
-export const PALETTE_MODES = ["new", "split", "navigate", "new_space", "new_profile", "quick", "spaces"] as const;
+export const PALETTE_MODES = ["new", "split", "navigate", "new_space", "new_profile", "quick", "spaces", "isolated"] as const;
 export type PaletteMode = (typeof PALETTE_MODES)[number];
 export type SplitNode =
   | { kind: "pane"; id: Id }
@@ -731,6 +732,8 @@ export type Command =
   | { cmd: "sync_leave" }
   | { cmd: "sync_delete_chain" }
   | { cmd: "new_profile"; name: string; ephemeral?: boolean }
+  | { cmd: "new_isolated_tab"; url: string; background?: boolean }
+  | { cmd: "preserve_isolated"; id: Id; preserve: boolean }
   | { cmd: "rename_profile"; id: Id; name: string }
   | { cmd: "set_profile_color"; id: Id; color: Color | null }
   /** Profile `id` to place `index` of the lasting profiles, counted without it. */

@@ -4,6 +4,7 @@
     "label": "Befehlsleiste",
     "default": "Suchen oder URL eingeben",
     "quick": "Suchen oder URL eingeben – öffnet sich im Mini-Fenster",
+    "isolated": "Suchen oder URL eingeben – öffnet sich in einem isolierten Tab",
     "name_space": "Name für den neuen Space",
     "name_profile": "Name für das neue Profil",
     "split_left": "Links neben diesem Tab öffnen …",
@@ -41,6 +42,7 @@
     "idle": "Findet Tabs, Lesezeichen, besuchte Seiten und Befehle",
     "idle_quick": "Findet Lesezeichen und besuchte Seiten",
     "open_mini": "In einem Mini-Fenster öffnen",
+    "open_isolated": "In einem isolierten Tab öffnen",
     "open_here": "In diesem Tab öffnen",
     "open_split": "In der Split View öffnen",
     "open_new_tab": "In neuem Tab öffnen",
@@ -64,6 +66,10 @@
     "private_space": {
       "title": "Privaten Space öffnen",
       "keywords": "privat, inkognito, anonym, space"
+    },
+    "isolated_tab": {
+      "title": "Neuer isolierter Tab",
+      "keywords": "isoliert, isolation, container, getrennt, cookies, konto, tab"
     },
     "new_folder": {
       "title": "Neuer Ordner",

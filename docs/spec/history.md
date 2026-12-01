@@ -14,7 +14,8 @@ followed, an address typed, a page restored when its tab loads again.
 - Only `http://` and `https://` pages. Magnetite's own pages, Chromium's
   (`chrome://`), local files, `about:` and other schemes are not recorded.
 - Nothing from a private profile (`spaces.md`), whether in a tab, a peek or
-  a mini window.
+  a mini window, and nothing from an isolated tab, also one whose data is
+  kept (`spaces.md`, "Isolated tabs").
 - The same page again within an hour (a reload, the same address with
   another `#place`, a trailing slash) updates the visit already there: its
   time and address are the new ones and it moves to the top. Later it is a

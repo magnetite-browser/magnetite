@@ -37,6 +37,7 @@ const ACTIONS: Action[] = [
   command("new_space", { cmd: "new_space", title: "" }),
   command("spaces", { cmd: "open_palette", mode: "spaces" }),
   command("private_space", { cmd: "open_private_space" }),
+  command("isolated_tab", { cmd: "open_palette", mode: "isolated" }),
   command("new_folder", { cmd: "new_folder", title: "" }),
   command("archive_today", { cmd: "archive_today" }),
   command("reopen", { cmd: "reopen_closed" }),
@@ -111,7 +112,7 @@ function tabActions(state: UiState): Action[] {
     const home = owner ?? favorites.find((f) => f.items.some((item) => item.id === id));
     const own = (profiles.find((p) => p.id === tab.profile_id) ?? profiles.find((p) => p.id === home?.profile_id))?.id;
     for (const p of profiles) {
-      if (p.id !== own && !p.ephemeral) actions.push({ id: `split_as_${p.id}`, title: t("commandBar.tab_commands.split_as.title", { profile: profileName(p) }), keywords: tabKeywords("split_as"), cmd: { cmd: "dev_split_as", profile: p.id } });
+      if (p.id !== own && !p.ephemeral && !p.isolated) actions.push({ id: `split_as_${p.id}`, title: t("commandBar.tab_commands.split_as.title", { profile: profileName(p) }), keywords: tabKeywords("split_as"), cmd: { cmd: "dev_split_as", profile: p.id } });
     }
   }
   const duplicate = t("commandBar.tab_commands.duplicate.title");
@@ -206,6 +207,8 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
   // The site search the hint line names while nothing is typed: another one each time the bar opens.
   const [example] = useState(() => state.settings.site_searches[Math.floor(Math.random() * state.settings.site_searches.length)]);
   const quick = mode === "quick";
+  // A new isolated tab: what is picked opens in one, also a bookmark (not in its space).
+  const isolated = mode === "isolated";
   // The programs listening on this computer's ports (Settings → Developer tools), asked once per opening.
   const [servers, setServers] = useState<DevServer[]>([]);
   const wantsServers = state.settings.developer.enabled && !quick && !naming;
@@ -245,7 +248,10 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
   const groups: { label: string; items: Item[] }[] = [];
   /** Open `url` (typed input, or an address) as this palette's mode asks. */
   const open = (url: string) =>
-    quick ? send({ cmd: "open_mini", url }) : mode === "navigate" ? send({ cmd: "navigate", url }) : send({ cmd: "new_tab", url, split: mode === "split", side: splitSide });
+    quick ? send({ cmd: "open_mini", url })
+    : mode === "navigate" ? send({ cmd: "navigate", url })
+    : isolated ? send({ cmd: "new_isolated_tab", url })
+    : send({ cmd: "new_tab", url, split: mode === "split", side: splitSide });
   if (mode === "new_space") {
     items.push({ kind: "action", id: "create_space", title: q ? t("commandBar.results.create_space", { name: q }) : t("commandBar.results.create_space_unnamed"), run: () => send({ cmd: "new_space", title: q }) });
     groups.push({ label: "", items });
@@ -287,7 +293,7 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
       if (keywordsOf(t("commandBar.commands.open_settings.keywords")).some(typed)) actions.push({ kind: "action", id: "open_settings", title: t("commandBar.commands.open_settings.title"), run: onOpenSettings });
     }
     const tabs: Item[] = results.filter((r) => r.kind === "tab" && !quick).map((r) => ({ ...r, run: () => send(mode === "split" ? { cmd: "add_split", id: r.id, side: splitSide } : { cmd: "activate_tab", id: r.id }) }));
-    const saved: Item[] = results.filter((r) => r.kind === "bookmark").map((r) => ({ ...r, peek: r.url, run: () => (quick ? open(r.url) : send({ cmd: "open_bookmark", id: r.id })) }));
+    const saved: Item[] = results.filter((r) => r.kind === "bookmark").map((r) => ({ ...r, peek: r.url, run: () => (quick || isolated ? open(r.url) : send({ cmd: "open_bookmark", id: r.id })) }));
     const visited: Item[] = results.filter((r) => r.kind === "history").map((r) => ({ ...r, peek: r.url, run: () => open(r.url) }));
     const archived: Item[] = results.filter((r) => r.kind === "archived" && !quick).map((r) => ({ ...r, run: () => send({ cmd: "restore_archived", id: r.id }) }));
     // What listens on this computer's ports: by project, port, or "local".
@@ -363,10 +369,10 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
       const item = items[sel];
       if (!item) return;
       if (quick) pick(item);
-      else if (e.shiftKey && item.kind !== "action" && item.peek) {
+      else if (e.shiftKey && !isolated && item.kind !== "action" && item.peek) {
         send({ cmd: "open_peek", url: item.peek });
         onClose();
-      } else if ((IS_MAC ? e.metaKey : e.ctrlKey) && item.kind === "url") {
+      } else if ((IS_MAC ? e.metaKey : e.ctrlKey) && !isolated && item.kind === "url") {
         send({ cmd: "new_tab", url: item.url });
         onClose();
       } else pick(item);
@@ -377,17 +383,17 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
   const current = items[sel];
   const hints: [keys: string, does: string][] = [];
   if (current) {
-    const opens = quick ? t("commandBar.hints.open_mini") : mode === "navigate" ? t("commandBar.hints.open_here") : mode === "split" ? t("commandBar.hints.open_split") : t("commandBar.hints.open_new_tab");
+    const opens = quick ? t("commandBar.hints.open_mini") : mode === "navigate" ? t("commandBar.hints.open_here") : mode === "split" ? t("commandBar.hints.open_split") : isolated ? t("commandBar.hints.open_isolated") : t("commandBar.hints.open_new_tab");
     const enter =
       current.kind === "action" ? (naming ? t("commandBar.hints.create") : t("commandBar.hints.run"))
       : current.kind === "tab" ? (mode === "split" ? t("commandBar.hints.add_to_split") : t("commandBar.hints.go_to_tab"))
       : current.kind === "archived" ? t("common.restore")
-      : current.kind === "bookmark" && !quick ? t("commandBar.hints.open_new_tab")
+      : current.kind === "bookmark" && !quick && !isolated ? t("commandBar.hints.open_new_tab")
       : opens;
     hints.push([KEYS.enter, enter]);
-    if (!quick && current.kind !== "action" && current.peek) hints.push([KEYS.peek, t("commandBar.hints.peek")]);
+    if (!quick && !isolated && current.kind !== "action" && current.peek) hints.push([KEYS.peek, t("commandBar.hints.peek")]);
     // Enter opens a new tab already when the bar was opened for one.
-    if (!quick && current.kind === "url" && mode !== "new") hints.push([KEYS.newTab, t("commandBar.hints.new_tab")]);
+    if (!quick && current.kind === "url" && mode !== "new" && !isolated) hints.push([KEYS.newTab, t("commandBar.hints.new_tab")]);
   }
   const keyword = site ? undefined : sites.find((s) => s.keyword === q.toLowerCase());
   if (keyword) hints.push([KEYS.tab, t("commandBar.site_search.search", { site: keyword.name })]);
@@ -403,7 +409,7 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
           ref={input}
           aria-label={t("commandBar.input.label")}
           value={query}
-          placeholder={site ? t("commandBar.site_search.search", { site: site.name }) : mode === "new_space" ? t("commandBar.input.name_space") : mode === "new_profile" ? t("commandBar.input.name_profile") : mode === "split" ? splitPlaceholder(splitSide) : quick ? t("commandBar.input.quick") : t("commandBar.input.default")}
+          placeholder={site ? t("commandBar.site_search.search", { site: site.name }) : mode === "new_space" ? t("commandBar.input.name_space") : mode === "new_profile" ? t("commandBar.input.name_profile") : mode === "split" ? splitPlaceholder(splitSide) : quick ? t("commandBar.input.quick") : isolated ? t("commandBar.input.isolated") : t("commandBar.input.default")}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKey}
           spellCheck={false}

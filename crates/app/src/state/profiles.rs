@@ -239,6 +239,7 @@ impl AppState {
             name: name.into(),
             is_default: false,
             ephemeral,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });
@@ -314,7 +315,7 @@ impl AppState {
 
     /// Take profile `id` off the list and remember that it was deleted
     /// here (`deleted_profiles`): the newest `MAX_DELETED_PROFILES` count.
-    fn forget_profile(&mut self, id: &str) {
+    pub(super) fn forget_profile(&mut self, id: &str) {
         self.sidebar.profiles.retain(|p| p.id != id);
         self.deleted_profiles.retain(|d| d != id);
         self.deleted_profiles.push(id.to_string());
@@ -406,14 +407,15 @@ impl AppState {
     /// profile is not taken back from another device's list. Not those of
     /// the private space: no other device hears of them, and they go their
     /// own way (`release_private_profiles`), which also hands the engine
-    /// the contexts of those dropped here.
+    /// the contexts of those dropped here. Nor isolated ones, which go with
+    /// their tabs (`prune_isolated_profiles`).
     /// One just made and not given yet (`fresh_private`) is spared.
     pub fn prune_private_profiles(&mut self) {
         let unused: Vec<String> = self
             .sidebar
             .profiles
             .iter()
-            .filter(|p| p.ephemeral && !self.private_profiles.contains(&p.id))
+            .filter(|p| p.ephemeral && !p.isolated && !self.private_profiles.contains(&p.id))
             .filter(|p| !self.fresh_private.contains(&p.id))
             .filter(|p| !self.profile_in_use(&p.id))
             .map(|p| p.id.clone())
@@ -451,6 +453,7 @@ mod tests {
             name: "Work".into(),
             is_default: false,
             ephemeral: false,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });
@@ -565,6 +568,7 @@ mod tests {
             name: "Private".into(),
             is_default: false,
             ephemeral: true,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });
@@ -625,6 +629,7 @@ mod tests {
             name: id.into(),
             is_default: false,
             ephemeral: true,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         };
@@ -661,6 +666,7 @@ mod tests {
             name: "Secret".into(),
             is_default: false,
             ephemeral: true,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });
@@ -684,6 +690,7 @@ mod tests {
             name: id.into(),
             is_default: false,
             ephemeral,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         };
@@ -729,6 +736,7 @@ mod tests {
             name: "Old".into(),
             is_default: false,
             ephemeral: false,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });
@@ -747,6 +755,7 @@ mod tests {
             name: "Work".into(),
             is_default: false,
             ephemeral: false,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });
@@ -801,6 +810,7 @@ mod tests {
             name: id.into(),
             is_default: false,
             ephemeral,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         };
@@ -844,6 +854,7 @@ mod tests {
             name: "Work".into(),
             is_default: false,
             ephemeral: false,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });

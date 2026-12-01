@@ -7,7 +7,7 @@ import { LibraryButton } from "./LibraryButton";
 import { SidebarResizer } from "./SidebarResizer";
 import { ContextMenu, SEPARATOR, type MenuItem } from "./ContextMenu";
 import { menuOf, profileRow } from "./menus";
-import { Back, ChevronDown, Close, Dots, FolderIcon, Forward, Plus, MaskIcon, PrivateIcon, Reload, SidebarIcon, SmartFolderIcon, SpacePlus, SplitIcon, TabPlus } from "./Icons";
+import { Back, ChevronDown, Close, Dots, FolderIcon, Forward, IsolatedIcon, Plus, MaskIcon, PrivateIcon, Reload, SidebarIcon, SmartFolderIcon, SpacePlus, SplitIcon, TabPlus } from "./Icons";
 import { AddressRow } from "./AddressRow";
 import { CaptureToast } from "./CaptureToast";
 import { record } from "./recorder";
@@ -151,7 +151,7 @@ export function App() {
   const looseSplit = state.split && !splitIds(state.split).some((id) => splitAt.has(id)) && !splitIds(state.split).every(isFavorite) ? state.split : null;
   const ctx: RowContext = { state, spaceId: space.id, openMenu, renaming, setRenaming, newProfileFor, splitAt, inSplit, pickIcon, slim: slimView };
   // The space's profile shows beside its name once there is more than one to tell apart.
-  const spaceProfile = state.sidebar.profiles.filter((p) => !p.ephemeral).length > 1 ? state.sidebar.profiles.find((p) => p.id === space.profile_id) : undefined;
+  const spaceProfile = state.sidebar.profiles.filter((p) => !p.ephemeral && !p.isolated).length > 1 ? state.sidebar.profiles.find((p) => p.id === space.profile_id) : undefined;
   // The pinned tabs can be hidden, space by space. The tab in front stays: its row (a split's: the row of the split) is the one left, at its own place for what is dropped on it.
   const pinnedCount = isPrivate ? 0 : countTabs(space.pinned);
   const pinnedKey = "pinned:" + space.id;
@@ -207,6 +207,8 @@ export function App() {
     ],
     [
       { id: "split", label: t("sidebar.new_menu.split"), Icon: SplitIcon, disabled: !activeItem, run: () => send({ cmd: "open_palette", mode: "split" }) },
+      // The private space's tabs are all isolated already.
+      { id: "isolated", label: t("sidebar.new_menu.isolated_tab"), Icon: IsolatedIcon, shortcut: keysLabel(state.keys.new_isolated_tab), disabled: isPrivate, run: () => send({ cmd: "open_palette", mode: "isolated" }) },
       { id: "tab", label: isPrivate ? t("sidebar.new_menu.private_tab") : t("common.new_tab"), Icon: TabPlus, shortcut: keysLabel(state.keys.new_tab), run: () => send({ cmd: "shortcut", shortcut: "new_tab" }) },
     ],
   ];

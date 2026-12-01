@@ -203,6 +203,8 @@ pub(super) fn move_tab(s: &mut AppState, id: &str, to: &Destination) {
     // Worked out before the tab is taken out: a destination that is not
     // there must not lose the tab.
     let list = match section {
+        // A favorite runs in its list's profile: an isolated tab stays a tab.
+        Section::Favorites if s.isolated_profile(id).is_some() => return,
         Section::Favorites => {
             let exists = |p: &str| s.sidebar.profiles.iter().any(|x| x.id == p);
             let profile = (to.profile.map(str::to_owned))
@@ -780,6 +782,71 @@ impl MagnetiteApp {
     /// `open_url_from`).
     pub(super) fn open_url(&self, engine: &Engine, url: &str, background: bool) -> Option<String> {
         self.open_url_from(engine, url, background, url_policy::Source::User, None)
+    }
+
+    /// Open `url` from `source` as a new isolated tab of the space in front
+    /// (`AppState::new_isolated_tab`), in front unless `background`. Only a
+    /// web page: Magnetite's own run in the default profile. Returns the
+    /// tab's id.
+    pub(super) fn open_isolated(
+        &self,
+        engine: &Engine,
+        url: &str,
+        background: bool,
+        source: url_policy::Source,
+    ) -> Option<String> {
+        let url = if source == url_policy::Source::User {
+            self.normalise_url(url)
+        } else {
+            url.trim().to_string()
+        };
+        let web = url.starts_with("https://") || url.starts_with("http://");
+        if !web || !url_policy::allowed(&url, source) {
+            trace(|| format!("not opening {source:?} address as an isolated tab"));
+            return None;
+        }
+        let id = self.with_state(|s| {
+            let id = s.new_isolated_tab(&url, &url)?;
+            if let Some(t) = s.find_tab_mut(&id) {
+                t.unread = background;
+            }
+            Some(id)
+        })?;
+        if background {
+            self.push_state(engine);
+        } else {
+            self.activate_tab(engine, &id);
+        }
+        Some(id)
+    }
+
+    /// Keep the data of isolated tab `id` from now on (`preserve`), or
+    /// forget it with the tab: its cookies go to a new isolated profile of
+    /// that kind, then its tabs follow and load again there.
+    pub(super) fn preserve_isolated(&self, engine: &Engine, id: &str, preserve: bool) {
+        let Some(moved) = self.with_state(|s| s.preserve_isolated(id, preserve)) else {
+            return;
+        };
+        let (from, to) = (moved.from.clone(), moved.to.clone());
+        engine.copy_cookies(
+            &from,
+            &to,
+            Box::new(move |copied| {
+                if copied.is_none() {
+                    trace(|| "the isolated tab's cookies could not be read".to_string());
+                }
+                let Some(app) = super::global() else {
+                    return;
+                };
+                let engine = Engine::global();
+                for c in app.with_state(|s| s.move_isolated(&moved)) {
+                    engine.close_content(c);
+                }
+                app.present(engine);
+                // Saved now (or no longer), and the old profile let go of.
+                app.push_state(engine);
+            }),
+        );
     }
 
     /// Open bookmark `id` as a new Today tab of the space it belongs to,

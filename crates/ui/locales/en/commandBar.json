@@ -4,6 +4,7 @@
     "label": "Command bar",
     "default": "Search or enter URL",
     "quick": "Search or enter URL to open in a mini window",
+    "isolated": "Search or enter URL to open in an isolated tab",
     "name_space": "Name the new space",
     "name_profile": "Name the new profile",
     "split_left": "Open left of this tab…",
@@ -41,6 +42,7 @@
     "idle": "Finds tabs, bookmarks, visited pages and commands",
     "idle_quick": "Finds bookmarks and visited pages",
     "open_mini": "Open in a mini window",
+    "open_isolated": "Open in an isolated tab",
     "open_here": "Open in this tab",
     "open_split": "Open in the split",
     "open_new_tab": "Open in a new tab",
@@ -64,6 +66,10 @@
     "private_space": {
       "title": "Open private space",
       "keywords": "private, incognito, anonymous, space"
+    },
+    "isolated_tab": {
+      "title": "New isolated tab",
+      "keywords": "isolated, isolation, container, separate, cookies, account, tab"
     },
     "new_folder": {
       "title": "New folder",
