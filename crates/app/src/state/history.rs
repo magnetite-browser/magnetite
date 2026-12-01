@@ -4,6 +4,7 @@
 //! of the profile in front. Never synced, nothing from private profiles,
 //! only web pages, and only as long as Settings → Data and privacy says.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use magnetite_core::{Id, UnixSeconds};
@@ -36,6 +37,9 @@ pub struct Visit {
 #[derive(Debug, Default)]
 pub struct History {
     visits: Vec<Visit>,
+    /// The number of visits of each profile that has any, kept along with
+    /// `visits` so the UI state reads a count without going through them.
+    counts: HashMap<Id, usize>,
     path: PathBuf,
     /// Changed since the last save.
     dirty: bool,
@@ -63,8 +67,13 @@ impl History {
             .ok()
             .and_then(|bytes| serde_json::from_slice::<Vec<Visit>>(&bytes).ok())
             .unwrap_or_default();
+        let mut counts = HashMap::new();
+        for v in &visits {
+            *counts.entry(v.profile.clone()).or_default() += 1;
+        }
         Self {
             visits,
+            counts,
             path,
             dirty: false,
         }
@@ -73,6 +82,11 @@ impl History {
     /// Visits of all profiles (Settings → Data and privacy).
     pub fn len(&self) -> usize {
         self.visits.len()
+    }
+
+    /// The number of visits of `profile` (the engine's name of it).
+    pub fn count(&self, profile: &str) -> usize {
+        self.counts.get(profile).copied().unwrap_or(0)
     }
 
     /// The visits of `profile` (the engine's name of it), newest first.
@@ -94,15 +108,17 @@ impl History {
         let recent = self.visits.iter().rposition(|v| {
             v.profile == profile && page_of(&v.url) == page && now - v.visited_at < SAME_VISIT
         });
-        let mut visit = match recent {
-            Some(i) => self.visits.remove(i),
-            None => Visit {
+        let mut visit = if let Some(i) = recent {
+            self.visits.remove(i)
+        } else {
+            *self.counts.entry(profile.into()).or_default() += 1;
+            Visit {
                 id: new_id(),
                 url: String::new(),
                 title: String::new(),
                 visited_at: now,
                 profile: profile.into(),
-            },
+            }
         };
         url.clone_into(&mut visit.url);
         visit.visited_at = now;
@@ -112,7 +128,9 @@ impl History {
         }
         self.visits.push(visit);
         let over = self.visits.len().saturating_sub(MAX_VISITS);
-        self.visits.drain(..over);
+        for old in self.visits.drain(..over) {
+            uncount(&mut self.counts, &old.profile);
+        }
         self.dirty = true;
         true
     }
@@ -153,7 +171,14 @@ impl History {
     /// Forget the visits `gone` picks. Returns whether any went.
     fn forget(&mut self, gone: impl Fn(&Visit) -> bool) -> bool {
         let before = self.visits.len();
-        self.visits.retain(|v| !gone(v));
+        let counts = &mut self.counts;
+        self.visits.retain(|v| {
+            let goes = gone(v);
+            if goes {
+                uncount(counts, &v.profile);
+            }
+            !goes
+        });
         let changed = self.visits.len() != before;
         self.dirty |= changed;
         changed
@@ -182,6 +207,16 @@ impl History {
     }
 }
 
+/// One visit of `profile` fewer in `counts`; a profile with none left goes.
+fn uncount(counts: &mut HashMap<Id, usize>, profile: &str) {
+    if let Some(n) = counts.get_mut(profile) {
+        *n -= 1;
+        if *n == 0 {
+            counts.remove(profile);
+        }
+    }
+}
+
 impl AppState {
     /// The history's name of profile `profile_id` (`None`: the default
     /// profile), the engine's: `""` for the default profile, else its id.
@@ -193,6 +228,18 @@ impl AppState {
     /// the one of the space in front.
     pub fn shown_history_profile(&self) -> Id {
         self.history_profile(Some(&self.active_space().profile_id))
+    }
+
+    /// The history's name of the profile a history view names: a profile's
+    /// id, or `""` for the default profile. `None` for an id no profile has,
+    /// so nothing stands in for a profile the view never showed.
+    pub fn known_history_profile(&self, profile_id: &str) -> Option<Id> {
+        if profile_id.is_empty() {
+            return Some(Id::new());
+        }
+        (self.sidebar.profiles.iter())
+            .any(|p| p.id == profile_id)
+            .then(|| self.history_profile(Some(profile_id)))
     }
 
     /// Page window `content` shows `url` now: a visit in the profile the
@@ -326,7 +373,7 @@ mod tests {
         for i in 0..=MAX_VISITS {
             h.record(&format!("https://example.org/{i}"), "", "", 0);
         }
-        assert_eq!(h.len(), MAX_VISITS);
+        assert_eq!((h.len(), h.count("")), (MAX_VISITS, MAX_VISITS));
         assert_eq!(h.visits[0].url, "https://example.org/1", "the oldest went");
     }
 
@@ -376,6 +423,38 @@ mod tests {
     }
 
     #[test]
+    fn each_profiles_count_follows_its_visits() {
+        let mut h = history();
+        let day = 86_400;
+        let counts = |h: &History| {
+            let counts = ["", "work", "home"].map(|p| h.count(p));
+            let listed = ["", "work", "home"].map(|p| h.newest(p).count());
+            assert_eq!(counts, listed);
+            counts
+        };
+        h.record("https://example.org/a", "", "", 0);
+        // The same visit again, and one that is no visit at all.
+        h.record("https://example.org/a", "", "", 10);
+        h.record("about:blank", "", "", 10);
+        h.record("https://example.org/a", "", "work", 20);
+        h.record("https://example.org/b", "", "work", 3 * day);
+        h.record("https://example.org/c", "", "home", 3 * day);
+        h.record("https://example.org/d", "", "home", 3 * day);
+        assert_eq!(counts(&h), [1, 2, 2]);
+        let id = h.newest("work").next().unwrap().id.clone();
+        assert!(h.remove(&id));
+        assert_eq!(counts(&h), [1, 1, 2]);
+        assert!(h.prune(1, 3 * day));
+        assert_eq!(counts(&h), [0, 0, 2]);
+        h.record("https://example.org/e", "", "", 3 * day);
+        assert!(h.clear(Some("home")));
+        assert_eq!(counts(&h), [1, 0, 0]);
+        h.record("https://example.org/f", "", "work", 3 * day);
+        assert!(h.clear(None));
+        assert_eq!(counts(&h), [0, 0, 0]);
+    }
+
+    #[test]
     fn visits_saved_without_a_profile_are_the_default_profiles() {
         let dir = crate::files::test_dir("history-profiles");
         crate::files::private_dir(&dir).unwrap();
@@ -383,7 +462,7 @@ mod tests {
         std::fs::write(dir.join("history.json"), old).unwrap();
         let mut h = History::load(&dir);
         let ids: Vec<_> = h.newest("").map(|v| v.id.as_str()).collect();
-        assert_eq!(ids, ["v1"]);
+        assert_eq!((ids, h.count("")), (vec!["v1"], 1));
         // Only another profile's visit names its profile in the file.
         h.record("https://example.org/w", "", "work", 6);
         h.save();
@@ -432,14 +511,22 @@ mod tests {
         assert_eq!(s.shown_history_profile(), "");
         s.sidebar.spaces[0].profile_id.clone_from(&work);
         assert_eq!(s.shown_history_profile(), work);
+        // A view's "Clear" names a profile it showed: by id, or "" for the
+        // default one; an unknown id names none.
+        let main = s.default_profile_id();
+        assert_eq!(s.known_history_profile(&work), Some(work.clone()));
+        assert_eq!(s.known_history_profile(&main).as_deref(), Some(""));
+        assert_eq!(s.known_history_profile("").as_deref(), Some(""));
+        assert_eq!(s.known_history_profile("gone"), None);
         // A deleted profile takes its visits along; the main ones stay.
-        s.sidebar.spaces[0].profile_id = s.default_profile_id();
+        s.sidebar.spaces[0].profile_id = main;
         s.find_tab_mut("b").unwrap().profile_id = None;
         s.sidebar.favorites.retain(|f| f.profile_id != work);
         s.minis.clear();
         assert!(s.delete_profile(&work));
         assert_eq!(s.history.len(), 1);
         assert_eq!(visits(&s, ""), [visit("a", "")]);
+        assert_eq!(s.known_history_profile(&work), None);
     }
 
     #[test]

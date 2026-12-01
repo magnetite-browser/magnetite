@@ -47,10 +47,12 @@ and address. Switching to a space of another profile shows that profile's.
 With more than one lasting profile, the profile's name stands beside the
 title, as beside the space's name in the sidebar. A click opens the page as
 a new Today tab in the current space (`Cmd`+click: in the background). The
-× on a row removes that visit; "Clear" at the top removes all visits of the
-profile after a second click, and leaves the other profiles' alone. In a
-space of a private profile, and in the private space, the view is empty and
-says that such pages leave no history.
+× on a row removes that visit. "Clear" at the top asks "Clear for this
+profile?"; a second click removes all visits of the profile shown, and
+leaves the other profiles' alone. Another profile coming in front, by a
+space switch, drops a "Clear" that waits for its second click, and the
+search with it. In a space of a private profile, and in the private space,
+the view is empty and says that such pages leave no history.
 
 The command bar finds the visits of the current space's profile too, below
 tabs and bookmarks (`command-bar.md`).
@@ -70,7 +72,10 @@ profiles and has "Clear history", which removes all of them after a second
 click. The period is this device's and does not sync.
 
 Deleting a lasting profile (Settings → Profiles, `spaces.md`) deletes its
-visits with it, at once.
+visits with it, at once. Visits recorded before histories were per profile
+belong to the default profile ("Main") wherever their pages ran, so they
+stay when another profile is deleted; "Clear" in Main's history view, or
+Settings' "Clear history", removes them.
 
 ## Data
 

@@ -378,7 +378,7 @@ impl AppState {
             sidebar_visible: self.sidebar_visible,
             archive_count: self.archive.len(),
             device_tabs: &self.device_tabs,
-            history_count: self.history.newest(&self.shown_history_profile()).count(),
+            history_count: self.history.count(&self.shown_history_profile()),
             panes: self.visible_panes(),
             split: self.visible_split(),
             splits: self.live_splits().collect(),

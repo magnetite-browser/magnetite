@@ -583,9 +583,13 @@ pub(super) enum UiCommand {
     RemoveHistory {
         id: String,
     },
-    /// Forget the visits of the profile in front (the history view's
-    /// "Clear"); `all`: of every profile (Settings).
+    /// Forget the visits of `profile`, the one the history view shows (its
+    /// id, `""`: the default profile), so a view a space switch has not
+    /// reached yet clears only what it showed; `all`: of every profile
+    /// (Settings). One of them is needed.
     ClearHistory {
+        #[serde(default)]
+        profile: Option<String>,
         #[serde(default)]
         all: bool,
     },
@@ -1870,15 +1874,22 @@ impl MagnetiteApp {
                 });
                 if removed {
                     self.show_state(engine);
+                    self.tell_settings_pages(engine);
                 }
             }
-            UiCommand::ClearHistory { all } => {
+            UiCommand::ClearHistory { profile, all } => {
                 self.with_state(|s| {
-                    let profile = (!all).then(|| s.shown_history_profile());
+                    let profile = match profile {
+                        _ if all => None,
+                        Some(p) => Some(s.known_history_profile(&p).ok_or("unknown profile")?),
+                        None => return Err("clear_history needs a profile or all"),
+                    };
                     s.history.clear(profile.as_deref());
                     s.history.save();
-                });
+                    Ok(())
+                })?;
                 self.show_state(engine);
+                self.tell_settings_pages(engine);
             }
             UiCommand::ClearDnsCache => {
                 return Ok(json!({ "cleared": magnetite_engine::clear_dns_cache() }));
@@ -2059,6 +2070,8 @@ impl MagnetiteApp {
                     return Err("profile is in use or the default".into());
                 }
                 self.push_state(engine);
+                // Its visits went with it: the number of all visits changed.
+                self.tell_settings_pages(engine);
             }
             UiCommand::SetSpaceSynced { id, synced } => {
                 // The private space is never synced: there is nothing to set.

@@ -9,7 +9,7 @@
   "history": {
     "title": "Verlauf",
     "clear": "Löschen",
-    "clear_confirm": "Alles löschen?",
+    "clear_confirm": "Für dieses Profil löschen?",
     "search": "Verlauf durchsuchen",
     "remove": "Aus dem Verlauf entfernen",
     "no_match": "Keine passenden Seiten.",

@@ -302,9 +302,10 @@ impl AppState {
     }
 
     /// Delete profile `id` on this device, unless it is the default one or
-    /// still in use. Its visits go with it (for the caller to save), its
-    /// data folder at the next start, before any page could open it
-    /// (`deleted_profile_data`). False if the profile stays.
+    /// still in use. Its visits go with it (for the caller to save; those
+    /// recorded before visits named a profile are the default profile's and
+    /// stay), its data folder at the next start, before any page could open
+    /// it (`deleted_profile_data`). False if the profile stays.
     pub fn delete_profile(&mut self, id: &str) -> bool {
         let profiles = &self.sidebar.profiles;
         if !profiles.iter().any(|p| p.id == id && !p.is_default) || self.profile_in_use(id) {

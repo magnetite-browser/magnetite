@@ -9,7 +9,7 @@
   "history": {
     "title": "History",
     "clear": "Clear",
-    "clear_confirm": "Clear all?",
+    "clear_confirm": "Clear for this profile?",
     "search": "Search history",
     "remove": "Remove from history",
     "no_match": "No matching pages.",

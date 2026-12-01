@@ -207,7 +207,8 @@ Persistent profiles can be renamed in Settings → Profiles, and deleted there
 once nothing uses them: no space, no favorite, no mini window, and no tab
 or peek that was opened from a page of that profile and still runs in it. The same holds
 for the clean-up of private profiles. A deleted profile's visits go with it
-at once. The data folder of a profile deleted
+at once; those recorded before histories were per profile are Main's and
+stay (`history.md`). The data folder of a profile deleted
 here is removed at the next start, before any page opens; no other folder
 is ever removed, so a state file that could not be read costs no profile
 its logins. Deleting counts for this device: with sync on, the other

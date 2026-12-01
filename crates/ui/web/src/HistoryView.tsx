@@ -9,10 +9,11 @@ import { language, t } from "./i18n";
  * The history of profile `profile`, the current space's, in place of the
  * sidebar: visits by day, newest first. `count` is the number of its visits
  * in the app's state: the list is asked for again when it changes (a page
- * visited, a visit removed) or when another profile comes in front. `badge`
- * names the profile beside the title; a private profile has no history.
- * A click opens the page as a new tab in the current space (⌘-click: in the
- * background).
+ * visited, a visit removed). Mounted per profile (`key`): another profile in
+ * front starts a new view, without the last one's list or armed "Clear".
+ * `badge` names the profile beside the title; a private profile has no
+ * history. A click opens the page as a new tab in the current space
+ * (⌘-click: in the background).
  */
 export function HistoryView({ count, profile, badge, privateProfile, onClose }: { count: number; profile: Id; badge?: ReactNode; privateProfile: boolean; onClose: () => void }) {
   const [query, setQuery] = useState("");
@@ -30,7 +31,7 @@ export function HistoryView({ count, profile, badge, privateProfile, onClose }: 
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, count, profile]);
+  }, [query, count]);
 
   const groups = groupByDay(items ?? [], (it) => it.visited_at);
   const open = (url: string, background: boolean) => send({ cmd: "new_tab", url, background });
@@ -40,7 +41,9 @@ export function HistoryView({ count, profile, badge, privateProfile, onClose }: 
   const clear = () => {
     if (!confirming) return setConfirming(true);
     setConfirming(false);
-    send({ cmd: "clear_history" }).then(() => setItems([]));
+    // The profile shown, not the one in front: a space switch on its way
+    // here cannot clear another profile.
+    send({ cmd: "clear_history", profile }).then(() => setItems([]));
   };
 
   return (

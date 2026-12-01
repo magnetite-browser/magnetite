@@ -710,8 +710,9 @@ export type Command =
   /** The visits of the current space's profile. */
   | { cmd: "history"; query?: string }
   | { cmd: "remove_history"; id: Id }
-  /** Forget the visits of the current space's profile; `all`: of every profile. */
-  | { cmd: "clear_history"; all?: boolean }
+  /** Forget the visits of the profile the history view shows (its id, "": the default profile); `all`: of every profile (Settings). */
+  | { cmd: "clear_history"; profile: Id }
+  | { cmd: "clear_history"; all: true }
   /** Forget every address Chromium has looked up (Settings → Network). */
   | { cmd: "clear_dns_cache" }
   | { cmd: "show_history" }

@@ -230,7 +230,7 @@ export function App() {
   if (panel === "history") {
     const privateProfile = isPrivate || state.sidebar.profiles.some((p) => p.id === space.profile_id && p.ephemeral);
     const badge = spaceProfile && <ProfileBadge profiles={state.sidebar.profiles} profile={spaceProfile} />;
-    return library(<HistoryView count={state.history_count} profile={space.profile_id} badge={badge} privateProfile={privateProfile} onClose={closePanel} />);
+    return library(<HistoryView key={space.profile_id} count={state.history_count} profile={space.profile_id} badge={badge} privateProfile={privateProfile} onClose={closePanel} />);
   }
   if (panel === "bookmarks") return library(<BookmarksView state={state} onClose={closePanel} />);
 
