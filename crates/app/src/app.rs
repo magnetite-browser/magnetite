@@ -104,6 +104,9 @@ pub struct MagnetiteApp {
     start_loads: Mutex<tabs::StartLoads>,
     /// The cameras and microphones the main UI page last reported.
     media_devices: Mutex<MediaDevices>,
+    /// The menu the menu window shows (`UiCommand::MenuWindow`), as the
+    /// sidebar sent it.
+    menu_window: Mutex<Value>,
 }
 
 /// The cameras and microphones connected now, as Chromium names them, for
@@ -301,6 +304,7 @@ impl MagnetiteApp {
             }),
             start_loads: Mutex::default(),
             media_devices: Mutex::default(),
+            menu_window: Mutex::default(),
         }
     }
 

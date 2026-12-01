@@ -26,7 +26,7 @@ export function MediaBar({ entries }: { entries: MediaEntry[] }) {
               <span className="min-w-0 flex-1 truncate">{title}</span>
             </button>
             <button className="ib sm" title={t("sidebar.media.previous")} onClick={() => send({ cmd: "media", id: tab.id, action: "previous" })}><SkipBack width={14} height={14} /></button>
-            <button className="ib sm" title={media.playing ? t("sidebar.media.pause") : t("sidebar.media.play")} onClick={() => send({ cmd: "media", id: tab.id, action: media.playing ? "pause" : "play" })}>
+            <button className="ib sm" data-play title={media.playing ? t("sidebar.media.pause") : t("sidebar.media.play")} onClick={() => send({ cmd: "media", id: tab.id, action: media.playing ? "pause" : "play" })}>
               {media.playing ? <Pause width={14} height={14} /> : <Play width={14} height={14} />}
             </button>
             <button className="ib sm" title={t("sidebar.media.next")} disabled={!media.can_next} onClick={() => send({ cmd: "media", id: tab.id, action: "next" })}><SkipForward width={14} height={14} /></button>

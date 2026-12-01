@@ -224,6 +224,9 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
       {!draft.top_bar && (
         <Toggle label={t("settings.appearance.extension_bar.label")} hint={t("settings.appearance.extension_bar.hint")} checked={draft.extension_bar} onChange={(on) => set({ extension_bar: on }, true)} />
       )}
+      {draft.top_bar && (
+        <Toggle label={t("settings.appearance.slim_sidebar.label")} hint={t("settings.appearance.slim_sidebar.hint")} checked={draft.slim_sidebar} onChange={(on) => set({ slim_sidebar: on }, true)} />
+      )}
       <Field side label={t("settings.appearance.frame.label")} hint={t("settings.appearance.frame.hint")}>
         <div className="seg">
           {PAGE_FRAMES.map(([label, frame]) => (
@@ -247,9 +250,11 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
           ))}
         </div>
       </Field>
-      <Field side label={t("settings.appearance.sidebar_width.label")} hint={t("settings.appearance.sidebar_width.hint")}>
-        <Slider value={draft.sidebar_width} min={220} max={360} step={4} unit=" pt" reset={264} onChange={(v, now) => (now ? set({ sidebar_width: v }, true) : preview({ sidebar_width: v }))} />
-      </Field>
+      {!(draft.top_bar && draft.slim_sidebar) && (
+        <Field side label={t("settings.appearance.sidebar_width.label")} hint={t("settings.appearance.sidebar_width.hint")}>
+          <Slider value={draft.sidebar_width} min={220} max={360} step={4} unit=" pt" reset={264} onChange={(v, now) => (now ? set({ sidebar_width: v }, true) : preview({ sidebar_width: v }))} />
+        </Field>
+      )}
       </Group>
       <Group>
         <Field side label={t("settings.appearance.colours_link.label")} hint={t("settings.appearance.colours_link.hint")}>

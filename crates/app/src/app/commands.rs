@@ -911,6 +911,30 @@ pub(super) enum UiCommand {
         #[serde(default)]
         dev_bar: bool,
     },
+    /// Show a menu of the sidebar's in a window of its own, `width` by
+    /// `height` at (`x`, `y`) in the sidebar page's coordinates: the slim
+    /// sidebar has no room for one. `menu` is its rows, without what they
+    /// do: a pick names its place back to the sidebar (`MenuPick`).
+    MenuWindow {
+        menu: Value,
+        x: i32,
+        y: i32,
+        width: i32,
+        height: i32,
+    },
+    /// The menu window asks for its menu.
+    GetMenu,
+    /// The slim sidebar takes its full width (`on`) while it shows what
+    /// needs the room (a library view, a name being edited), or goes back.
+    SlimExpand {
+        on: bool,
+    },
+    /// A row of the menu window was picked: `token` names the menu, `path`
+    /// the row (its place, and in an opened list its place there).
+    MenuPick {
+        token: String,
+        path: Vec<usize>,
+    },
     /// A sidebar pop-up opened: give the sidebar keyboard focus.
     FocusSidebar,
     /// A press on the top bar or the developer bar (Linux): the page gets
@@ -1169,6 +1193,7 @@ impl MagnetiteApp {
     /// laid out with the sidebar on the right and no bar for the window's
     /// buttons.
     pub(super) fn apply_layout(engine: &Engine, appearance: &crate::state::Appearance) {
+        engine.set_sidebar_width(appearance.docked_width());
         let side = appearance.docked_side();
         if appearance.top_bar {
             engine.set_top_bar_visible(true);
@@ -2242,7 +2267,6 @@ impl MagnetiteApp {
                     }
                     Ok::<_, String>((settings, code_changed))
                 })?;
-                engine.set_sidebar_width(settings.appearance.sidebar_width);
                 Self::apply_layout(engine, &settings.appearance);
                 engine.set_page_frame(settings.appearance.page_frame);
                 engine
@@ -2364,6 +2388,31 @@ impl MagnetiteApp {
                     id.unwrap_or_default()
                 );
                 engine.open_bar_popup(dev_bar, &url, (x, y), (width, height));
+            }
+            UiCommand::MenuWindow {
+                menu,
+                x,
+                y,
+                width,
+                height,
+            } => {
+                *lock(&self.menu_window) = menu;
+                engine.open_sidebar_popup(
+                    "magnetite://ui/popup?kind=menu",
+                    (x, y),
+                    (width, height),
+                );
+            }
+            UiCommand::GetMenu => return Ok(lock(&self.menu_window).clone()),
+            UiCommand::SlimExpand { on } => {
+                let a = self.with_state(|s| s.settings.appearance.clone());
+                if a.slim() {
+                    let full = crate::state::Appearance::sidebar_width(a.sidebar_width);
+                    engine.set_sidebar_width(if on { full } else { a.docked_width() });
+                }
+            }
+            UiCommand::MenuPick { token, path } => {
+                Self::ui_call(engine, "menuPick", &json!({ "token": token, "path": path }));
             }
             UiCommand::FocusSidebar => engine.focus_sidebar(),
             UiCommand::BarPressed => {
@@ -2687,6 +2736,10 @@ impl MagnetiteApp {
                 self.show_prompts(engine);
             }
             UiCommand::SidebarWidth { width, done } => {
+                // The slim sidebar has no edge to drag.
+                if self.with_state(|s| s.settings.appearance.slim()) {
+                    return Ok(json!({ "ok": false }));
+                }
                 let width = crate::state::Appearance::sidebar_width(width);
                 engine.set_sidebar_width(width);
                 if done {

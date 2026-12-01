@@ -416,6 +416,11 @@ fn site_names(sites: &[String]) -> Vec<String> {
     sites
 }
 
+/// Width of the slim sidebar in points at the default text size: a 44 px
+/// tile around each 28 px icon, and the list's padding (`index.css`,
+/// `[data-slim]`).
+pub const SLIM_SIDEBAR_WIDTH: u32 = 60;
+
 /// How the sidebar and Magnetite's own pages look (Settings → Appearance).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
@@ -436,6 +441,10 @@ pub struct Appearance {
     /// A row of extension icons below the sidebar's address, in place of
     /// the icons in its title band.
     pub extension_bar: bool,
+    /// The docked sidebar shows only icons (`SLIM_SIDEBAR_WIDTH`). Counts
+    /// only with the top bar (`slim`), which holds what needs the width:
+    /// the window's buttons, navigation and the address.
+    pub slim_sidebar: bool,
     /// When the frame shows around the pages; without it they reach the
     /// window's edges.
     pub page_frame: magnetite_engine::PageFrame,
@@ -480,6 +489,7 @@ impl Default for Appearance {
             top_bar: false,
             sidebar_side: magnetite_engine::SidebarSide::Left,
             extension_bar: false,
+            slim_sidebar: false,
             page_frame: magnetite_engine::PageFrame::Always,
             looks: BTreeMap::new(),
         }
@@ -495,6 +505,21 @@ impl Appearance {
             self.sidebar_side
         } else {
             magnetite_engine::SidebarSide::Left
+        }
+    }
+
+    /// Whether the docked sidebar is slim now: chosen, and the top bar on.
+    pub fn slim(&self) -> bool {
+        self.slim_sidebar && self.top_bar
+    }
+
+    /// The docked sidebar's width in points: the slim one, which grows with
+    /// the text size as its icons do, or the one dragged or chosen.
+    pub fn docked_width(&self) -> u32 {
+        if self.slim() {
+            (SLIM_SIDEBAR_WIDTH * self.text_scale.clamp(85, 130)).div_ceil(100)
+        } else {
+            Self::sidebar_width(self.sidebar_width)
         }
     }
 
@@ -1390,6 +1415,25 @@ mod tests {
         // Saved before the choice existed: on the left.
         let older: Appearance = serde_json::from_str(r#"{"top_bar":true}"#).unwrap();
         assert_eq!(older.docked_side(), SidebarSide::Left);
+    }
+
+    /// The slim sidebar counts only with the top bar, which holds the
+    /// window's buttons and the address, and grows with the text size.
+    #[test]
+    fn the_sidebar_is_slim_only_with_the_top_bar() {
+        let slim: Appearance =
+            serde_json::from_str(r#"{"slim_sidebar":true,"sidebar_width":300}"#).unwrap();
+        assert_eq!(slim.docked_width(), 300);
+        let bar = Appearance {
+            top_bar: true,
+            ..slim
+        };
+        assert_eq!(bar.docked_width(), SLIM_SIDEBAR_WIDTH);
+        let large = Appearance {
+            text_scale: 130,
+            ..bar
+        };
+        assert_eq!(large.docked_width(), 78);
     }
 
     #[test]

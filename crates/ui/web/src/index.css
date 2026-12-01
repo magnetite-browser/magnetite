@@ -979,3 +979,43 @@ html[data-sorting], html[data-sorting] * { cursor: grabbing !important; user-sel
 .set-glyphs button { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 7px; color: var(--secondary); }
 .set-glyphs button:hover { background: rgba(255,255,255,0.1); color: var(--fg); }
 .set-glyphs button[data-active] { background: var(--accent-soft); color: var(--accent); }
+
+/* ---- The slim sidebar (Settings → Appearance → "Slim sidebar", with the top bar): only icons, 28 px in
+   tiles 44 px tall; the app sets its width (`SLIM_SIDEBAR_WIDTH`). Names show in the system's label, menus in a
+   window of their own (menuWindow.tsx). ---- */
+[data-slim] .favs-flow { grid-template-columns: 1fr; gap: 4px; }
+[data-slim] .fav { height: 44px; }
+[data-slim] .fav-split { grid-auto-flow: row; grid-auto-rows: 36px; height: auto; }
+[data-slim] .fav-page + .fav-page::before { left: 7px; right: 7px; top: -1.5px; bottom: auto; width: auto; height: 1px; }
+[data-slim] .favicon, [data-slim] .favicon img, [data-slim] .home-btn { width: 28px; height: 28px; }
+[data-slim] .favicon { border-radius: 7px; font-size: 15px; line-height: 28px; }
+[data-slim] .favicon .spinner { width: 14px; height: 14px; }
+[data-slim] .row { height: 44px; padding: 0; justify-content: center; gap: 0; }
+/* The icon stays: the favicon, or the folder's and the new tab's glyph. */
+[data-slim] .row > :not(.favicon, .home-btn, .icon-slot) { display: none; }
+[data-slim] .row .icon-slot { width: 28px; height: 28px; }
+[data-slim] .row .icon-slot svg { width: 20px; height: 20px; }
+/* Unread: a dot at the icon's corner in place of the bold title. */
+[data-slim] .row:has(> .title[data-unread])::after { content: ""; position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--space, var(--accent)); }
+/* A split stacks its pages, each a tile of its own. */
+[data-slim] .split-row { flex-direction: column; height: auto; }
+[data-slim] .split-cell { flex: none; height: 36px; justify-content: center; padding: 0; }
+[data-slim] .split-cell > :not(.favicon) { display: none; }
+[data-slim] .split-cell .favicon, [data-slim] .split-cell .favicon img { width: 22px; height: 22px; }
+[data-slim] .split-row:not([data-on-screen]) .split-cell + .split-cell::before { left: 8px; right: 8px; top: -1px; bottom: auto; width: auto; height: 1px; }
+[data-slim] .space-title { justify-content: center; padding: 0; margin: 10px 0.5rem 0; }
+[data-slim] .space-title > :not(:first-child) { display: none; }
+[data-slim] .space-title > :first-child { width: 28px; height: 28px; }
+[data-slim] .space-title > :first-child svg { width: 18px; height: 18px; }
+[data-slim] .divider { margin: 4px 10px; }
+[data-slim] .divider button { display: none; }
+[data-slim] .media { flex-direction: column; height: auto; padding: 4px 0; gap: 2px; }
+[data-slim] .media-src { flex: none; justify-content: center; height: 36px; padding: 0; }
+[data-slim] .media-src > :not(.favicon) { display: none; }
+[data-slim] .media > .ib:not([data-play]) { display: none; }
+[data-slim] .footer { flex-direction: column; height: auto; padding: 6px 0 10px; gap: 4px; }
+[data-slim] .footer > .scroll { flex: none; }
+/* The icon is all a row shows: an unloaded page keeps its colours, a little faded. */
+[data-slim] :is(.row, .split-cell)[data-unloaded] .favicon img, [data-slim] :is(.fav, .fav-page)[data-unloaded] img { filter: none; opacity: 0.75; }
+/* An open folder's tabs sit on a faint ground below its icon: the indent that tells them apart has no room. */
+[data-slim] .folder-kids { margin-bottom: 4px; border-radius: 10px; background: rgba(255,255,255,0.04); }

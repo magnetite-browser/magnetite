@@ -27,6 +27,8 @@ export interface RowContext {
   inSplit: Set<string>;
   /** Open the glyph picker at `at`; `onPick(null)` asks for the default icon. */
   pickIcon: (at: { x: number; y: number }, current: string | undefined, onPick: (glyph: string | null) => void, allowDefault?: boolean) => void;
+  /** The slim sidebar: rows show their icon only, and the system's label names them. */
+  slim: boolean;
 }
 
 
@@ -355,8 +357,10 @@ function Favorites({ ctx, list, tiles, flow, before, joining, profile, color }: 
           onClick: () => send(fav.panel ? { cmd: "toggle_web_panel", id: fav.id } : { cmd: "activate_tab", id: fav.id }),
           onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); flow.noTip(); ctx.openMenu(e.clientX, e.clientY, tabMenu(ctx, fav, "favorites", { x: e.screenX, y: e.screenY })); },
           // The name and the profile show in a label of the lists' own, sooner than the system's would.
-          onMouseEnter: (e: React.MouseEvent<HTMLElement>) => flow.tip(fav, e.currentTarget, profile, color, notes),
+          // The slim sidebar has no room for it: the system's label there.
+          onMouseEnter: (e: React.MouseEvent<HTMLElement>) => !ctx.slim && flow.tip(fav, e.currentTarget, profile, color, notes),
           onMouseLeave: flow.noTip,
+          title: ctx.slim ? [fav.title || hostOf(fav.url), profile, ...notes].filter(Boolean).join(" · ") : undefined,
           "aria-label": [fav.title || hostOf(fav.url), profile, ...notes].filter(Boolean).join(" · "),
           children: <><Favicon url={fav.url} src={rt?.favicon} loading={rt?.loading} />{!!unread && <span className="fav-unread" aria-hidden>{countLabel(unread)}</span>}</>,
         };
@@ -561,7 +565,7 @@ const TabRowInner = memo(
           e.preventDefault();
           ctx.openMenu(e.clientX, e.clientY, tabMenu(ctx, tab, section, { x: e.screenX, y: e.screenY }, snoozable));
         }}
-        title={tab.url}
+        title={ctx.slim ? `${tab.title || hostOf(tab.url)}\n${tab.url}` : tab.url}
         data-folder={folderId}
       >
         {preview ? (
@@ -946,7 +950,7 @@ export function FolderRow({ ctx, folder, index, depth, parentId, onDropAt }: { c
         {!open && count > 0 && <span className="meta">{count}</span>}
       </div>
       {open && (
-        <div style={{ paddingLeft: depth < 2 ? 16 : 8 }}>
+        <div className="folder-kids" style={{ paddingLeft: ctx.slim ? 0 : depth < 2 ? 16 : 8 }}>
           <NodeList ctx={ctx} nodes={folder.children} depth={depth + 1} folderId={folder.id} />
           {showSnoozed && snoozed.map((s) => <SnoozedRow key={s.url} folderId={folder.id} item={s} />)}
         </div>

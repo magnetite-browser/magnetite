@@ -4,6 +4,7 @@
 // Settings (`opens`), or Downloads while something downloads (a ring shows
 // the progress).
 import { useEffect, useId, useState } from "react";
+import { SEPARATOR, type MenuItem } from "./ContextMenu";
 import { Archive, BookmarkIcon, DownloadIcon, HistoryIcon, SettingsIcon } from "./Icons";
 import { onDownloads, send, type DownloadEntry, type LibraryView } from "./bridge";
 import { keysLabel, type ShortcutKeys } from "./settings/shortcutKeys";
@@ -43,7 +44,12 @@ function LibraryGlyph() {
   );
 }
 
-export function LibraryButton({ opens, keys, onOpen }: { opens: LibraryView; keys: ShortcutKeys; onOpen: (view: LibraryView) => void }) {
+/**
+ * The footer's button for bookmarks, history, downloads and the archive; a
+ * hover shows them all. The slim sidebar has no room for that: there a click
+ * opens them as a menu (`menu`).
+ */
+export function LibraryButton({ opens, keys, onOpen, menu }: { opens: LibraryView; keys: ShortcutKeys; onOpen: (view: LibraryView) => void; menu?: (x: number, y: number, items: MenuItem[]) => void }) {
   const [items, setItems] = useState<DownloadEntry[]>([]);
   useEffect(() => onDownloads(setItems), []);
   const running = items.filter((d) => d.status === "in_progress");
@@ -55,7 +61,23 @@ export function LibraryButton({ opens, keys, onOpen }: { opens: LibraryView; key
   const label = !busy ? t("sidebar.library_button.label") : running.length === 1 ? t("sidebar.library_button.downloading", { name: running[0]!.name }) : t("sidebar.library_button.downloading_files", { count: running.length });
   return (
     <div className="library">
-      <button className="ib lg" aria-label={label} onClick={() => onOpen(busy ? "downloads" : opens)}>
+      <button
+        className="ib lg"
+        aria-label={label}
+        title={menu ? label : undefined}
+        onClick={(e) => {
+          if (!menu) return onOpen(busy ? "downloads" : opens);
+          const r = e.currentTarget.getBoundingClientRect();
+          menu(r.left, r.top, [
+            { label: t("sidebar.library_button.bookmarks"), icon: <BookmarkIcon width={16} height={16} />, onClick: () => onOpen("bookmarks") },
+            { label: t("sidebar.library_button.history"), icon: <HistoryIcon width={16} height={16} />, hint: keysLabel(keys.history) || undefined, onClick: () => onOpen("history") },
+            { label: t("sidebar.library_button.downloads"), icon: <DownloadIcon width={16} height={16} />, hint: keysLabel(keys.downloads) || undefined, onClick: () => onOpen("downloads") },
+            { label: t("sidebar.library_button.archive"), icon: <Archive width={16} height={16} />, onClick: () => onOpen("archive") },
+            SEPARATOR,
+            { label: t("common.settings"), icon: <SettingsIcon width={16} height={16} />, hint: keysLabel(keys.settings) || undefined, onClick: () => void send({ cmd: "new_tab", url: "magnetite://ui/settings" }) },
+          ]);
+        }}
+      >
         {busy ? (
           <>
             <DownloadIcon width={18} height={18} />
@@ -67,7 +89,7 @@ export function LibraryButton({ opens, keys, onOpen }: { opens: LibraryView; key
           <LibraryGlyph />
         )}
       </button>
-      <div className="library-pop" role="menu">
+      {!menu && <div className="library-pop" role="menu">
         <button role="menuitem" onClick={() => onOpen("bookmarks")}>
           <BookmarkIcon width={18} height={18} />
           {t("sidebar.library_button.bookmarks")}
@@ -92,7 +114,7 @@ export function LibraryButton({ opens, keys, onOpen }: { opens: LibraryView; key
           {t("common.settings")}
           <span className="hint">{keysLabel(keys.settings)}</span>
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

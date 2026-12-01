@@ -795,6 +795,42 @@ impl Engine {
         self.open_overlay_with(bounds, url, 12.0, true, true)
     }
 
+    /// Open `url` in an overlay `width` by `height`, its top-left at (`x`,
+    /// `y`) in the sidebar page's coordinates (the floating one's while it is
+    /// out) and kept inside the window: the slim sidebar's menus, which its
+    /// narrow page cannot hold.
+    pub fn open_sidebar_popup(
+        &self,
+        url: &str,
+        (x, y): (i32, i32),
+        (width, height): (i32, i32),
+    ) -> bool {
+        let float = self.float_sidebar_shown();
+        let page = {
+            let inner = self.lock();
+            if float {
+                inner
+                    .win
+                    .float_bar
+                    .as_ref()
+                    .map(|f| View::from(&f.view).bounds_in_screen())
+            } else {
+                (inner.win.frame.as_ref()).map(|f| View::from(&f.sidebar_view).bounds_in_screen())
+            }
+        };
+        let (Some(page), Some(frame)) = (page, self.frame_window()) else {
+            return false;
+        };
+        let w = frame.bounds();
+        let bounds = Rect {
+            x: (page.x + x).clamp(w.x, (w.x + w.width - width).max(w.x)),
+            y: (page.y + y).clamp(w.y, (w.y + w.height - height).max(w.y)),
+            width,
+            height,
+        };
+        self.open_overlay_with(bounds, url, 12.0, true, true)
+    }
+
     /// Open the system share menu for `url` at (`x`, `y`) on the screen
     /// (DIP), over the frame window: where the pointer was, whichever of our
     /// pages it was over (the sidebar, the floating one, a bar's pop-up).
