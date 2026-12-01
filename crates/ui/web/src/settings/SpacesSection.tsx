@@ -31,7 +31,7 @@ const PRIVATE = "\u0000private";
  * "A new profile" twice makes two to tell apart.
  */
 function freshProfileName(info: Info, name: string) {
-  const taken = new Set(info.profiles.filter((p) => !p.ephemeral).map((p) => profileName(p)));
+  const taken = new Set(info.profiles.filter((p) => !p.ephemeral && !p.isolated).map((p) => profileName(p)));
   let fresh = name;
   for (let n = 2; taken.has(fresh); n++) fresh = `${name} ${n}`;
   return fresh;
@@ -61,7 +61,7 @@ function profileOption(info: Info, p: Profile): PickOption {
  */
 function profileOptions(info: Info, item: "space" | "favorite", fresh?: string): PickOption[] {
   return [
-    ...info.profiles.filter((p) => !p.ephemeral).map((p) => profileOption(info, p)),
+    ...info.profiles.filter((p) => !p.ephemeral && !p.isolated).map((p) => profileOption(info, p)),
     { value: NEW, label: t("spaces.profile_choice.new"), hint: fresh ? t("spaces.profile_choice.new_named", { name: fresh }) : item === "favorite" ? t("spaces.profile_choice.new_after_site") : t("spaces.profile_choice.new_after_space"), apart: true },
     ...(item === "favorite" ? [{ value: PRIVATE, label: t("spaces.profile_choice.private"), hint: t("spaces.profile_choice.private_hint") }] : []),
   ];
@@ -205,7 +205,7 @@ function SpacePage({ info, space, update, reload, open }: { info: Info; space: S
 /** The list of spaces. */
 function SpaceList({ info, reload, open }: { info: Info; reload: () => Promise<unknown>; open: (section: string, item?: string) => void }) {
   const [name, setName] = useState("");
-  const kept = info.profiles.filter((p) => !p.ephemeral);
+  const kept = info.profiles.filter((p) => !p.ephemeral && !p.isolated);
   // The profile the new space gets; it stays chosen for the next one. One
   // that is gone since falls back to the main profile.
   const [spaceProfile, setSpaceProfile] = useState<string>();
@@ -308,7 +308,7 @@ function SpaceList({ info, reload, open }: { info: Info; reload: () => Promise<u
  * its own (`item` names it; without one, or once it is gone, the list).
  */
 export function ProfilesSection({ info, reload, item, open }: { info: Info; reload: () => Promise<unknown>; item?: string; open: (section: string, item?: string) => void }) {
-  const profile = item ? info.profiles.find((p) => p.id === item && !p.ephemeral) : undefined;
+  const profile = item ? info.profiles.find((p) => p.id === item && !p.ephemeral && !p.isolated) : undefined;
   return profile ? <ProfilePage key={profile.id} info={info} profile={profile} reload={reload} open={open} /> : <ProfileList info={info} reload={reload} open={open} />;
 }
 
@@ -410,7 +410,7 @@ function ProfilePage({ info, profile: p, reload, open }: { info: Info; profile: 
 
 /** The list of profiles. */
 function ProfileList({ info, reload, open }: { info: Info; reload: () => Promise<unknown>; open: (section: string, item?: string) => void }) {
-  const kept = info.profiles.filter((p) => !p.ephemeral);
+  const kept = info.profiles.filter((p) => !p.ephemeral && !p.isolated);
   const [profile, setProfile] = useState("");
   const addProfile = () => {
     const name = profile.trim();
@@ -699,7 +699,7 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
   // The profile the new favorite gets; it stays chosen for the next one. One
   // that is gone since falls back to the main profile.
   const [newProfile, setNewProfile] = useState<string>();
-  const kept = info.profiles.filter((p) => !p.ephemeral);
+  const kept = info.profiles.filter((p) => !p.ephemeral && !p.isolated);
   const chosen = newProfile && (newProfile === NEW || newProfile === PRIVATE || kept.some((p) => p.id === newProfile)) ? newProfile : main;
   const [adding, setAdding] = useState(false);
   const add = async () => {

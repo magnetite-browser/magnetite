@@ -61,6 +61,17 @@ impl AppState {
         Ok(())
     }
 
+    /// Keys spaces had before a later version gave an action the same keys
+    /// by default stay the spaces' (`Overrides::yield_default`). At start.
+    pub fn keep_space_keys(&mut self) {
+        let combos: Vec<Combo> = (self.sidebar.spaces.iter())
+            .filter_map(|sp| sp.shortcut.as_deref()?.parse::<Combo>().ok())
+            .collect();
+        for combo in combos {
+            self.settings.shortcuts.yield_default(combo);
+        }
+    }
+
     /// Take from the spaces the keys an action has got since: the action
     /// runs on them, so they would stay with the space unused.
     pub fn drop_shadowed_space_keys(&mut self) {
@@ -99,6 +110,17 @@ mod tests {
         }
         s.active_space = "a".into();
         s
+    }
+
+    #[test]
+    fn a_new_default_does_not_take_a_spaces_keys() {
+        let mut s = two_spaces();
+        let keys = Action::NewIsolatedTab.default_combo().unwrap();
+        // Saved before the action had these keys by default.
+        s.sidebar.spaces[1].shortcut = Some(keys.to_string());
+        s.keep_space_keys();
+        assert_eq!(s.settings.shortcuts.combo_of(Action::NewIsolatedTab), None);
+        assert_eq!(s.space_for_keys(keys).unwrap().id, "b");
     }
 
     #[test]

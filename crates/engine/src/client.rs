@@ -1155,7 +1155,8 @@ wrap_context_menu_handler! {
             }
             if self.kind == Kind::Content && command_id == OPEN_LINK_ISOLATED {
                 let Some(url) = params.map(|p| CefString::from(&p.link_url()).to_string()) else { return 0 };
-                Engine::global().emit(EngineEvent::OpenIsolatedRequested { url });
+                let from = Engine::global().content_id_for(browser.as_deref());
+                Engine::global().emit(EngineEvent::OpenIsolatedRequested { url, from, background: None });
                 return 1;
             }
             // Chromium would give the source a window of its own, and that

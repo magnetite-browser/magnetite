@@ -280,6 +280,11 @@ pub(super) enum UiCommand {
         #[serde(default)]
         background: bool,
     },
+    /// A copy of isolated tab `id` beside it, in its profile: the copy
+    /// shares its logins, as a tab its page opens does.
+    DuplicateIsolated {
+        id: String,
+    },
     /// Keep the data of isolated tab `id` from now on, or forget it with
     /// the tab (`AppState::preserve_isolated`).
     PreserveIsolated {
@@ -1434,8 +1439,29 @@ impl MagnetiteApp {
             } => {
                 self.open_url(engine, &url, background);
             }
+            // In the private space, whose tabs are isolated each, and for
+            // what is no web page (Magnetite's own run in the default
+            // profile), a plain new tab.
             UiCommand::NewIsolatedTab { url, background } => {
-                self.open_isolated(engine, &url, background, url_policy::Source::User);
+                let user = url_policy::Source::User;
+                if self.open_isolated(engine, &url, background, user).is_none() {
+                    self.open_url(engine, &url, background);
+                }
+            }
+            UiCommand::DuplicateIsolated { id } => {
+                let found = self.with_state(|s| {
+                    let profile = s.isolated_profile(&id)?.id.clone();
+                    Some((s.find_tab(&id)?.1.url.clone(), profile))
+                });
+                if let Some((url, profile)) = found {
+                    self.open_url_from(
+                        engine,
+                        &url,
+                        false,
+                        url_policy::Source::Stored,
+                        Some(&profile),
+                    );
+                }
             }
             UiCommand::PreserveIsolated { id, preserve } => {
                 self.preserve_isolated(engine, &id, preserve);
@@ -2036,9 +2062,10 @@ impl MagnetiteApp {
                 let contents = self.with_state(|s| {
                     s.fresh_private.remove(&profile);
                     // A space runs in a lasting profile: private browsing is
-                    // the private space's, which keeps its own.
-                    let lasting =
-                        (s.sidebar.profiles.iter()).any(|p| p.id == profile && !p.ephemeral);
+                    // the private space's, which keeps its own. Not an
+                    // isolated tab's either: it would share its logins.
+                    let lasting = (s.sidebar.profiles.iter())
+                        .any(|p| p.id == profile && !p.ephemeral && !p.isolated);
                     if !lasting || s.is_private_space(&id) {
                         return vec![];
                     }
@@ -2214,9 +2241,16 @@ impl MagnetiteApp {
                         s.fresh_private.remove(p);
                     }
                     // A tab of the private space keeps its own profile, and
-                    // no other tab gets one of those.
+                    // no other tab gets one of those; the same for an
+                    // isolated tab's (`preserve_isolated` moves those).
                     let private = |p: &String| s.private_profiles.contains(p);
-                    if s.in_private_space(&id) || profile.as_ref().is_some_and(private) {
+                    let isolated =
+                        |p: &String| (s.sidebar.profiles.iter()).any(|x| &x.id == p && x.isolated);
+                    let own_isolated = s.isolated_profile(&id).is_some();
+                    if s.in_private_space(&id)
+                        || own_isolated
+                        || profile.as_ref().is_some_and(|p| private(p) || isolated(p))
+                    {
                         return None;
                     }
                     // The default profile is the same as no override.
@@ -2319,8 +2353,18 @@ impl MagnetiteApp {
                         "new_tab_pages": new_tab_pages,
                         "sync_signed_in": sync::signed_in(s.data_dir()),
                         "settings": for_ui(json!({ "settings": s.settings }))["settings"],
-                        "profiles": s.sidebar.profiles.iter().filter(|p| !s.private_profiles.contains(&p.id) && !p.isolated).map(|p| {
+                        // A kept isolated tab's profile too, named after its
+                        // tab: its passwords and permissions are managed here.
+                        "profiles": s.sidebar.profiles.iter().filter(|p| !s.private_profiles.contains(&p.id) && (!p.isolated || !p.ephemeral)).map(|p| {
                             let mut profile = json!(p);
+                            if p.isolated {
+                                let tab = (s.sidebar.all_tabs().map(|t| (t.profile_id.as_ref(), &t.title)))
+                                    .chain(s.archive.iter().map(|a| (a.tab.profile_id.as_ref(), &a.tab.title)))
+                                    .find(|(own, _)| *own == Some(&p.id))
+                                    .map(|(_, title)| title.clone())
+                                    .unwrap_or_default();
+                                profile["name"] = json!(t!("app.names.isolated_for", title = tab));
+                            }
                             profile["synced"] = json!(!kept_profiles.contains(&p.id));
                             profile
                         }).collect::<Vec<_>>(),

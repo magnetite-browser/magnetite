@@ -43,7 +43,8 @@ export function profileRow(profiles: Snapshot["profiles"], current: string | und
     label: t("sidebar.tab_menu.profile"),
     hint: profileName(profiles.find((p) => p.id === current)),
     items: [
-      ...profiles.map((p): MenuLeaf => ({
+      // An isolated tab's profile is its own, to choose for nothing else.
+      ...profiles.filter((p) => !p.isolated).map((p): MenuLeaf => ({
         label: profileName(p),
         dot: p.color ? accentCss(p.color) : "",
         selected: p.id === current,
@@ -162,7 +163,8 @@ export function tabMenu(ctx: RowContext, tab: TabItem, section: Section, at: { x
       // as "Duplicate tab" in the command bar. A favorite's copy stays a favorite, in its profile.
       favorite
         ? { label: t("sidebar.tab_menu.duplicate_favorite"), onClick: () => send({ cmd: "duplicate_favorite", id: tab.id }) }
-        : { label: t("sidebar.tab_menu.duplicate"), onClick: () => send({ cmd: "new_tab", url: tab.url }) },
+        // An isolated tab's copy is isolated with it: it shares its logins.
+        : { label: t("sidebar.tab_menu.duplicate"), onClick: () => send(isolation ? { cmd: "duplicate_isolated", id: tab.id } : { cmd: "new_tab", url: tab.url }) },
     ],
     belongs: favorite
       ? [

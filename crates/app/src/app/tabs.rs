@@ -795,6 +795,19 @@ impl MagnetiteApp {
         background: bool,
         source: url_policy::Source,
     ) -> Option<String> {
+        self.open_isolated_below(engine, url, background, source, None)
+    }
+
+    /// As `open_isolated`, for a link the page of tab `below` opened: the
+    /// new tab goes below that one where Settings → Links says so.
+    fn open_isolated_below(
+        &self,
+        engine: &Engine,
+        url: &str,
+        background: bool,
+        source: url_policy::Source,
+        below: Option<&str>,
+    ) -> Option<String> {
         let url = if source == url_policy::Source::User {
             self.normalise_url(url)
         } else {
@@ -807,6 +820,9 @@ impl MagnetiteApp {
         }
         let id = self.with_state(|s| {
             let id = s.new_isolated_tab(&url, &url)?;
+            if let Some(below) = below {
+                s.place_below_opener(&id, below);
+            }
             if let Some(t) = s.find_tab_mut(&id) {
                 t.unread = background;
             }
@@ -816,6 +832,73 @@ impl MagnetiteApp {
             self.push_state(engine);
         } else {
             self.activate_tab(engine, &id);
+        }
+        Some(id)
+    }
+
+    /// Open link `url` that page `from` (if a page asked) wants in a new
+    /// isolated tab: in front or behind (`background`; `None` as Settings →
+    /// Links says for a link opened in a new tab), below the page's tab
+    /// where those settings say so, its page loading at once when they say
+    /// that. From a page of the private space, or with that in front and no
+    /// page, a new tab of the private space instead, isolated as each of
+    /// its tabs is. Returns the tab.
+    pub(super) fn open_isolated_link(
+        &self,
+        engine: &Engine,
+        url: &str,
+        from: Option<ContentId>,
+        background: Option<bool>,
+    ) -> Option<String> {
+        let opens = self.with_state(|s| s.settings.new_tab_links);
+        let background = background.unwrap_or(opens != NewTabLinks::Switch);
+        let page = from.and_then(|c| engine.content_context(c));
+        let (private, below) = self.with_state(|s| {
+            let private = match &page {
+                Some(context) => s.private_profiles.contains(context),
+                None => s.is_private_space(&s.active_space),
+            };
+            (
+                private,
+                from.and_then(|c| s.content_to_tab.get(&c).cloned()),
+            )
+        });
+        let source = url_policy::Source::Page;
+        let tab = if private {
+            self.open_private_space_tab(engine, url, background)
+        } else {
+            self.open_isolated_below(engine, url, background, source, below.as_deref())
+        }?;
+        if background && opens == NewTabLinks::Load {
+            self.load_out_of_sight(engine, &tab);
+        }
+        Some(tab)
+    }
+
+    /// `url` as a new tab of the private space, if it is open: in front
+    /// while that space is, else waiting there. Returns the tab.
+    fn open_private_space_tab(
+        &self,
+        engine: &Engine,
+        url: &str,
+        background: bool,
+    ) -> Option<String> {
+        if !url_policy::allowed(url, url_policy::Source::Page) {
+            return None;
+        }
+        let (id, shown) = self.with_state(|s| {
+            let space = s.private_space.clone()?;
+            let id = s.new_today_tab(&space, url, url);
+            let shown = s.active_space == space && !background;
+            if let Some(t) = s.find_tab_mut(&id) {
+                t.unread = !shown;
+            }
+            Some((id, shown))
+        })?;
+        if shown {
+            self.activate_tab(engine, &id);
+        } else {
+            self.push_state(engine);
         }
         Some(id)
     }
@@ -832,17 +915,32 @@ impl MagnetiteApp {
             &from,
             &to,
             Box::new(move |copied| {
-                if copied.is_none() {
-                    trace(|| "the isolated tab's cookies could not be read".to_string());
-                }
                 let Some(app) = super::global() else {
                     return;
                 };
                 let engine = Engine::global();
+                // Not read: the tabs stay where they are, logins and all,
+                // rather than move into an empty profile. The new one never
+                // joined the profiles; what Chromium made of it goes.
+                if copied.is_none() {
+                    trace(|| "the isolated tab's cookies could not be read".to_string());
+                    app.with_state(|s| s.drop_isolated_move(&moved));
+                    if moved.to.ephemeral {
+                        engine.forget_contexts(std::slice::from_ref(&moved.to.id));
+                    }
+                    let text = magnetite_ui::t!("app.notices.isolated_not_moved");
+                    Self::ui_call(engine, "notice", &serde_json::json!({ "text": text }));
+                    return;
+                }
                 for c in app.with_state(|s| s.move_isolated(&moved)) {
                     engine.close_content(c);
                 }
+                // Every window: one of the moved tabs may be on screen in
+                // another one than the current.
                 app.present(engine);
+                for win in engine.windows() {
+                    engine.in_window(win, || app.present_window(engine));
+                }
                 // Saved now (or no longer), and the old profile let go of.
                 app.push_state(engine);
             }),

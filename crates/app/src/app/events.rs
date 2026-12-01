@@ -338,22 +338,12 @@ impl EngineDelegate for MagnetiteApp {
                     engine.activate_frame();
                 }
             }
-            EngineEvent::OpenIsolatedRequested { url } => {
-                // As "Open Link in New Tab" opens, by Settings → Links.
-                let opens = self.with_state(|s| s.settings.new_tab_links);
-                let background = opens != NewTabLinks::Switch;
-                let source = url_policy::Source::Page;
-                // The private space's tabs are isolated each: a new one there.
-                let tab = if self.with_state(|s| s.is_private_space(&s.active_space)) {
-                    self.open_url_from(engine, &url, background, source, None)
-                } else {
-                    self.open_isolated(engine, &url, background, source)
-                };
-                if opens == NewTabLinks::Load
-                    && let Some(tab) = tab
-                {
-                    self.load_out_of_sight(engine, &tab);
-                }
+            EngineEvent::OpenIsolatedRequested {
+                url,
+                from,
+                background,
+            } => {
+                self.open_isolated_link(engine, &url, from, background);
             }
             EngineEvent::ExtensionTabOpened {
                 id,

@@ -71,14 +71,29 @@ impl AppState {
         })
     }
 
+    /// Give up `moved`: its cookies could not be copied. A new profile on
+    /// disk is noted as deleted, so its folder goes at the next start.
+    pub fn drop_isolated_move(&mut self, moved: &IsolatedMove) {
+        if !moved.to.ephemeral {
+            self.add_isolated_profile(&moved.to.id, true);
+            self.forget_profile(&moved.to.id);
+        }
+    }
+
     /// Carry out `moved`: its new profile joins the others, and every tab
     /// of the old one goes to it, the tab it was made for and those its
     /// pages opened, which share its logins. Peeks and mini windows stay
-    /// where they are until they close. Returns the page windows to close:
-    /// they load again in the new profile.
+    /// where they are until they close. When the data is to be forgotten,
+    /// the old profile's tabs in the archive go. Returns the page windows
+    /// to close: they load again in the new profile.
     pub fn move_isolated(&mut self, moved: &IsolatedMove) -> Vec<magnetite_engine::ContentId> {
         let (from, to) = (&moved.from.id, &moved.to.id);
         self.add_isolated_profile(to, !moved.to.ephemeral);
+        // Forgotten from now on: its tabs in the archive go too, or one
+        // brought back would keep the kept profile, and its logins, alive.
+        if moved.to.ephemeral {
+            (self.archive).retain(|a| a.tab.profile_id.as_ref() != Some(from));
+        }
         let tabs: Vec<Id> = (self.sidebar.all_tabs())
             .filter(|t| t.profile_id.as_ref() == Some(from))
             .map(|t| t.id.clone())
@@ -95,9 +110,10 @@ impl AppState {
 
     /// Drop the isolated profiles nothing uses any more: no tab, peek or
     /// mini window, and for a kept one no tab in the archive either, which
-    /// comes back in it. A lasting one's data folder goes at the next start
-    /// (`deleted_profile_data`). Returns the in-memory ones, whose contexts
-    /// the engine can let go of now.
+    /// comes back in it. A kept one is deleted as any profile is: its data
+    /// folder goes at the next start (`deleted_profile_data`). One in
+    /// memory just leaves the list, as a private tab's does, and is
+    /// returned for the engine to let go of its context now.
     pub fn prune_isolated_profiles(&mut self) -> Vec<Id> {
         let archived =
             |id: &str| (self.archive.iter()).any(|a| a.tab.profile_id.as_deref() == Some(id));
@@ -107,9 +123,11 @@ impl AppState {
             .collect();
         let mut in_memory = Vec::new();
         for (id, ephemeral) in unused {
-            self.forget_profile(&id);
             if ephemeral {
+                self.sidebar.profiles.retain(|p| p.id != id);
                 in_memory.push(id);
+            } else {
+                self.forget_profile(&id);
             }
         }
         in_memory
@@ -177,6 +195,45 @@ mod tests {
         s.content_to_tab.insert(7, id);
         s.record_visit(7, "https://bank.example/accounts");
         assert_eq!(s.history.len(), 0);
+    }
+
+    #[test]
+    fn an_isolated_profile_in_memory_is_saved_only_for_a_pinned_tab() {
+        let mut s = state();
+        let id = s.new_isolated_tab("https://bank.example/", "Bank").unwrap();
+        let profile = s.isolated_profile(&id).unwrap().id.clone();
+        let saved = |s: &crate::state::AppState| {
+            s.lasting_sidebar().profiles.iter().any(|p| p.id == profile)
+        };
+        assert!(
+            !saved(&s),
+            "a Today tab's profile in memory is not saved or synced"
+        );
+        // Pinned, as the sidebar pins it: out of Today, with a home page.
+        let space = &mut s.sidebar.spaces[0];
+        let at = space.today.iter().position(|t| t.id == id).unwrap();
+        let mut tab = space.today.remove(at);
+        tab.home_url = Some(tab.url.clone());
+        space.pinned.push(magnetite_core::SidebarNode::Tab(tab));
+        assert!(saved(&s), "a pinned isolated tab keeps its profile");
+    }
+
+    #[test]
+    fn forgetting_again_takes_the_archived_tabs_of_the_kept_profile() {
+        let mut s = state();
+        let id = s.new_isolated_tab("https://bank.example/", "Bank").unwrap();
+        let kept = s.preserve_isolated(&id, true).unwrap();
+        s.move_isolated(&kept);
+        let opened = s
+            .open_tab_from(Some(&kept.to.id), "https://bank.example/help", "Help")
+            .unwrap();
+        s.archive_tab(&opened);
+        assert_eq!(s.archive.len(), 1);
+        let forgotten = s.preserve_isolated(&id, false).unwrap();
+        s.move_isolated(&forgotten);
+        assert_eq!(s.archive.len(), 0);
+        s.prune_isolated_profiles();
+        assert!(s.deleted_profile_data().contains(&kept.to.id));
     }
 
     #[test]

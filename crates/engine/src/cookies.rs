@@ -150,10 +150,11 @@ impl PlainCookie {
     }
 
     fn cookie(&self) -> Cookie {
+        let domain = domain_to_set(&self.domain);
         Cookie {
             name: CefString::from(self.name.as_str()),
             value: CefString::from(self.value.as_str()),
-            domain: CefString::from(self.domain.as_str()),
+            domain: CefString::from(domain),
             path: CefString::from(self.path.as_str()),
             secure: self.secure.into(),
             httponly: self.httponly.into(),
@@ -165,6 +166,18 @@ impl PlainCookie {
             priority: self.priority,
             ..Default::default()
         }
+    }
+}
+
+/// The domain to set a cookie with whose domain is `visited`, as CEF's
+/// visitor names it. A host-only cookie (no leading dot) gets none: with a
+/// domain it would reach the subdomains too, and Chromium refuses a
+/// `__Host-` cookie that names one.
+fn domain_to_set(visited: &str) -> &str {
+    if visited.starts_with('.') {
+        visited
+    } else {
+        ""
     }
 }
 
@@ -365,5 +378,16 @@ impl Engine {
         if !started {
             job.read.store(false, Ordering::SeqCst);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::domain_to_set;
+
+    #[test]
+    fn a_host_only_cookie_stays_host_only() {
+        assert_eq!(domain_to_set("bank.example"), "");
+        assert_eq!(domain_to_set(".bank.example"), ".bank.example");
     }
 }

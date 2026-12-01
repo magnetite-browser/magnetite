@@ -123,11 +123,13 @@ function tabActions(state: UiState): Action[] {
   }
   const favorite = !owner;
   const today = owner?.today.some((item) => item.id === id) ?? false;
+  // An isolated tab stays a tab, and its copy shares its logins.
+  const isolated = state.sidebar.profiles.some((p) => p.id === tab.profile_id && p.isolated);
   if (owner && today) actions.push({ id: "pin", title: t("commandBar.tab_commands.pin.title"), keywords: tabKeywords("pin"), cmd: { cmd: "pin", id } });
   if (owner && !today) actions.push({ id: "unpin", title: t("commandBar.tab_commands.unpin.title"), keywords: tabKeywords("unpin"), cmd: { cmd: "unpin", id } });
   if (!today && tab.home_url && tab.home_url !== tab.url) actions.push({ id: "reset", title: t("commandBar.tab_commands.reset.title", { host: hostOf(tab.home_url) }), keywords: tabKeywords("reset"), cmd: { cmd: "reset_tab", id } });
   if (favorite) actions.push({ id: "unfavorite", title: t("commandBar.tab_commands.unfavorite.title"), keywords: tabKeywords("unfavorite"), cmd: { cmd: "move_tab", id, space: state.active_space, section: "today", index: 0 } });
-  else actions.push({ id: "favorite", title: t("commandBar.tab_commands.favorite.title"), keywords: tabKeywords("favorite"), cmd: { cmd: "move_tab", id, space: state.active_space, section: "favorites", index: 999 } });
+  else if (!isolated) actions.push({ id: "favorite", title: t("commandBar.tab_commands.favorite.title"), keywords: tabKeywords("favorite"), cmd: { cmd: "move_tab", id, space: state.active_space, section: "favorites", index: 999 } });
   if (today) actions.push({ id: "keep_active", title: tab.keep_active ? t("commandBar.tab_commands.keep_active.stop") : t("commandBar.tab_commands.keep_active.title"), keywords: tabKeywords("keep_active"), cmd: { cmd: "set_keep_active", id, keep: !tab.keep_active } });
   if (owner) {
     for (const sp of spaces) {
@@ -135,7 +137,7 @@ function tabActions(state: UiState): Action[] {
     }
   }
   // A favorite's copy keeps its profile; a tab's opens as a new Today tab of this space.
-  actions.push({ id: "duplicate", title: duplicate, keywords: tabKeywords("duplicate"), cmd: favorite ? { cmd: "duplicate_favorite", id } : { cmd: "new_tab", url: tab.url } });
+  actions.push({ id: "duplicate", title: duplicate, keywords: tabKeywords("duplicate"), cmd: favorite ? { cmd: "duplicate_favorite", id } : isolated ? { cmd: "duplicate_isolated", id } : { cmd: "new_tab", url: tab.url } });
   const space = spaces.find((sp) => sp.id === state.active_space);
   if (space?.today.some((item) => item.id !== id)) actions.push({ id: "close_others", title: t("commandBar.tab_commands.close_others.title"), keywords: tabKeywords("close_others"), cmd: { cmd: "archive_today", keep: id } });
   return actions;

@@ -636,6 +636,19 @@ impl Overrides {
         self.take_from_others(None, combo);
     }
 
+    /// Keys a space has (`combo`) that an action has only by default: the
+    /// default came with a later version than the space's keys (a space
+    /// given an action's keys takes them, `release`), so the space keeps
+    /// them and the action gets none.
+    pub fn yield_default(&mut self, combo: Combo) {
+        let combo = combo.here();
+        for action in Action::ALL {
+            if !self.0.contains_key(&action) && action.default_combo() == Some(combo) {
+                self.0.insert(action, None);
+            }
+        }
+    }
+
     /// Every action but `keeper` that has `combo` gets no keys: all of
     /// them, also one listed after `keeper`, which only waited for the keys
     /// to be free (two actions can be on the same keys after a sync between

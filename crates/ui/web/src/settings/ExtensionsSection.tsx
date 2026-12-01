@@ -19,7 +19,7 @@ export function ExtensionsSection({ info, reload }: { info: Info; reload: () => 
     const again = window.setInterval(() => document.visibilityState === "visible" && void reload(), 3000);
     return () => window.clearInterval(again);
   }, [reload]);
-  const profiles = info.profiles.filter((p) => !p.ephemeral);
+  const profiles = info.profiles.filter((p) => !p.ephemeral && !p.isolated);
   const several = profiles.length > 1;
   const inFront = info.spaces.find((s) => s.id === info.active_space)?.profile_id;
   const [chosen, setChosen] = useState<string>();

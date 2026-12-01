@@ -81,6 +81,7 @@
     "private": "Private",
     "private_profile": "{name} (private)",
     "isolated": "Isolated tab",
+    "isolated_for": "Isolated tab: {title}",
     "new_space": "New space",
     "new_folder": "New folder",
     "new_profile": "New profile",
@@ -109,6 +110,7 @@
   "notices": {
     "folder_link_copied": "Link to folder copied",
     "copy_failed": "Could not copy",
+    "isolated_not_moved": "Could not keep this tab’s data: its cookies could not be read. Nothing changed.",
     "added": "Added “{title}”",
     "link_copied": "Link copied",
     "file_copied": "File copied",

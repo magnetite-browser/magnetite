@@ -369,6 +369,7 @@ impl AppState {
                     name,
                     is_default: false,
                     ephemeral: false,
+                    isolated: false,
                     color: None,
                     other: magnetite_core::Other::new(),
                 });
@@ -481,6 +482,7 @@ mod tests {
             name: "Journal (private)".into(),
             is_default: false,
             ephemeral: true,
+            isolated: false,
             color: None,
             other: magnetite_core::Other::new(),
         });

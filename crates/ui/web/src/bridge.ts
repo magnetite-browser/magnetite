@@ -734,6 +734,7 @@ export type Command =
   | { cmd: "new_profile"; name: string; ephemeral?: boolean }
   | { cmd: "new_isolated_tab"; url: string; background?: boolean }
   | { cmd: "preserve_isolated"; id: Id; preserve: boolean }
+  | { cmd: "duplicate_isolated"; id: Id }
   | { cmd: "rename_profile"; id: Id; name: string }
   | { cmd: "set_profile_color"; id: Id; color: Color | null }
   /** Profile `id` to place `index` of the lasting profiles, counted without it. */

@@ -220,7 +220,7 @@ export function SettingsPage() {
   // A space's own page is headed by the space.
   const ownSpace = sectionId === "spaces" && place.item ? info.spaces.find((sp) => sp.id === place.item) : undefined;
   const ownFavorite = sectionId === "favorites" && place.item ? info.favorites.find((f) => f.id === place.item) : undefined;
-  const ownProfile = sectionId === "profiles" && place.item ? info.profiles.find((p) => p.id === place.item && !p.ephemeral) : undefined;
+  const ownProfile = sectionId === "profiles" && place.item ? info.profiles.find((p) => p.id === place.item && !p.ephemeral && !p.isolated) : undefined;
   // One section is on the page: always, but for the list of what a search found.
   const shown = !searching || picked;
   // Ctrl+Tab is the Control key on a Mac too; elsewhere that key has its name in the page's language.

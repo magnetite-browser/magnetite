@@ -430,10 +430,14 @@ pub enum EngineEvent {
         source: UrlSource,
         context: Option<String>,
     },
-    /// The user chose "Open Link in Isolated Tab" in a page's menu: `url`
-    /// as a new isolated tab, in a profile of its own (not the page's).
+    /// `url` as a new isolated tab, in a profile of its own (not the
+    /// page's): the user chose "Open Link in Isolated Tab" in the menu of
+    /// page `from`. `background`: whether the tab stays behind; `None` as
+    /// Settings → Links says for a link opened in a new tab.
     OpenIsolatedRequested {
         url: String,
+        from: Option<ContentId>,
+        background: Option<bool>,
     },
     /// An extension opened a tab (`chrome.tabs.create`, or a normal window
     /// with `chrome.windows.create`), or a page did (`window.open`, a link
