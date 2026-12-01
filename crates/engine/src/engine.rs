@@ -937,6 +937,7 @@ pub(crate) fn prepare_context(ctx: &RequestContext) -> bool {
     if !crate::cookies::apply(ctx, block) {
         crate::trace("cannot set the third-party cookie preference");
     }
+    crate::cookies::watch(ctx);
     set
 }
 

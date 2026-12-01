@@ -436,7 +436,7 @@ export function SettingsPage() {
           </Field>
           </Group>
           <Group title={t("settings.data.tracking.title")} hint={t("settings.data.tracking.hint")}>
-            <Toggle label={t("settings.data.tracking.third_party_cookies.label")} hint={t("settings.data.tracking.third_party_cookies.hint")} checked={settings.block_third_party_cookies} onChange={(v) => update({ block_third_party_cookies: v })} />
+            <ThirdPartyCookiesToggle on={settings.block_third_party_cookies} update={update} reload={reload} />
           </Group>
           <Group title={t("settings.data.told.title")}>
             <Toggle label={t("settings.data.told.gpc.label")} hint={t("settings.data.told.gpc.hint")} checked={settings.global_privacy_control} onChange={(v) => update({ global_privacy_control: v })} />
@@ -669,6 +669,20 @@ function ClearHistory({ disabled, onClear }: { disabled: boolean; onClear: () =>
       <button className="btn" onClick={() => send({ cmd: "show_history" })}>{t("settings.data.browsing.visited.show")}</button>
     </div>
   );
+}
+
+/** The switch for third-party cookies. An extension or a policy can decide them in Chromium; the app then keeps the setting as it was, and the hint says so until the next try. */
+function ThirdPartyCookiesToggle({ on, update, reload }: { on: boolean; update: (patch: { block_third_party_cookies: boolean }) => Promise<unknown>; reload: () => Promise<unknown> }) {
+  const [refused, setRefused] = useState(false);
+  const hint = t("settings.data.tracking.third_party_cookies.hint");
+  const change = (v: boolean) => {
+    setRefused(false);
+    update({ block_third_party_cookies: v }).catch(() => {
+      setRefused(true);
+      void reload();
+    });
+  };
+  return <Toggle label={t("settings.data.tracking.third_party_cookies.label")} hint={refused ? `${t("settings.data.tracking.third_party_cookies.refused")} ${hint}` : hint} checked={on} onChange={change} />;
 }
 
 /** The switch for the system's DNS. Chromium can refuse the change; the app then keeps the setting as it was, and the hint says so until the next try. */

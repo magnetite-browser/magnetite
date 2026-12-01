@@ -30,9 +30,16 @@ another site's page: an ad, a share button, an embedded video or sign-in.
 |---|---|
 | Settings → Data and privacy → "Block third-party cookies" | on (the default), off |
 
-- On, a page's embedded parts from other sites neither get nor set
-  cookies; the page's own site keeps its cookies as before. It counts for
-  every profile, private ones too, and for open pages at once.
+- On, a page's embedded parts from other sites get no cookies they could
+  share between websites; the page's own site keeps its cookies as before.
+  A cookie an embedded site sets as `Partitioned` is still allowed: it
+  stays with the one website it was set on. It counts for every profile,
+  private ones too, and for open pages at once; not for pages shown in the
+  system's own web engine (`protected-video.md`).
+- The same choice on Chromium's own settings page, or one an extension
+  makes, is taken over by Settings and set for every profile. Where an
+  extension or a policy decides it, a change in Settings is refused: the
+  switch stays as it was and says so.
 - An embedded site may ask for its cookies (the Storage Access API): a
   permission prompt, "Use its cookies on this site", asks the user.
 - While cookies are blocked, Chromium's bounce tracking mitigation runs: a

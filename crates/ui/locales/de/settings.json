@@ -421,7 +421,8 @@
       "hint": "Immer aktiv: Was eine eingebettete Website speichert – außer ihren Cookies –, wird für jede besuchte Website getrennt aufbewahrt, ebenso der Cache und die Netzwerkverbindungen.",
       "third_party_cookies": {
         "label": "Drittanbieter-Cookies blockieren",
-        "hint": "Werbung, Teilen-Buttons und andere Teile einer Seite, die von einer anderen Website stammen, bekommen dort keine Cookies und können dich so nicht von Website zu Website wiedererkennen. Websites, die dich immer nur weiterleiten, verlieren, was sie gespeichert haben. Eine eingebettete Anmeldung oder Kommentarspalte kann dich um ihre Cookies bitten. Gilt für alle Profile."
+        "hint": "Werbung, Teilen-Buttons und andere Teile einer Seite, die von einer anderen Website stammen, bekommen keine Cookies, die sie über Websites hinweg teilen könnten, und können dich so nicht von Website zu Website wiedererkennen; ein Cookie, das so ein Teil nur für diese eine Website behält, ist erlaubt. Websites, die dich immer nur weiterleiten, verlieren, was sie gespeichert haben. Eine eingebettete Anmeldung oder Kommentarspalte kann dich um ihre Cookies bitten. Gilt für alle Profile, nicht für Seiten in der Web-Engine des Systems.",
+        "refused": "Chromium hat die Änderung nicht übernommen (eine Erweiterung oder Richtlinie bestimmt sie), daher bleibt die Einstellung, wie sie war."
       }
     },
     "told": {

@@ -421,7 +421,8 @@
       "hint": "Always on: what a site embedded in another stores, apart from its cookies, is kept separately for each website you visit, and so are the cache and the network connections.",
       "third_party_cookies": {
         "label": "Block third-party cookies",
-        "hint": "Ads, share buttons and other parts of a page that come from another site get no cookies there, so they cannot recognize you from one website to the next. Sites that only ever pass you on to others lose what they stored. An embedded sign-in or comment section may ask you for its cookies. Applies to every profile."
+        "hint": "Ads, share buttons and other parts of a page that come from another site get no cookies they could share between websites, so they cannot recognize you from one website to the next; a cookie such a part keeps for this one website alone is allowed. Sites that only ever pass you on to others lose what they stored. An embedded sign-in or comment section may ask you for its cookies. Applies to every profile, not to pages shown in the system's own web engine.",
+        "refused": "Chromium did not take the change (an extension or a policy decides it), so the setting stays as it was."
       }
     },
     "told": {

@@ -357,6 +357,11 @@ pub enum EngineEvent {
     /// own pages, to these: keep them and hand them back with
     /// [`crate::Engine::set_autofill`], which sets every profile alike.
     AutofillChanged(crate::AutofillPrefs),
+    /// Third-party cookies were blocked or allowed on one of Chromium's own
+    /// pages, or by an extension: keep it and hand it back with
+    /// [`crate::Engine::set_third_party_cookies_blocked`], which sets every
+    /// profile alike.
+    ThirdPartyCookiesChanged(bool),
     /// A download started, moved on (about every percent), finished or failed.
     Download(DownloadReport),
     /// A page asks for a permission; answer with
@@ -510,6 +515,7 @@ impl EngineEvent {
             Self::ExtensionMenu(..) => "ExtensionMenu",
             Self::ExtensionPinsChanged => "ExtensionPinsChanged",
             Self::AutofillChanged(_) => "AutofillChanged",
+            Self::ThirdPartyCookiesChanged(_) => "ThirdPartyCookiesChanged",
             Self::Download(_) => "Download",
             Self::PermissionPrompt(_) => "PermissionPrompt",
             Self::PermissionPromptClosed { .. } => "PermissionPromptClosed",

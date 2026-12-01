@@ -144,7 +144,8 @@ What a system page does not have, because it hooks into Chromium:
   reading the page. On macOS the extension gets a Chromium tab of the
   page's own to act on, which holds an empty document at the page's
   address and is never seen; on Windows it gets none.
-- Ad blocking, Global Privacy Control, the user's own CSS and JavaScript.
+- Ad blocking, Global Privacy Control, blocking third-party cookies
+  (`tracking-protection.md`), the user's own CSS and JavaScript.
 - The media row in the sidebar, the floating video, muting a tab.
 - DevTools and the developer features, capture, find in page, printing.
 - Chromium's password manager and autofill.
