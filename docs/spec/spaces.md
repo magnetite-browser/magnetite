@@ -369,12 +369,20 @@ in front, the space beside it comes to the front for the link.
 - A rule for "an isolated tab" opens a link to its site as a new isolated
   tab ("Isolated tabs"): one from another app in the space in front, which
   comes to the front, and also one the user clicks in a page, in the page
-  itself, in a new tab or a new window, while the page stays. Not from a
-  page on that site already, from an isolated tab, from the private space
-  (whose tabs are isolated each) or from a mini window: those keep their
-  links. A page's pop-up window (a sign-in) and "Open Link in New Window"
-  stay with the page, and so do redirects, forms sent with `POST` and what
-  a page opens without a click.
+  itself or in a new tab, while the page stays; one opened in the
+  background follows Settings → Links as any link opened in a new tab
+  does. A peek asked for (Shift+click, "Open Link in Peek") stays a peek,
+  in an isolated profile of its own. It counts in pages shown in the
+  system's own web engine as well (`protected-video.md`).
+- For a link in a page only the rules for an isolated tab count, the one
+  that fits best: a more exact rule that names a space does not take the
+  isolation away. A page where that rule fits already keeps its links
+  (`mail.google.com` is not left for `www.google.com`, and the other way
+  round a link to it is), and so do an isolated tab, the private space
+  (whose tabs are isolated each) and a mini window. A page's pop-up window
+  (a sign-in) and "Open Link in New Window" stay with the page, and so do
+  redirects, forms sent with `POST`, what a page opens without a click,
+  and what Magnetite loads itself (a typed address, Back to pinned page).
 - At most 100 rules, one per site. They stay on the device.
 
 ## Data

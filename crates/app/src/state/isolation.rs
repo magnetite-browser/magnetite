@@ -20,6 +20,14 @@ pub struct IsolatedMove {
 }
 
 impl AppState {
+    /// A new isolated profile in memory, for a page that is no tab yet (a
+    /// peek of a link a rule isolates): it goes once nothing uses it.
+    pub fn new_isolated_profile(&mut self) -> Id {
+        let id = new_id();
+        self.add_isolated_profile(&id, false);
+        id
+    }
+
     /// Add isolated profile `id`: in memory, or on disk with `preserve`.
     fn add_isolated_profile(&mut self, id: &str, preserve: bool) {
         self.sidebar.profiles.push(Profile {
@@ -109,15 +117,14 @@ impl AppState {
     }
 
     /// Whether a link the user clicked in page `content` to `url` opens as a
-    /// new isolated tab: a rule says so for its site (Settings → Links), and
-    /// the page is not on that site already, nor isolated itself (an
-    /// isolated tab keeps its links, so does the private space, whose tabs
-    /// are isolated each), nor in a mini window.
+    /// new isolated tab: a rule for an isolated tab fits it (Settings →
+    /// Links), and the page is not where that rule fits already, nor
+    /// isolated itself (an isolated tab keeps its links, so does the private
+    /// space, whose tabs are isolated each), nor in a mini window.
     pub fn page_link_isolated(&self, content: ContentId, url: &str) -> bool {
-        let spaces = |id: &Id| self.space(id).is_some();
-        if !self.settings.link_isolated(url, spaces) {
+        let Some(rule) = self.settings.isolated_rule(url) else {
             return false;
-        }
+        };
         let page = if let Some(tab) = self.content_to_tab.get(&content) {
             let own = self.isolated_profile(tab).is_some() || self.is_private_tab(tab);
             self.find_tab(tab)
@@ -131,10 +138,9 @@ impl AppState {
             peek.filter(|p| !self.is_private_context(Some(&p.profile)) && !isolated(&p.profile))
                 .map(|p| p.url.as_str())
         };
-        let site = |address: &str| {
-            magnetite_engine::host_of(address).map(|h| magnetite_engine::registrable_domain(&h))
-        };
-        page.is_some_and(|page| site(page) != site(url))
+        // Where the rule fits already: what the rule names, not the whole
+        // registrable domain (`mail.google.com` from `www.google.com`).
+        page.is_some_and(|page| !rule.fits(page))
     }
 
     /// Drop the isolated profiles nothing uses any more: no tab, peek or
@@ -301,6 +307,11 @@ mod tests {
         assert!(!s.page_link_isolated(2, "https://bank.example/"));
         // A page Magnetite does not know (a mini window's) keeps its links too.
         assert!(!s.page_link_isolated(3, "https://bank.example/"));
+        // Where the rule fits counts, not the registrable domain: a rule for
+        // one subdomain takes its links from the rest of the site.
+        s.settings.link_rules[0].site = "mail.example.org".into();
+        s.find_tab_mut("b").unwrap().url = "https://www.example.org/".into();
+        assert!(s.page_link_isolated(1, "https://mail.example.org/inbox"));
     }
 
     #[test]

@@ -352,13 +352,21 @@ wrap_life_span_handler! {
                 return 0;
             }
             let url = target_url.map(CefString::to_string).unwrap_or_default();
-            // A tab the page opens in front is the page's own popup, shown
-            // as a tab: the page gets its window (`expect_page_tab`). Not a
-            // link the app opens elsewhere (an isolated tab): that becomes
-            // the app's tab, below.
+            // A link the page opens in front to a site a rule opens as an
+            // isolated tab: that, and no window of the page's. Any other tab
+            // the page opens in front is the page's own popup, shown as a
+            // tab: the page gets its window (`expect_page_tab`).
             if self.kind == Kind::Content
                 && target_disposition == WindowOpenDisposition::NEW_FOREGROUND_TAB
-                && !(user_gesture != 0 && link_goes_elsewhere(browser.as_deref(), &url))
+                && user_gesture != 0
+                && link_opens_isolated(browser.as_deref(), &url)
+            {
+                let from = Engine::global().content_id_for(browser.as_deref());
+                Engine::global().emit(EngineEvent::OpenIsolatedRequested { url, from, background: Some(false) });
+                return 1;
+            }
+            if self.kind == Kind::Content
+                && target_disposition == WindowOpenDisposition::NEW_FOREGROUND_TAB
                 && Engine::global().expect_page_tab(browser.as_deref(), &url)
             {
                 return 0;
@@ -666,16 +674,17 @@ wrap_request_handler! {
                 engine.emit(EngineEvent::OpenUrlRequested { from: Some(id), url, background: false, new_window: false, own_window: false, locked: true, source: UrlSource::Page, context });
                 return 1;
             }
-            // A click to a site the app opens elsewhere (an isolated tab):
-            // there, and the page stays where it was. Only GET, as above.
+            // A click to a site a rule opens as an isolated tab: there, and
+            // the page stays where it was. Only GET, as above, and not what
+            // Magnetite itself loads. The decision goes with the event.
             if self.kind == Kind::Content && user_gesture != 0 && is_redirect == 0 && main
                 && request.as_ref().is_some_and(|r| CefString::from(&r.method()).to_string() == "GET")
                 && let Some(id) = engine.content_id_for(browser.as_deref())
+                && !engine.take_app_load(id)
                 && let Some(url) = request.as_ref().map(|r| CefString::from(&r.url()).to_string())
-                && engine.delegate.link_goes_elsewhere(engine, id, &url)
+                && engine.delegate.link_opens_isolated(engine, id, &url)
             {
-                let context = engine.content_context(id);
-                engine.emit(EngineEvent::OpenUrlRequested { from: Some(id), url, background: false, new_window: false, own_window: false, locked: false, source: UrlSource::Page, context });
+                engine.emit(EngineEvent::OpenIsolatedRequested { url, from: Some(id), background: Some(false) });
                 return 1;
             }
             // A page headed for a site of the system's engine changes its
@@ -1012,16 +1021,16 @@ impl Engine {
     }
 }
 
-/// Same registrable site (Public Suffix List, `sitedata::registrable_domain`).
-/// Whether the app wants the link to `url` that the user clicked in page
-/// `browser` opened elsewhere (`EngineDelegate::link_goes_elsewhere`).
-fn link_goes_elsewhere(browser: Option<&Browser>, url: &str) -> bool {
+/// Whether the app opens the link to `url` that the user clicked in page
+/// `browser` as an isolated tab (`EngineDelegate::link_opens_isolated`).
+fn link_opens_isolated(browser: Option<&Browser>, url: &str) -> bool {
     let engine = Engine::global();
     engine
         .content_id_for(browser)
-        .is_some_and(|id| engine.delegate.link_goes_elsewhere(engine, id, url))
+        .is_some_and(|id| engine.delegate.link_opens_isolated(engine, id, url))
 }
 
+/// Same registrable site (Public Suffix List, `sitedata::registrable_domain`).
 pub(crate) fn same_site(a: &str, b: &str) -> bool {
     crate::sitedata::registrable_domain(a) == crate::sitedata::registrable_domain(b)
 }

@@ -327,7 +327,7 @@ export function splitIds(n: SplitNode): Id[] {
   return n.kind === "pane" ? [n.id] : n.children.flatMap(splitIds);
 }
 
-/** A link from another app to `site` (a host, or a host and the start of a path) opens in space `space`. */
+/** A link to `site` (a host, or a host and the start of a path): from another app it opens in space `space`; with `isolated` it opens as a new isolated tab, also from a page. */
 export interface LinkRule {
   site: string;
   /** Empty with `isolated`. */

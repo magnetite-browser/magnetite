@@ -59,8 +59,9 @@ pub struct Settings {
     /// "peek". Synced: a version that does not know a value takes the
     /// default (`sanitised`).
     pub external_links: String,
-    /// Which space a link from another app opens in, by its site
-    /// (`LinkRule`). This device's own, never synced.
+    /// Where a link opens, by its site (`LinkRule`): one from another app
+    /// in a space, or one from another app or a page as an isolated tab.
+    /// This device's own, never synced.
     pub link_rules: Vec<LinkRule>,
     /// The user's own CSS and JavaScript per site (Settings → User scripts
     /// and styles). This device's own, never synced.
@@ -841,6 +842,11 @@ impl LinkRule {
         })
     }
 
+    /// Whether the rule fits `url` (`fit`).
+    pub fn fits(&self, url: &str) -> bool {
+        self.fit(url).is_some()
+    }
+
     /// How closely the rule fits `url`, if it does: the lengths of its host
     /// and its path. It fits an http(s) address on its host or a subdomain
     /// of it, under its path.
@@ -882,11 +888,22 @@ impl Settings {
             .map(|rule| &rule.space)
     }
 
-    /// Whether a link to `url` opens as a new isolated tab: the rule it
-    /// follows says so (`link_rule`).
+    /// Whether a link from another app to `url` opens as a new isolated
+    /// tab: the rule it follows says so (`link_rule`).
     pub fn link_isolated(&self, url: &str, exists: impl Fn(&Id) -> bool) -> bool {
         self.link_rule(url, exists)
             .is_some_and(|rule| rule.isolated)
+    }
+
+    /// The rule for an isolated tab a link clicked in a page to `url`
+    /// follows: of those rules alone the one that fits best, since a rule
+    /// that names a space counts for links from other apps only.
+    pub fn isolated_rule(&self, url: &str) -> Option<&LinkRule> {
+        (self.link_rules.iter())
+            .filter(|rule| rule.isolated)
+            .filter_map(|rule| Some((rule.fit(url)?, rule)))
+            .max_by_key(|(fit, _)| *fit)
+            .map(|(_, rule)| rule)
     }
 }
 
@@ -1244,9 +1261,41 @@ mod tests {
         };
         let exists = |_: &String| true;
         assert!(settings.link_isolated("https://online.bank.example/login", exists));
-        // An isolated rule names no space, and stands in the way of none.
+        // An isolated rule names no space; where it fits best, a less exact
+        // space rule does not count for links from other apps.
         assert_eq!(settings.link_space("https://bank.example/", exists), None);
         assert!(!settings.link_isolated("https://example.org/", exists));
+        let both = Settings {
+            link_rules: vec![
+                rule("bank.example", "home"),
+                LinkRule {
+                    isolated: true,
+                    ..rule("online.bank.example", "")
+                },
+            ],
+            ..Settings::default()
+        };
+        assert_eq!(
+            both.link_space("https://online.bank.example/", exists),
+            None
+        );
+        // For a link in a page only rules for an isolated tab count: a more
+        // exact space rule does not take the isolation away.
+        let under = Settings {
+            link_rules: vec![
+                LinkRule {
+                    isolated: true,
+                    ..rule("bank.example", "")
+                },
+                rule("online.bank.example", "home"),
+            ],
+            ..Settings::default()
+        };
+        assert!(
+            under
+                .isolated_rule("https://online.bank.example/login")
+                .is_some()
+        );
         // Kept with no space, whatever was sent with it.
         let kept = Settings {
             link_rules: vec![LinkRule {

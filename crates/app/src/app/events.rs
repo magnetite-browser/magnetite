@@ -7,7 +7,7 @@ use magnetite_engine::{
 };
 use serde_json::Value;
 
-use crate::state::{ArcImport, NewTabLinks, now};
+use crate::state::{AppState, ArcImport, NewTabLinks, now};
 use crate::{lock, trace, url_policy};
 
 use super::commands::UiCommand;
@@ -290,6 +290,14 @@ impl EngineDelegate for MagnetiteApp {
                     }
                     _ => false,
                 };
+                // A peek asked for (Shift+click, "Open Link in Peek") stays a
+                // peek, in an isolated profile of its own; keeping it as a
+                // tab makes an isolated tab of it.
+                if isolate && new_window && !background && source == url_policy::Source::Page {
+                    let profile = self.with_state(AppState::new_isolated_profile);
+                    self.open_peek(engine, &url, source, Some(&profile));
+                    return;
+                }
                 if isolate {
                     // A page's link asked for in the background follows
                     // Settings → Links (`None`); any other comes to the front.
@@ -300,7 +308,8 @@ impl EngineDelegate for MagnetiteApp {
                     };
                     let page = from.filter(|_| source == url_policy::Source::Page);
                     let tab = self.open_isolated_link(engine, &url, page, background);
-                    let shown = tab.is_some_and(|t| self.with_state(|s| s.active_tab_id() == Some(&t)));
+                    let shown =
+                        tab.is_some_and(|t| self.with_state(|s| s.active_tab_id() == Some(&t)));
                     if source == url_policy::Source::OtherApp && shown {
                         engine.activate_frame();
                     }
@@ -559,7 +568,7 @@ impl EngineDelegate for MagnetiteApp {
         }
     }
 
-    fn link_goes_elsewhere(&self, _engine: &Engine, from: ContentId, url: &str) -> bool {
+    fn link_opens_isolated(&self, _engine: &Engine, from: ContentId, url: &str) -> bool {
         self.with_state(|s| s.page_link_isolated(from, url))
     }
 
@@ -669,7 +678,8 @@ impl MagnetiteApp {
 
     /// Open `urls` as links from another app: as macOS hands them over,
     /// following the setting for links from outside, except those to a site
-    /// with a rule, which become tabs in the rule's space. There is one
+    /// with a rule, which become tabs in the rule's space or isolated tabs.
+    /// There is one
     /// peek, and opening it closes the one before: of several addresses the
     /// last gets it, the others become background tabs.
     pub(super) fn open_from_other_app(&self, engine: &Engine, urls: Vec<String>) {
@@ -681,8 +691,8 @@ impl MagnetiteApp {
         let last = urls.len().saturating_sub(1);
         for (i, url) in urls.into_iter().enumerate() {
             if peek && i < last {
-                // A background tab: in the space a rule names for its site,
-                // else in the one in front.
+                // A background tab: an isolated one, or in the space a rule
+                // names for its site, else in the one in front.
                 let isolated =
                     self.with_state(|s| s.settings.link_isolated(&url, |id| s.space(id).is_some()));
                 if isolated {

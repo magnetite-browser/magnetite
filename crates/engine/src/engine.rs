@@ -19,12 +19,13 @@ pub trait EngineDelegate: Send + Sync + 'static {
     /// so the app can keep some commands to one page. Returns the response JSON or
     /// an error message.
     fn on_ui_query(&self, engine: &Engine, origin: &str, request: &str) -> Result<String, String>;
-    /// Whether a link the user clicked in page `from` to `url` opens
-    /// somewhere else than in that page (an isolated tab, Settings →
-    /// Links): then the page stays, and the app hears `OpenUrlRequested`
-    /// instead. Asked on the UI thread before the page leaves, for links
-    /// only, never for what Magnetite itself loads. No by default.
-    fn link_goes_elsewhere(&self, _engine: &Engine, _from: ContentId, _url: &str) -> bool {
+    /// Whether a link the user clicked in page `from` to `url` opens as a
+    /// new isolated tab (a rule for its site, Settings → Links): then the
+    /// page stays, and the app hears `OpenIsolatedRequested` instead. Asked
+    /// on the UI thread before the page leaves, for a click or a script's
+    /// navigation with the user's gesture, never for what Magnetite itself
+    /// loads (`content_load_url`). No by default.
+    fn link_opens_isolated(&self, _engine: &Engine, _from: ContentId, _url: &str) -> bool {
         false
     }
 }
@@ -183,6 +184,10 @@ pub(crate) struct Inner {
     /// Content windows locked to a host (pinned tabs, favorites): user
     /// navigations to another host are redirected to the application.
     pub locks: HashMap<ContentId, String>,
+    /// Pages Magnetite itself just asked to load an address
+    /// (`content_load_url`), and when: Chromium gives such a load the
+    /// user's gesture, but it is no click to route (`take_app_load`).
+    pub app_loads: HashMap<ContentId, std::time::Instant>,
     /// Which parts of Chromium's password manager and autofill are on
     /// (`autofill.rs`), for the profiles made from now on.
     pub autofill: crate::AutofillPrefs,
@@ -358,6 +363,7 @@ impl Engine {
                 quitting: false,
                 frame_hidden: false,
                 locks: HashMap::new(),
+                app_loads: HashMap::new(),
                 autofill: crate::AutofillPrefs::default(),
                 downloads: crate::DownloadPrefs::default(),
                 default_zoom: 100,
@@ -797,6 +803,15 @@ impl Engine {
 
     pub(crate) fn content_lock(&self, id: ContentId) -> Option<String> {
         self.lock().locks.get(&id).cloned()
+    }
+
+    /// Whether page `id`'s navigation now is one Magnetite asked for
+    /// (`content_load_url`) a moment ago. Asked once per navigation.
+    pub(crate) fn take_app_load(&self, id: ContentId) -> bool {
+        self.lock()
+            .app_loads
+            .remove(&id)
+            .is_some_and(|at| at.elapsed() < std::time::Duration::from_secs(5))
     }
 
     /// Start the housekeeping timer and the SIGTERM watcher.

@@ -1340,6 +1340,8 @@ impl Engine {
     }
 
     pub fn content_load_url(&self, id: ContentId, url: &str) {
+        // Not a click: no rule routes it (`take_app_load`).
+        self.lock().app_loads.insert(id, std::time::Instant::now());
         // An address for the other engine: the page changes engine. A page
         // without a window yet is made for the address it has by then.
         let system = self.is_system_page(id);

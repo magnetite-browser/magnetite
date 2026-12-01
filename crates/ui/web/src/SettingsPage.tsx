@@ -861,14 +861,15 @@ function ruleSite(typed: string): string | null {
   return /^[a-z0-9.-]+$/.test(host) && host.includes(".") ? host + path : null;
 }
 
-/**
- * The rules for links from other apps: a site and the space its links open
- * in. Changes are saved when a field is left or a space chosen; a row that
- * would not be kept stays here, marked, and is left out until it is fixed.
- */
 /** The picker's value for "an isolated tab": no space id looks like it. */
 const ISOLATED = "isolated:";
 
+/**
+ * The rules for links: a site, and the space its links from other apps open
+ * in or an isolated tab (also for links clicked in pages). Changes are saved
+ * when a field is left or a target chosen; a row that would not be kept
+ * stays here, marked, and is left out until it is fixed.
+ */
 function LinkRules({ saved, spaces, save }: { saved: LinkRule[]; spaces: Info["spaces"]; save: (rules: LinkRule[]) => void }) {
   const [rows, setRows] = useState(saved);
   // What this editor knows to be saved. Saved rules that differ were changed
