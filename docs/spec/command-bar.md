@@ -45,7 +45,8 @@ Results appear while typing, in this order:
 3. **Commands**: see below.
 4. **Bookmarks**: bookmarks of all spaces. A pick opens it as a new tab in
    its space (`bookmarks.md`).
-5. **History**: visited pages (`history.md`), newest first, at most 8. A
+5. **History**: pages visited in the current space's profile
+   (`history.md`), newest first, at most 8. A
    page that is among the tabs or bookmarks found is left out, and each
    page shows once. A pick opens it like the address result: a new tab, the
    current tab with `Cmd+L`, or beside it in split mode.

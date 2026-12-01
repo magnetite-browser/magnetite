@@ -111,7 +111,7 @@
     },
     "for_favorites": {
       "title": "Profile nur für Favoriten",
-      "hint": "Ein Profil braucht keinen Space. Ein Favorit läuft in seinem eigenen Profil, egal welcher Space gerade angezeigt wird: Seine Seite bleibt bei den Konten dieses Profils angemeldet, und seine Cookies und Websitedaten bleiben von denen des Spaces getrennt. Der Verlauf ist eine gemeinsame Liste für alle Profile; nur ein privates Profil hinterlässt darin nichts.",
+      "hint": "Ein Profil braucht keinen Space. Ein Favorit läuft in seinem eigenen Profil, egal welcher Space gerade angezeigt wird: Seine Seite bleibt bei den Konten dieses Profils angemeldet, und seine Cookies und Websitedaten bleiben von denen des Spaces getrennt. Jedes Profil hat seinen eigenen Verlauf, den die Verlaufsansicht in den Spaces zeigt, die das Profil nutzen; ein privates Profil hinterlässt keinen.",
       "label": "Einem Favoriten ein Profil geben",
       "label_hint": "Unter „Favoriten“ kannst du für jeden Favoriten ein Profil aus einer Liste wählen.",
       "open": "Favoriten öffnen"

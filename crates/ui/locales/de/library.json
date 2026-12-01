@@ -13,7 +13,8 @@
     "search": "Verlauf durchsuchen",
     "remove": "Aus dem Verlauf entfernen",
     "no_match": "Keine passenden Seiten.",
-    "empty": "Noch kein Verlauf."
+    "empty": "Noch kein Verlauf.",
+    "private": "Seiten in einem privaten Profil hinterlassen keinen Verlauf."
   },
   "bookmarks": {
     "title": "Lesezeichen",

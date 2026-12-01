@@ -426,7 +426,7 @@ export function SettingsPage() {
             save={(days) => update({ history_days: days })}
           />
           <Field side label={t("settings.data.browsing.visited.label")} hint={t("settings.data.browsing.visited.hint", { number: info.history_count })}>
-            <ClearHistory key={info.history_count} disabled={info.history_count === 0} onClear={() => send({ cmd: "clear_history" }).then(() => void reload())} />
+            <ClearHistory key={info.history_count} disabled={info.history_count === 0} onClear={() => send({ cmd: "clear_history", all: true }).then(() => void reload())} />
           </Field>
             <ClearBrowsingData info={info} reload={reload} />
           </Group>

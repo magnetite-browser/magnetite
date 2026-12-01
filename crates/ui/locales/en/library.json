@@ -13,7 +13,8 @@
     "search": "Search history",
     "remove": "Remove from history",
     "no_match": "No matching pages.",
-    "empty": "No history yet."
+    "empty": "No history yet.",
+    "private": "Pages in a private profile leave no history."
   },
   "bookmarks": {
     "title": "Bookmarks",

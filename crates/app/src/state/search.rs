@@ -41,9 +41,10 @@ pub enum ResultKind {
 
 impl AppState {
     /// Tabs, bookmarks, visits and archived tabs whose title or address
-    /// holds `query` (ignoring case), tabs first. A visited page that is
-    /// open as a tab or listed as a bookmark already is left out, and each
-    /// page shows once, at its newest visit.
+    /// holds `query` (ignoring case), tabs first. Visits are those of the
+    /// profile in front; a visited page that is open as a tab or listed as
+    /// a bookmark already is left out, and each page shows once, at its
+    /// newest visit.
     pub fn search(&self, query: &str) -> Vec<SearchResult> {
         let q = query.trim().to_lowercase();
         if q.is_empty() {
@@ -102,9 +103,8 @@ impl AppState {
             .iter()
             .map(|r| page_of(&r.url).to_string())
             .collect();
-        let visits = self
-            .history
-            .newest()
+        let profile = self.shown_history_profile();
+        let visits = (self.history.newest(&profile))
             .filter(|v| hit(&v.title, &v.url))
             .filter(|v| shown.insert(page_of(&v.url).to_string()))
             .take(MAX_HISTORY)
@@ -152,7 +152,7 @@ mod tests {
             ("https://example.org/old#x", 5000),
             ("https://example.org/only", 5001),
         ] {
-            s.history.record(url, "", at);
+            s.history.record(url, "", "", at);
         }
         let found: Vec<(ResultKind, String)> = s
             .search("EXAMPLE.org")
@@ -174,11 +174,28 @@ mod tests {
     }
 
     #[test]
+    fn only_the_visits_of_the_profile_in_front_show() {
+        let mut s = state();
+        let work = s.add_profile("Work", false);
+        s.history.record("https://main.example/", "", "", 1);
+        s.history.record("https://work.example/", "", &work, 2);
+        let found = |s: &AppState| {
+            s.search(".example")
+                .into_iter()
+                .map(|r| r.url)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(found(&s), ["https://main.example/"]);
+        s.sidebar.spaces[0].profile_id.clone_from(&work);
+        assert_eq!(found(&s), ["https://work.example/"]);
+    }
+
+    #[test]
     fn at_most_a_few_visits_show() {
         let mut s = state();
         for i in 0..20 {
             s.history
-                .record(&format!("https://visited.example/{i}"), "", i);
+                .record(&format!("https://visited.example/{i}"), "", "", i);
         }
         let found = s.search("visited");
         assert_eq!(found.len(), MAX_HISTORY);

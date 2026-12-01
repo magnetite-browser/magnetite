@@ -1,9 +1,12 @@
 # History
 
 Magnetite keeps its own record of the pages visited on this device, to
-find them again in the command bar and the history view. The record is
-small on purpose: address, title and time of each visit, kept for a period
-the user chooses, never synced, and nothing from private profiles.
+find them again in the command bar and the history view. Each profile
+(`spaces.md`, "Profiles") has its own history: the view and the command bar
+show the visits of the profile of the current space, never another
+profile's. The record is small on purpose: address, title, time and
+profile of each visit, kept for a period the user chooses, never synced,
+and nothing from private profiles.
 
 ## What is recorded
 
@@ -13,17 +16,21 @@ followed, an address typed, a page restored when its tab loads again.
 
 - Only `http://` and `https://` pages. Magnetite's own pages, Chromium's
   (`chrome://`), local files, `about:` and other schemes are not recorded.
+- A visit belongs to the profile its page runs in: a tab's is its space's
+  profile, or the one it kept from the page it was opened from; a
+  favorite's is the profile of its list (`sidebar.md`, "Favorites"); a
+  peek's or a mini window's is the profile it was opened in.
 - Nothing from a private profile (`spaces.md`), whether in a tab, a peek or
   a mini window, and nothing from an isolated tab, also one whose data is
   kept (`spaces.md`, "Isolated tabs").
-- The same page again within an hour (a reload, the same address with
-  another `#place`, a trailing slash) updates the visit already there: its
-  time and address are the new ones and it moves to the top. Later it is a
-  visit of its own.
+- The same page again within an hour in the same profile (a reload, the
+  same address with another `#place`, a trailing slash) updates the visit
+  already there: its time and address are the new ones and it moves to the
+  top. Later, or in another profile, it is a visit of its own.
 - The title is the page's own, filled in when the page names itself. A
   page that never does shows its host.
-- At most 25,000 visits; the oldest go first, also within the period
-  chosen.
+- At most 25,000 visits, of all profiles together; the oldest go first,
+  also within the period chosen.
 
 ## The view
 
@@ -34,14 +41,19 @@ The history view replaces the sidebar, like the archive. It opens from:
 - History → Show History in the menu bar, or `Cmd+Y`;
 - the command "Open history".
 
-It lists the newest 500 visits by day, each with its time, and has a search
-field that matches title and address. A click opens the page as a new Today
-tab in the current space (`Cmd`+click: in the background). The × on a row
-removes that visit; "Clear" at the top removes all of them after a second
-click.
+It shows the history of the current space's profile: the newest 500
+visits by day, each with its time, and a search field that matches title
+and address. Switching to a space of another profile shows that profile's.
+With more than one lasting profile, the profile's name stands beside the
+title, as beside the space's name in the sidebar. A click opens the page as
+a new Today tab in the current space (`Cmd`+click: in the background). The
+× on a row removes that visit; "Clear" at the top removes all visits of the
+profile after a second click, and leaves the other profiles' alone. In a
+space of a private profile, and in the private space, the view is empty and
+says that such pages leave no history.
 
-The command bar finds visits too, below tabs and bookmarks
-(`command-bar.md`).
+The command bar finds the visits of the current space's profile too, below
+tabs and bookmarks (`command-bar.md`).
 
 ## How long visits stay
 
@@ -52,15 +64,21 @@ The command bar finds visits too, below tabs and bookmarks
 A typed number is saved on Enter or when the field is left. The minute tick
 deletes older visits; a shorter period, or "Don't keep
 history", takes effect at once and deletes what is older for good. With
-"Don't keep history" nothing is recorded. Settings → Data and privacy shows
-the number of visits and has "Clear history" (after a second click). The
-period is this device's and does not sync.
+"Don't keep history" nothing is recorded. The period counts for every
+profile. Settings → Data and privacy shows the number of visits of all
+profiles and has "Clear history", which removes all of them after a second
+click. The period is this device's and does not sync.
+
+Deleting a lasting profile (Settings → Profiles, `spaces.md`) deletes its
+visits with it, at once.
 
 ## Data
 
 `<data-dir>/history.json`, a list of visits, oldest first: an id, the
-address, the title and the time. No space, profile, tab or count of visits.
-The file is readable by its owner only and written whole: once a minute
+address, the title, the time and the profile's id. A visit of the default
+profile has no profile id, and a visit saved without one, by a version
+before histories were per profile, belongs to the default profile. No
+space, tab or count of visits. The file is readable by its owner only and written whole: once a minute
 when something changed, at once when visits are removed or cleared, and
 when Magnetite quits. With no visits there is no file. A file that cannot
 be read is started over. It is never synced and not part of `state.json`.
@@ -69,8 +87,12 @@ be read is started over. It is never synced and not part of `state.json`.
 
 - Removing all visits of one site.
 - Import of another browser's history.
+- Showing the history of a profile that only favorites use: its visits are
+  kept, counted in Settings and deleted with the profile, but no space
+  shows them.
 
 Code: `crates/app/src/state/history.rs`, `crates/app/src/state/search.rs`,
+`crates/app/src/state/profiles.rs` (`delete_profile`),
 `crates/app/src/app/events.rs` (`UrlChanged`, `TitleChanged`),
 `crates/app/src/app/tabs.rs` (`housekeeping`),
 `crates/ui/web/src/HistoryView.tsx`, `crates/ui/web/src/LibraryButton.tsx`.

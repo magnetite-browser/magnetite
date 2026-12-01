@@ -104,8 +104,8 @@ window.
 
 A mini window lives in memory only: it is not written to `state.json`, not
 synced, and gone when Magnetite quits. Its page uses the profile's cookies
-and cache like any tab, and its visits go into the history like a tab's
-(`history.md`); a private profile's leave none. The choice for links from
+and cache like any tab, and its visits go into its profile's history like
+a tab's (`history.md`); a private profile's leave none. The choice for links from
 other apps is `settings.external_links` (`"tab"`, `"peek"` or `"mini"`) in
 `<data-dir>/state.json`; it syncs between devices (`sync.md`). The quick
 search switch is `settings.quick_search`, this device's own.

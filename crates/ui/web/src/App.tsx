@@ -15,9 +15,9 @@ import { MediaBar, type MediaEntry } from "./MediaBar";
 import { NewMenu } from "./NewMenu";
 import { openMenuWindow } from "./menuWindow";
 import { ExtensionBar, PinnedExtensions } from "./PinnedExtensions";
-import { DeviceTabRow, FavoriteLists, NodeList, RenameInput, SplitRow, TabRow, countTabs, dropAmongPinned, movedUnder, profileColor, type RowContext } from "./Rows";
+import { DeviceTabRow, FavoriteLists, NodeList, RenameInput, SplitRow, TabRow, countTabs, dropAmongPinned, movedUnder, ProfileBadge, type RowContext } from "./Rows";
 import { windowBackground } from "./backgrounds";
-import { IS_LINUX, IS_MAC, SLIM_ICON_PX, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, findTab, findTabInSpace, hostOf, onNotice, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, profileName, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
+import { IS_LINUX, IS_MAC, SLIM_ICON_PX, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, findTab, findTabInSpace, hostOf, onNotice, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
 import { IconPicker, SpaceIcon } from "./Glyphs";
 import { SpaceSwitcher } from "./SpaceSwitcher";
 import { dragging, endDrag, indexAfterTaking, movedIds } from "./dnd";
@@ -227,7 +227,11 @@ export function App() {
   );
   if (panel === "archive") return library(<ArchiveView count={state.archive_count} onClose={closePanel} />);
   if (panel === "downloads") return library(<DownloadsView onClose={closePanel} />);
-  if (panel === "history") return library(<HistoryView count={state.history_count} onClose={closePanel} />);
+  if (panel === "history") {
+    const privateProfile = isPrivate || state.sidebar.profiles.some((p) => p.id === space.profile_id && p.ephemeral);
+    const badge = spaceProfile && <ProfileBadge profiles={state.sidebar.profiles} profile={spaceProfile} />;
+    return library(<HistoryView count={state.history_count} profile={space.profile_id} badge={badge} privateProfile={privateProfile} onClose={closePanel} />);
+  }
   if (panel === "bookmarks") return library(<BookmarksView state={state} onClose={closePanel} />);
 
   const dropToday = (index: number) => {
@@ -319,7 +323,7 @@ export function App() {
           ) : (
             <span className="truncate">{space.title}</span>
           )}
-          {spaceProfile && renamingSpace !== space.id && <span className="space-profile" data-profile={profileColor(state.sidebar.profiles, spaceProfile.id) ? true : undefined} style={{ ["--profile" as string]: profileColor(state.sidebar.profiles, spaceProfile.id) }} title={t("sidebar.space.profile", { name: profileName(spaceProfile) })}>{profileName(spaceProfile)}</span>}
+          {spaceProfile && renamingSpace !== space.id && <ProfileBadge profiles={state.sidebar.profiles} profile={spaceProfile} />}
           <button className="ib sm ml-auto opacity-0 group-hover:opacity-100" title={t("sidebar.space.options")} onClick={(e) => spaceMenu(e.clientX, e.clientY)}><Dots width={14} height={14} /></button>
         </div>
         )}

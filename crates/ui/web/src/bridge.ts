@@ -265,7 +265,7 @@ export interface UiState {
   archive_count: number;
   /** Tabs open on other devices of the sync chain; a click takes one over. */
   device_tabs: DeviceTab[];
-  /** Visits in the history; the history view asks again when it changes. */
+  /** Visits in the history of the current space's profile; the history view asks again when it changes. */
   history_count: number;
   panes: Id[];
   /** The split on screen (two or more pages), if any. */
@@ -707,9 +707,11 @@ export type Command =
   | { cmd: "remove_archived"; id: Id }
   | { cmd: "archive"; query?: string }
   | { cmd: "search"; query: string }
+  /** The visits of the current space's profile. */
   | { cmd: "history"; query?: string }
   | { cmd: "remove_history"; id: Id }
-  | { cmd: "clear_history" }
+  /** Forget the visits of the current space's profile; `all`: of every profile. */
+  | { cmd: "clear_history"; all?: boolean }
   /** Forget every address Chromium has looked up (Settings → Network). */
   | { cmd: "clear_dns_cache" }
   | { cmd: "show_history" }

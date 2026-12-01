@@ -49,7 +49,8 @@ A section's name has no "&": "Tabs and archive".
 - **Permissions** has the order of cameras and of microphones, and lists
   every site with a choice of its own for the camera, microphone,
   location, notifications, pop-ups or the clipboard (`site-controls.md`).
-- **Data and privacy** has the history (how long it is kept, clearing it),
+- **Data and privacy** has the history (how long it is kept, the number of
+  visits of all profiles, clearing all of them),
   deleting the cookies, site data and cache of all websites
   (`site-controls.md`),
   the import from another browser (`import.md`; a bookmarks file is

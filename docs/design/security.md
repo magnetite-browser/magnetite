@@ -146,10 +146,11 @@ from a context Magnetite did not make is not opened.
   `sync.key` and `smart-accounts.json` are 0600 from the moment they exist
   and are written whole (`files.rs`).
 - The history (`history.json`) holds address, title and time of visits to
-  `http(s)` pages only, is never synced, is capped (25,000 visits) and
+  `http(s)` pages only, and the id of the profile each ran in (none for the
+  default profile), is never synced, is capped (25,000 visits) and
   pruned to the period set in Settings ("Don't keep history" records
-  nothing and deletes the file). Removing or clearing visits writes the
-  file at once.
+  nothing and deletes the file). Removing or clearing visits, or deleting
+  a profile with its visits, writes the file at once.
 - `MAGNETITE_LOG` prints command and event names only (`EngineEvent::name`):
   never tokens, sync words, invites, addresses, titles or file names.
 - `MAGNETITE_DEVTOOLS_PORT` works in development builds only. A data folder

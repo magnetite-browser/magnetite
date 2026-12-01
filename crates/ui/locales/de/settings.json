@@ -401,7 +401,7 @@
       },
       "visited": {
         "label": "Besuchte Seiten",
-        "hint": "Bisher {number}. Einzelne Seiten kannst du in der Verlaufsansicht entfernen.",
+        "hint": "Bisher {number}, aus allen Profilen. Die Verlaufsansicht zeigt die des Profils, in dem du gerade bist; dort kannst du auch einzelne Seiten entfernen.",
         "clear": "Verlauf löschen …",
         "clear_all": "Gesamten Verlauf löschen",
         "show": "Verlauf anzeigen"

@@ -152,7 +152,7 @@ the row turns the icon into a back arrow that takes the page back.
   removes the tab from the space. (Away from its pinned page, the minus
   takes it back there first.) It goes to the archive at its pinned
   page, under its own title if its page is loaded there, else that page's
-  title from the history, never the title of another page it was left on,
+  title from its profile's history, never the title of another page it was left on,
   and comes back from there as a Today tab (`archive.md`). One of
   Magnetite's own pages or of a private profile just closes, also from the
   menu, and is gone for good. A row whose page was just unloaded with its

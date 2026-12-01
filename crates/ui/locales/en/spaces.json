@@ -111,7 +111,7 @@
     },
     "for_favorites": {
       "title": "Profiles for favorites only",
-      "hint": "A profile needs no space. A favorite runs in its own profile whichever space is in front: its page stays signed in to that profile's accounts, and its cookies and site data stay apart from the space's. The history is one list for all profiles; only a private profile leaves nothing in it.",
+      "hint": "A profile needs no space. A favorite runs in its own profile whichever space is in front: its page stays signed in to that profile's accounts, and its cookies and site data stay apart from the space's. Each profile has its own history, which the history view shows in the spaces that use the profile; a private profile leaves none.",
       "label": "Assign a favorite to a profile",
       "label_hint": "In Favorites, each favorite has a list to choose its profile from.",
       "open": "Open Favorites"

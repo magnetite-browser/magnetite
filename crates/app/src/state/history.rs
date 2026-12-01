@@ -1,6 +1,8 @@
 //! History: the pages visited on this device, kept in `history.json` next
-//! to `state.json`. Never synced, nothing from private profiles, only web
-//! pages, and only as long as Settings → Data and privacy says.
+//! to `state.json`. Each profile has its own: a visit names the profile its
+//! page ran in, and the history view and the command bar show the visits
+//! of the profile in front. Never synced, nothing from private profiles,
+//! only web pages, and only as long as Settings → Data and privacy says.
 
 use std::path::{Path, PathBuf};
 
@@ -9,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{AppState, new_id};
 
-/// The most visits kept; the oldest go first.
+/// The most visits kept, of all profiles together; the oldest go first.
 pub const MAX_VISITS: usize = 25_000;
 
 /// A second visit of the same page within this time updates the first one
@@ -23,6 +25,11 @@ pub struct Visit {
     pub url: String,
     pub title: String,
     pub visited_at: UnixSeconds,
+    /// The profile the page ran in, as the engine names it: `""` for the
+    /// default profile (and for a visit saved before visits had one), else
+    /// the profile's id. Not written for the default profile.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub profile: Id,
 }
 
 /// The visits, oldest first, and where they are saved.
@@ -63,27 +70,30 @@ impl History {
         }
     }
 
+    /// Visits of all profiles (Settings → Data and privacy).
     pub fn len(&self) -> usize {
         self.visits.len()
     }
 
-    /// Newest first.
-    pub fn newest(&self) -> impl Iterator<Item = &Visit> {
-        self.visits.iter().rev()
+    /// The visits of `profile` (the engine's name of it), newest first.
+    pub fn newest<'a>(&'a self, profile: &'a str) -> impl Iterator<Item = &'a Visit> {
+        self.visits
+            .iter()
+            .rev()
+            .filter(move |v| v.profile == profile)
     }
 
-    /// Note a visit of `url` at `now`. A visit of the same page within the
-    /// last hour is updated and becomes the newest instead. Returns whether
-    /// anything changed.
-    pub fn record(&mut self, url: &str, title: &str, now: UnixSeconds) -> bool {
+    /// Note a visit of `url` in `profile` at `now`. A visit of the same page
+    /// in the same profile within the last hour is updated and becomes the
+    /// newest instead. Returns whether anything changed.
+    pub fn record(&mut self, url: &str, title: &str, profile: &str, now: UnixSeconds) -> bool {
         if !recordable(url) {
             return false;
         }
         let page = page_of(url);
-        let recent = self
-            .visits
-            .iter()
-            .rposition(|v| page_of(&v.url) == page && now - v.visited_at < SAME_VISIT);
+        let recent = self.visits.iter().rposition(|v| {
+            v.profile == profile && page_of(&v.url) == page && now - v.visited_at < SAME_VISIT
+        });
         let mut visit = match recent {
             Some(i) => self.visits.remove(i),
             None => Visit {
@@ -91,6 +101,7 @@ impl History {
                 url: String::new(),
                 title: String::new(),
                 visited_at: now,
+                profile: profile.into(),
             },
         };
         url.clone_into(&mut visit.url);
@@ -106,17 +117,15 @@ impl History {
         true
     }
 
-    /// The page at `url` got its title: the newest visit of it takes it.
-    pub fn retitle(&mut self, url: &str, title: &str) {
+    /// The page at `url` in `profile` got its title: the newest visit of it
+    /// there takes it.
+    pub fn retitle(&mut self, url: &str, title: &str, profile: &str) {
         if title.is_empty() || title == url || !recordable(url) {
             return;
         }
         let page = page_of(url);
-        if let Some(v) = self
-            .visits
-            .iter_mut()
-            .rev()
-            .find(|v| page_of(&v.url) == page)
+        if let Some(v) =
+            (self.visits.iter_mut().rev()).find(|v| v.profile == profile && page_of(&v.url) == page)
             && v.title != title
         {
             title.clone_into(&mut v.title);
@@ -124,27 +133,30 @@ impl History {
         }
     }
 
-    /// Forget visits older than `days` (0: all of them). Returns whether any went.
+    /// Forget visits older than `days` (0: all of them), in every profile.
+    /// Returns whether any went.
     pub fn prune(&mut self, days: u32, now: UnixSeconds) -> bool {
         let cutoff = now - i64::from(days) * 86_400;
-        let before = self.visits.len();
-        self.visits.retain(|v| days > 0 && v.visited_at >= cutoff);
-        let changed = self.visits.len() != before;
-        self.dirty |= changed;
-        changed
+        self.forget(|v| days == 0 || v.visited_at < cutoff)
     }
 
     pub fn remove(&mut self, id: &str) -> bool {
+        self.forget(|v| v.id == id)
+    }
+
+    /// Forget the visits of `profile`; `None`: of every profile. Returns
+    /// whether any went.
+    pub fn clear(&mut self, profile: Option<&str>) -> bool {
+        self.forget(|v| profile.is_none_or(|p| v.profile == p))
+    }
+
+    /// Forget the visits `gone` picks. Returns whether any went.
+    fn forget(&mut self, gone: impl Fn(&Visit) -> bool) -> bool {
         let before = self.visits.len();
-        self.visits.retain(|v| v.id != id);
+        self.visits.retain(|v| !gone(v));
         let changed = self.visits.len() != before;
         self.dirty |= changed;
         changed
-    }
-
-    pub fn clear(&mut self) {
-        self.dirty |= !self.visits.is_empty();
-        self.visits.clear();
     }
 
     /// Write the file if anything changed: whole and owner-only, like
@@ -171,43 +183,60 @@ impl History {
 }
 
 impl AppState {
-    /// Page window `content` shows `url` now: a visit, unless history is off
-    /// or the page runs in a private profile. Only tabs, the peek and mini
-    /// windows count.
+    /// The history's name of profile `profile_id` (`None`: the default
+    /// profile), the engine's: `""` for the default profile, else its id.
+    pub fn history_profile(&self, profile_id: Option<&str>) -> Id {
+        self.context(profile_id).map(|c| c.id).unwrap_or_default()
+    }
+
+    /// The profile whose visits the history view and the command bar show:
+    /// the one of the space in front.
+    pub fn shown_history_profile(&self) -> Id {
+        self.history_profile(Some(&self.active_space().profile_id))
+    }
+
+    /// Page window `content` shows `url` now: a visit in the profile the
+    /// page runs in, unless history is off or that profile is private. Only
+    /// tabs, the peek and mini windows count.
     pub fn record_visit(&mut self, content: magnetite_engine::ContentId, url: &str) {
-        if self.settings.history_days == 0 || self.page_is_private(content) != Some(false) {
+        if self.settings.history_days == 0 {
             return;
         }
-        // No title yet: the one the page has now is the last page's.
-        self.history.record(url, "", super::now());
+        if let Some(profile) = self.recorded_profile(content) {
+            // No title yet: the one the page has now is the last page's.
+            self.history.record(url, "", &profile, super::now());
+        }
     }
 
     /// Page window `content` got the title `title`.
     pub fn record_title(&mut self, content: magnetite_engine::ContentId, title: &str) {
-        if self.settings.history_days == 0 || self.page_is_private(content) != Some(false) {
+        if self.settings.history_days == 0 {
             return;
         }
-        if let Some(url) = self.page_url(content) {
-            self.history.retitle(&url, title);
+        if let Some(profile) = self.recorded_profile(content)
+            && let Some(url) = self.page_url(content)
+        {
+            self.history.retitle(&url, title, &profile);
         }
     }
 
-    /// Whether page window `content` keeps its visits to itself: it runs in
-    /// a private profile, or in an isolated tab's, also one whose data is
-    /// kept. `None` for a window that is no tab, not the peek and no mini
-    /// window.
-    fn page_is_private(&self, content: magnetite_engine::ContentId) -> Option<bool> {
+    /// The history's name of the profile page window `content` runs in.
+    /// `None` for a private profile (an unknown one counts as private), for
+    /// an isolated tab's, also one whose data is kept, and for a window that
+    /// is no tab, not the peek and no mini window.
+    fn recorded_profile(&self, content: magnetite_engine::ContentId) -> Option<Id> {
         if let Some(p) = self.page_outside(content) {
             let profiles = &self.sidebar.profiles;
-            return Some(
-                profiles
-                    .iter()
-                    .find(|x| x.id == p.profile)
-                    .is_none_or(|x| x.ephemeral || x.isolated),
-            );
+            let lasting = profiles
+                .iter()
+                .find(|x| x.id == p.profile && !x.ephemeral && !x.isolated)?;
+            return Some(self.history_profile(Some(&lasting.id)));
         }
         let tab = self.content_to_tab.get(&content)?;
-        Some(self.is_private_tab(tab) || self.isolated_profile(tab).is_some())
+        if self.is_private_tab(tab) || self.isolated_profile(tab).is_some() {
+            return None;
+        }
+        Some(self.history_profile(self.profile_for_tab(tab).as_deref()))
     }
 
     fn page_url(&self, content: magnetite_engine::ContentId) -> Option<String> {
@@ -238,23 +267,23 @@ mod tests {
             "file:///etc/hosts",
             "about:blank",
         ] {
-            assert!(!h.record(url, "x", 100), "{url}");
+            assert!(!h.record(url, "x", "", 100), "{url}");
         }
-        assert!(h.record("https://example.org/", "Example", 100));
-        assert!(h.record("http://localhost:3000/", "Dev", 100));
+        assert!(h.record("https://example.org/", "Example", "", 100));
+        assert!(h.record("http://localhost:3000/", "Dev", "", 100));
         assert_eq!(h.len(), 2);
     }
 
     #[test]
     fn a_page_seen_again_within_the_hour_is_one_visit() {
         let mut h = history();
-        h.record("https://example.org/a", "A", 1000);
-        h.record("https://example.org/b", "B", 1100);
+        h.record("https://example.org/a", "A", "", 1000);
+        h.record("https://example.org/b", "B", "", 1100);
         // A reload, then the same page with a place in it.
-        h.record("https://example.org/a", "", 1200);
-        h.record("https://example.org/a/#part", "", 1300);
+        h.record("https://example.org/a", "", "", 1200);
+        h.record("https://example.org/a/#part", "", "", 1300);
         let urls: Vec<_> = h
-            .newest()
+            .newest("")
             .map(|v| (v.url.as_str(), v.title.as_str(), v.visited_at))
             .collect();
         assert_eq!(
@@ -265,7 +294,7 @@ mod tests {
             ]
         );
         // An hour later it is a visit of its own.
-        h.record("https://example.org/a", "A", 1300 + SAME_VISIT);
+        h.record("https://example.org/a", "A", "", 1300 + SAME_VISIT);
         assert_eq!(h.len(), 3);
     }
 
@@ -273,21 +302,21 @@ mod tests {
     fn the_title_follows_the_address() {
         let mut h = history();
         // Chromium shows the address as the title until the page names itself.
-        h.record("https://example.org/", "https://example.org/", 10);
-        assert_eq!(h.newest().next().unwrap().title, "");
-        h.retitle("https://example.org/", "Example");
-        assert_eq!(h.newest().next().unwrap().title, "Example");
+        h.record("https://example.org/", "https://example.org/", "", 10);
+        assert_eq!(h.newest("").next().unwrap().title, "");
+        h.retitle("https://example.org/", "Example", "");
+        assert_eq!(h.newest("").next().unwrap().title, "Example");
     }
 
     #[test]
     fn old_visits_go_and_the_list_has_a_cap() {
         let mut h = history();
         let day = 86_400;
-        h.record("https://example.org/old", "", 0);
-        h.record("https://example.org/new", "", 10 * day);
+        h.record("https://example.org/old", "", "", 0);
+        h.record("https://example.org/new", "", "", 10 * day);
         assert!(h.prune(7, 10 * day));
         assert_eq!(
-            h.newest().map(|v| v.url.as_str()).collect::<Vec<_>>(),
+            h.newest("").map(|v| v.url.as_str()).collect::<Vec<_>>(),
             ["https://example.org/new"]
         );
         assert!(!h.prune(7, 10 * day));
@@ -295,7 +324,7 @@ mod tests {
         assert!(h.prune(0, 10 * day));
         assert_eq!(h.len(), 0);
         for i in 0..=MAX_VISITS {
-            h.record(&format!("https://example.org/{i}"), "", 0);
+            h.record(&format!("https://example.org/{i}"), "", "", 0);
         }
         assert_eq!(h.len(), MAX_VISITS);
         assert_eq!(h.visits[0].url, "https://example.org/1", "the oldest went");
@@ -306,11 +335,11 @@ mod tests {
         let dir = crate::files::test_dir("history");
         crate::files::private_dir(&dir).unwrap();
         let mut h = History::load(&dir);
-        h.record("https://example.org/", "Example", 5);
+        h.record("https://example.org/", "Example", "", 5);
         h.save();
         let loaded = History::load(&dir);
         assert_eq!(
-            loaded.newest().next().map(|v| v.title.as_str()),
+            loaded.newest("").next().map(|v| v.title.as_str()),
             Some("Example")
         );
         #[cfg(unix)]
@@ -322,11 +351,95 @@ mod tests {
                 .mode();
             assert_eq!(mode & 0o777, 0o600);
         }
-        let id = h.newest().next().unwrap().id.clone();
+        let id = h.newest("").next().unwrap().id.clone();
         assert!(h.remove(&id));
         h.save();
         assert!(!dir.join("history.json").exists());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn each_profile_has_its_own_visits() {
+        let mut h = history();
+        h.record("https://example.org/", "Main", "", 10);
+        // The same page in another profile within the hour: a visit of its own.
+        h.record("https://example.org/", "", "work", 20);
+        h.retitle("https://example.org/", "Work", "work");
+        let titles = |h: &History, p| h.newest(p).map(|v| v.title.clone()).collect::<Vec<_>>();
+        assert_eq!(titles(&h, ""), ["Main"]);
+        assert_eq!(titles(&h, "work"), ["Work"]);
+        assert!(h.clear(Some("work")));
+        assert_eq!((h.len(), titles(&h, "")), (1, vec!["Main".to_string()]));
+        assert!(!h.clear(Some("work")));
+        assert!(h.clear(None));
+        assert_eq!(h.len(), 0);
+    }
+
+    #[test]
+    fn visits_saved_without_a_profile_are_the_default_profiles() {
+        let dir = crate::files::test_dir("history-profiles");
+        crate::files::private_dir(&dir).unwrap();
+        let old = r#"[{"id":"v1","url":"https://example.org/","title":"Old","visited_at":5}]"#;
+        std::fs::write(dir.join("history.json"), old).unwrap();
+        let mut h = History::load(&dir);
+        let ids: Vec<_> = h.newest("").map(|v| v.id.as_str()).collect();
+        assert_eq!(ids, ["v1"]);
+        // Only another profile's visit names its profile in the file.
+        h.record("https://example.org/w", "", "work", 6);
+        h.save();
+        let saved = std::fs::read_to_string(dir.join("history.json")).unwrap();
+        assert_eq!(saved.matches("\"profile\"").count(), 1);
+        assert!(saved.contains(r#""profile":"work""#));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_visit_goes_to_the_profile_its_page_runs_in() {
+        let mut s = state();
+        let work = s.add_profile("Work", false);
+        s.content_to_tab.insert(1, "a".into());
+        s.content_to_tab.insert(2, "b".into());
+        // A tab opened from a page of the work profile keeps that profile.
+        s.find_tab_mut("b").unwrap().profile_id = Some(work.clone());
+        s.record_visit(1, "https://example.org/a");
+        s.record_visit(2, "https://example.org/b");
+        s.record_title(2, "Page B");
+        // A favorite runs in the profile of its list, a mini window in its own.
+        let in_work = Some(crate::state::ChosenProfile::Id(work.clone()));
+        let (fav, _) = (s.add_favorite("https://example.org/f", "example.org", in_work)).unwrap();
+        s.content_to_tab.insert(3, fav);
+        s.minis.push(crate::state::Peek {
+            content: 4,
+            url: "https://example.org/m".into(),
+            title: String::new(),
+            runtime: crate::state::TabRuntime::default(),
+            profile: work.clone(),
+        });
+        s.record_visit(3, "https://example.org/f");
+        s.record_visit(4, "https://example.org/m");
+        let visits = |s: &AppState, p: &str| {
+            (s.history.newest(p))
+                .map(|v| (v.url.clone(), v.title.clone()))
+                .collect::<Vec<_>>()
+        };
+        let visit = |url: &str, title: &str| (format!("https://example.org/{url}"), title.into());
+        assert_eq!(visits(&s, ""), [visit("a", "")]);
+        assert_eq!(
+            visits(&s, &work),
+            [visit("m", ""), visit("f", ""), visit("b", "Page B")]
+        );
+        // The space in front decides which are shown.
+        assert_eq!(s.shown_history_profile(), "");
+        s.sidebar.spaces[0].profile_id.clone_from(&work);
+        assert_eq!(s.shown_history_profile(), work);
+        // A deleted profile takes its visits along; the main ones stay.
+        s.sidebar.spaces[0].profile_id = s.default_profile_id();
+        s.find_tab_mut("b").unwrap().profile_id = None;
+        s.sidebar.favorites.retain(|f| f.profile_id != work);
+        s.minis.clear();
+        assert!(s.delete_profile(&work));
+        assert_eq!(s.history.len(), 1);
+        assert_eq!(visits(&s, ""), [visit("a", "")]);
     }
 
     #[test]
@@ -348,10 +461,10 @@ mod tests {
         s.record_visit(2, "https://example.org/b");
         // A window that is no tab: not recorded either.
         s.record_visit(3, "https://example.org/c");
-        let urls: Vec<_> = s.history.newest().map(|v| v.url.clone()).collect();
+        let urls: Vec<_> = s.history.newest("").map(|v| v.url.clone()).collect();
         assert_eq!(urls, ["https://example.org/a"]);
         s.record_title(1, "Page A");
-        assert_eq!(s.history.newest().next().unwrap().title, "Page A");
+        assert_eq!(s.history.newest("").next().unwrap().title, "Page A");
         // A mini window's page counts like a tab's, by its profile.
         s.minis.push(crate::state::Peek {
             content: 4,

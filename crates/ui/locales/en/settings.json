@@ -401,7 +401,7 @@
       },
       "visited": {
         "label": "Visited pages",
-        "hint": "{number} so far. Single pages can be removed in the history view.",
+        "hint": "{number} so far, of all profiles. The history view shows those of the profile you are in; single pages can be removed there.",
         "clear": "Clear history…",
         "clear_all": "Clear all history",
         "show": "Show history"

@@ -806,13 +806,14 @@ impl AppState {
     /// for, not at the one it was left on. Its own title names that page only
     /// while it is loaded there: closing a pinned tab takes it home and keeps
     /// the last page's title. Otherwise it takes the page's title from the
-    /// history, or none. A title the user gave stays.
+    /// history of the tab's profile, or none. A title the user gave stays.
     pub fn archive_pinned(&mut self, id: &str) -> Option<ContentId> {
         let home = self.find_tab(id).and_then(|(_, t)| t.home_url.clone());
         if let Some(home) = home {
             let page = page_of(&home);
             let loaded = self.runtime.get(id).is_some_and(|r| r.loaded);
-            let known = (self.history.newest())
+            let profile = self.history_profile(self.profile_for_tab(id).as_deref());
+            let known = (self.history.newest(&profile))
                 .find(|v| page_of(&v.url) == page && !v.title.is_empty())
                 .map(|v| v.title.clone());
             if let Some(t) = self.find_tab_mut(id) {
@@ -1660,7 +1661,7 @@ mod tests {
         fn archived(url: &str, title: &str, loaded: bool, visit: Option<&str>) -> TabItem {
             let mut s = state();
             if let Some(title) = visit {
-                s.history.record("https://example.org/p", title, now());
+                s.history.record("https://example.org/p", title, "", now());
             }
             if loaded {
                 let rt = TabRuntime {
@@ -1686,7 +1687,7 @@ mod tests {
         );
         assert_eq!(archived(home, "Bug #42", false, None).title, "");
         // Loaded on its page, only the place in it changed: its own title is
-        // right, and better than the history's (another profile's, maybe).
+        // right, and better than the history's (an older one, maybe).
         let t = archived("https://example.org/p#inbox", "Inbox", true, Some("Old"));
         assert_eq!(t.title, "Inbox");
     }
@@ -1695,7 +1696,7 @@ mod tests {
     fn a_title_the_user_gave_a_removed_pinned_tab_stays() {
         let mut s = state();
         s.history
-            .record("https://example.org/p", "Project P", now());
+            .record("https://example.org/p", "Project P", "", now());
         let p = s.find_tab_mut("p").unwrap();
         (p.url, p.title, p.custom_title) = ("https://example.org/p/x".into(), "Work".into(), true);
         s.archive_pinned("p");

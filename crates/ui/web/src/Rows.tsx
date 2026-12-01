@@ -105,6 +105,13 @@ export function profileColor(profiles: Snapshot["profiles"], id: string): string
   return color && accentCss(color);
 }
 
+/** A profile's name in its colour, beside the space's name or the history's title. */
+export function ProfileBadge({ profiles, profile }: { profiles: Snapshot["profiles"]; profile: Snapshot["profiles"][number] }) {
+  const color = profileColor(profiles, profile.id);
+  const name = profileName(profile);
+  return <span className="space-profile" data-profile={color ? true : undefined} style={{ ["--profile" as string]: color }} title={t("sidebar.space.profile", { name })}>{name}</span>;
+}
+
 /** Where the tab or split carried over the favorites (`id` stands for it) would go: before tile `index` of list `list`'s other tiles. */
 interface FavPlace {
   id: string;

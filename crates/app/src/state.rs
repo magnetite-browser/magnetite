@@ -57,7 +57,8 @@ pub struct UiState<'a> {
     pub archive_count: usize,
     /// Tabs open on other devices of the sync chain; a click takes one over.
     pub device_tabs: &'a [crate::devices::RemoteTab],
-    /// Visits in the history: the history view asks again when it changes.
+    /// Visits in the history of the profile in front: the history view
+    /// asks again when it changes.
     pub history_count: usize,
     /// Tabs currently on screen in the active space (one, or a split's pages).
     pub panes: Vec<Id>,
@@ -377,7 +378,7 @@ impl AppState {
             sidebar_visible: self.sidebar_visible,
             archive_count: self.archive.len(),
             device_tabs: &self.device_tabs,
-            history_count: self.history.len(),
+            history_count: self.history.newest(&self.shown_history_profile()).count(),
             panes: self.visible_panes(),
             split: self.visible_split(),
             splits: self.live_splits().collect(),

@@ -1,20 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Favicon } from "./Favicon";
 import { Back, Close } from "./Icons";
-import { hostOf, send, type Visit } from "./bridge";
+import { hostOf, send, type Id, type Visit } from "./bridge";
 import { groupByDay } from "./groupByDay";
 import { language, t } from "./i18n";
 
 /**
- * The history in place of the sidebar: visits by day, newest first. `count`
- * is the history's size in the app's state: the list is asked for again when
- * it changes (a page visited, a visit removed). A click opens the page as a
- * new tab in the current space (⌘-click: in the background).
+ * The history of profile `profile`, the current space's, in place of the
+ * sidebar: visits by day, newest first. `count` is the number of its visits
+ * in the app's state: the list is asked for again when it changes (a page
+ * visited, a visit removed) or when another profile comes in front. `badge`
+ * names the profile beside the title; a private profile has no history.
+ * A click opens the page as a new tab in the current space (⌘-click: in the
+ * background).
  */
-export function HistoryView({ count, onClose }: { count: number; onClose: () => void }) {
+export function HistoryView({ count, profile, badge, privateProfile, onClose }: { count: number; profile: Id; badge?: ReactNode; privateProfile: boolean; onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Visit[] | null>(null);
-  // "Clear" asks for a second click before everything goes.
+  // "Clear" asks for a second click before the profile's visits go.
   const [confirming, setConfirming] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -27,7 +30,7 @@ export function HistoryView({ count, onClose }: { count: number; onClose: () => 
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, count]);
+  }, [query, count, profile]);
 
   const groups = groupByDay(items ?? [], (it) => it.visited_at);
   const open = (url: string, background: boolean) => send({ cmd: "new_tab", url, background });
@@ -45,7 +48,10 @@ export function HistoryView({ count, onClose }: { count: number; onClose: () => 
       <div className="titlebar-drag h-[38px] shrink-0" />
       <div className="flex h-9 shrink-0 items-center gap-1 px-2">
         <button className="ib no-drag" onClick={onClose} title={t("common.back")}><Back /></button>
-        <div className="flex-1 font-semibold">{t("library.history.title")}</div>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="font-semibold">{t("library.history.title")}</span>
+          {badge}
+        </div>
         {count > 0 && (
           <button className="btn sm no-drag" onClick={clear} onBlur={() => setConfirming(false)}>
             {confirming ? t("library.history.clear_confirm") : t("library.history.clear")}
@@ -87,7 +93,7 @@ export function HistoryView({ count, onClose }: { count: number; onClose: () => 
             ))}
           </div>
         ))}
-        {items && items.length === 0 && <div className="px-2 py-6 text-[var(--muted)]">{query ? t("library.history.no_match") : t("library.history.empty")}</div>}
+        {items && items.length === 0 && <div className="px-2 py-6 text-[var(--muted)]">{query ? t("library.history.no_match") : privateProfile ? t("library.history.private") : t("library.history.empty")}</div>}
       </div>
     </div>
   );
