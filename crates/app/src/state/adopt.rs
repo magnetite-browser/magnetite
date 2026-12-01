@@ -313,9 +313,16 @@ impl AppState {
             .collect();
         // Favorites of profiles only this device has stay. For a profile
         // the other device has too, its list counts: none there means the
-        // last favorite was removed.
+        // last favorite was removed. Not for a profile private here: its
+        // favorites are this device's own, never sent (`lasting_sidebar`),
+        // so its list stays as it is, also when a tab elsewhere runs in the
+        // profile and the other device knows it.
+        let private = |id: &str| (self.sidebar.profiles.iter()).any(|p| p.id == id && p.ephemeral);
         for set in &self.sidebar.favorites {
-            if !theirs.contains(&set.profile_id) {
+            if private(&set.profile_id) {
+                remote.favorites.retain(|l| l.profile_id != set.profile_id);
+                remote.favorites.push(set.clone());
+            } else if !theirs.contains(&set.profile_id) {
                 remote.favorites.push(set.clone());
             }
         }
@@ -942,8 +949,14 @@ mod tests {
         assert!(!saved.contains("example.net"), "{saved}");
 
         // A pull of what this device sent leaves it a favorite here, in
-        // its profile, until Magnetite quits.
+        // its profile, until Magnetite quits. Also when a tab opened from
+        // its page runs in the profile, which is then sent.
+        s.sidebar.spaces[0].today.push(TabItem {
+            profile_id: Some(profile.clone()),
+            ..tab("opened")
+        });
         let sent = s.sidebar_for_sync();
+        assert!(sent.profiles.iter().any(|p| p.id == profile));
         s.adopt_pull(Some(sent), None, vec![]);
         assert!(s.is_favorite(&secret) && s.is_private_tab(&secret));
         assert_eq!(s.profile_for_tab(&secret), Some(profile));
