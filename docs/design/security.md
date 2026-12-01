@@ -99,8 +99,11 @@ from a context Magnetite did not make is not opened.
   home address only, never where they went.
 - Whether a profile is private is this device's: a synced sidebar cannot
   change it for a profile this device has. Where the profile is lasting on
-  another device, what this device writes keeps that device's tabs in it as
-  the chain has them, never as browsed here (`carry_private_tabs`). A page
+  another device, what this device writes keeps that device's Today and
+  pinned tabs in it as the chain has them, never as browsed here
+  (`carry_private_tabs`); favorites in it are private favorites here and
+  are not written. Private favorites on the chain, sent by an earlier
+  version, are not taken, and the device writes so the chain loses them. A page
   that stays open through a pull keeps its address, title and profile; if
   the other device moved its tab to another profile, or made it private or
   not, the page closes (`adopt_sidebar`).

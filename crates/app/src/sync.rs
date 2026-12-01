@@ -1170,8 +1170,9 @@ pub fn signed_in(data_dir: &Path) -> bool {
 }
 
 /// `snapshot` as it is written over the chain's sidebar `chain` (its
-/// plain bytes): with what the chain holds in profiles that are private on
-/// this device (`carry_private_tabs`). None when that changes nothing.
+/// plain bytes): with the Today and pinned tabs the chain holds in profiles
+/// that are private on this device (`carry_private_tabs`). None when that
+/// changes nothing.
 fn carried(snapshot: &SidebarSnapshot, chain: &[u8]) -> Option<Vec<u8>> {
     if !snapshot.profiles.iter().any(|p| p.ephemeral) {
         return None;

@@ -657,8 +657,8 @@ mod tests {
             None,
             "the unsaved tab is not active"
         );
-        // The private profile of that tab has nothing left to run.
-        assert_eq!(loaded.deleted_profiles, ["old", "secret"]);
+        // The private profile of that tab is not saved, like the tab.
+        assert_eq!(loaded.deleted_profiles, ["old"]);
         assert!(!loaded.sidebar.profiles.iter().any(|p| p.id == "secret"));
         assert_eq!(loaded.unsynced_spaces, [space, "deleted".into()].into());
         let _ = std::fs::remove_dir_all(dir);
@@ -701,6 +701,9 @@ mod tests {
             other: magnetite_core::Other::new(),
         });
         let mut agreed = s.sidebar_for_sync();
+        // The other device lists it: its tabs run in it.
+        let secret = s.sidebar.profiles.iter().find(|p| p.id == "secret");
+        agreed.profiles.push(secret.unwrap().clone());
         let space = &mut agreed.spaces[0];
         space.today.push(TabItem {
             profile_id: Some("secret".into()),
@@ -738,9 +741,11 @@ mod tests {
             !saved.contains("fav.example"),
             "no private favorite or its profile"
         );
+        let saved: serde_json::Value = serde_json::from_str(&saved).unwrap();
+        let agreed_profiles = saved["synced_sidebar"]["profiles"].as_array().unwrap();
         assert!(
-            saved.contains("\"secret\""),
-            "the profile its tabs run in stays"
+            agreed_profiles.iter().any(|p| p["id"] == "secret"),
+            "the profile the agreed copy's tabs run in stays"
         );
         // What this device and the chain agree on stays as it was.
         assert_eq!(s.synced_sidebar, Some(agreed));

@@ -9,7 +9,7 @@
     "new_named": "namens „{name}“",
     "new_after_space": "mit dem Namen des Spaces",
     "private": "Privat",
-    "private_hint": "wird beim Beenden von Magnetite vergessen",
+    "private_hint": "nicht gespeichert oder synchronisiert, beim Beenden von Magnetite weg",
     "new_after_site": "mit dem Namen der Website"
   },
   "profile_label": "Profil",

@@ -224,6 +224,8 @@ otherwise send every search to an address of its choice), appearance and
 all other settings, pinned extensions, and smart folder accounts and tokens.
 Today tabs and favorites of a private profile are not synced; its pinned
 tabs sync with the address they return to, not the page they show.
+Private favorites that an earlier version sent are not taken from the
+chain, and the device writes so the chain loses them.
 
 ### Only on this device
 

@@ -9,7 +9,7 @@
     "new_named": "named “{name}”",
     "new_after_space": "named after the space",
     "private": "Private",
-    "private_hint": "forgotten when Magnetite quits",
+    "private_hint": "not saved or synced, gone when Magnetite quits",
     "new_after_site": "named after the site"
   },
   "profile_label": "Profile",
