@@ -1,7 +1,8 @@
 // The browsers on this computer to import from, each at a click (Settings → Data and privacy), and the bookmarks as a file, to import and export (Settings → Bookmarks).
 import { useEffect, useRef, useState } from "react";
 import { type BookmarkFormat, type ImportSource, send } from "../bridge";
-import { t } from "../i18n";
+import { rich, t } from "../i18n";
+import { WarningIcon } from "../Icons";
 import { Field } from "./fields";
 import { PickList } from "./PickList";
 import { spaceOptions } from "./SpacesSection";
@@ -12,14 +13,18 @@ export function ImportBrowsers() {
   const [sources, setSources] = useState<ImportSource[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<{ text: string; failed: boolean } | null>(null);
+  // The browser macOS kept from Magnetite on the last try.
+  const [blocked, setBlocked] = useState<ImportSource | null>(null);
   useEffect(() => {
     send({ cmd: "import_sources" }).then((r) => setSources(r.sources ?? []));
   }, []);
   const run = (source: ImportSource) => {
     setBusy(source.key);
     setResult(null);
+    setBlocked(null);
     send({ cmd: "import_from", key: source.key })
       .then((r) => {
+        if ("blocked" in r) return setBlocked(source);
         const added = { browser: source.name, spaces: t("import.browsers.spaces", { count: r.spaces }), tabs: t("import.browsers.tabs", { count: r.tabs }) };
         setResult({ text: r.bookmarks ? t("import.browsers.added_bookmarks", { ...added, bookmarks: t("import.browsers.bookmarks", { count: r.bookmarks }) }) : t("import.browsers.added", added), failed: false });
       })
@@ -42,7 +47,43 @@ export function ImportBrowsers() {
         </div>
       )}
       {result && <p className="set-hint" style={result.failed ? { color: "var(--danger)" } : undefined}>{result.text}</p>}
+      {blocked && <ImportBlockedNotice browser={blocked.name} retry={() => run(blocked)} />}
     </Field>
+  );
+}
+
+/**
+ * macOS keeps `browser`'s data from Magnetite until the user allows it: where
+ * to do that, with a button there and one to try again. Back from System
+ * Settings, the window coming to the front tries again by itself.
+ */
+export function ImportBlockedNotice({ browser, retry }: { browser: string; retry: () => void }) {
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const back = () => {
+      setWaiting(false);
+      retry();
+    };
+    window.addEventListener("focus", back, { once: true });
+    return () => window.removeEventListener("focus", back);
+  }, [waiting, retry]);
+  const open = () => {
+    setWaiting(true);
+    send({ cmd: "open_files_and_folders" }).catch(() => setWaiting(false));
+  };
+  return (
+    <div className="flex items-start gap-2 text-[13px] leading-5" role="status">
+      <WarningIcon size={15} className="mt-0.5 shrink-0" style={{ color: "var(--warn)" }} />
+      <div className="flex min-w-0 flex-col gap-2.5">
+        <p style={{ color: "var(--warn)" }}>{rich("import.blocked.text", { browser, b: (s) => <b>{s}</b> })}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <button className="btn" onClick={open}>{t("import.blocked.open_settings")}</button>
+          <button className="btn" onClick={retry}>{t("common.retry")}</button>
+          {waiting && <span className="text-[var(--muted)]">{t("import.blocked.waiting", { browser })}</span>}
+        </div>
+      </div>
+    </div>
   );
 }
 

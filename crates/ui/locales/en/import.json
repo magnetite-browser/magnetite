@@ -14,6 +14,12 @@
     "bookmarks_other": "{count} bookmarks",
     "failed": "{browser}: {error}"
   },
+  "blocked": {
+    "text": "<b>macOS keeps {browser}'s data from other apps.</b> To bring it along, open System Settings → Privacy & Security → Files & Folders and switch on {browser} under Magnetite.",
+    "reason": "macOS keeps its data from other apps (System Settings → Privacy & Security → Files & Folders).",
+    "open_settings": "Open System Settings",
+    "waiting": "Magnetite reads {browser} again when you come back to this window."
+  },
   "file": {
     "label": "Import a bookmarks file",
     "hint": "The file a browser writes with “Export Bookmarks” (Safari: File → Export → Bookmarks…), or a JSON or CSV file exported below. Its bookmarks join those of the space chosen; addresses already there are skipped.",

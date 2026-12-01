@@ -98,6 +98,17 @@ along.
   spaces, tabs and folders, or with nesting deeper than 32 levels, is refused
   (Chromium bookmark folders below that depth are left out instead). A
   failed import names the file it could not read.
+- macOS keeps the data folders of other apps from Magnetite until the user
+  allows it. Magnetite gives macOS a reason to show when it asks
+  (`NSAppDataUsageDescription`). While macOS asks, the browser is still
+  being read; the reads run off the UI thread, so the window keeps
+  working. When macOS
+  refuses (the user chose "Don't Allow", or it does not ask), the welcome
+  page and Settings say so instead of the file error: where to allow it
+  (System Settings → Privacy & Security → Files & Folders, the browser's
+  switch under Magnetite), a button that opens that pane, and "Try again".
+  After the button, the window coming back to the front reads the browser
+  again by itself.
 - Before the app adds the result (`AppState::add_import`), every item gets
   a fresh ID, addresses Magnetite would not open are dropped, and colours
   and timestamps are clamped.

@@ -37,6 +37,63 @@ fn import_error(error: ImportError) -> String {
     }
 }
 
+/// macOS keeps another app's data from Magnetite until the user allows it
+/// (Privacy & Security → Files & Folders): the page then says where. On
+/// other systems a refused read is a file's own permissions, and the
+/// importer's text says which file.
+fn blocked(error: &ImportError) -> bool {
+    cfg!(target_os = "macos") && error.is_denied()
+}
+
+/// Read browser `key` (see `ImportSources`) and answer the UI query with
+/// what `then` makes of it, on the UI thread. The read runs on a worker
+/// thread: macOS may ask the user before Magnetite reads another app's
+/// data, and the read waits for that answer. When the data stays out of
+/// reach (`blocked`), the answer is `{ "blocked": true }`.
+fn read_browser(
+    engine: &Engine,
+    key: &str,
+    then: impl FnOnce(&MagnetiteApp, &Engine, magnetite_importer::SidebarSnapshot) -> Value
+    + Send
+    + 'static,
+) -> Result<(), String> {
+    let browser = magnetite_importer::installed()
+        .into_iter()
+        .find(|b| b.key == key)
+        .ok_or(t!("app.errors.browser_missing"))?;
+    let Some(ticket) = engine.defer_reply() else {
+        return Ok(());
+    };
+    std::thread::spawn(move || {
+        let read = magnetite_importer::import(&browser);
+        Engine::post(Box::new(move || {
+            let engine = Engine::global();
+            let reply = match (read, global()) {
+                (Ok(snap), Some(app)) => Ok(then(&app, engine, snap).to_string()),
+                (Ok(_), None) => Err(t!("app.errors.closing").into()),
+                (Err(e), _) if blocked(&e) => Ok(json!({ "blocked": true }).to_string()),
+                (Err(e), _) => Err(import_error(e)),
+            };
+            engine.finish_reply(ticket, reply);
+        }));
+    });
+    Ok(())
+}
+
+/// Open System Settings → Privacy & Security → Files & Folders, where the
+/// user lets Magnetite read another browser's data (`blocked`).
+fn open_files_and_folders() -> Result<(), String> {
+    if !cfg!(target_os = "macos") {
+        return Err("only on macOS".into());
+    }
+    let mut child = std::process::Command::new("/usr/bin/open")
+        .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    std::thread::spawn(move || child.wait());
+    Ok(())
+}
+
 /// `import_error` for a bookmarks file.
 fn file_import_error(error: ImportError) -> String {
     match error {
@@ -1097,15 +1154,19 @@ pub(super) enum UiCommand {
     /// Browsers on this computer we can import from.
     ImportSources,
     /// Read the browser `key` (see `ImportSources`) and say what an import
-    /// would add, space by space. Nothing is added.
+    /// would add, space by space. Nothing is added. `{ "blocked": true }`
+    /// when macOS keeps its data from us (see `read_browser`).
     ImportPreview {
         key: String,
     },
     /// Add the spaces, tabs and bookmarks of the browser `key` (see
-    /// `ImportSources`) next to ours.
+    /// `ImportSources`) next to ours; `{ "blocked": true }` as above.
     ImportFrom {
         key: String,
     },
+    /// System Settings where macOS lets Magnetite read another browser's
+    /// data, after an import came back blocked (macOS only).
+    OpenFilesAndFolders,
     /// Add the bookmarks of a bookmarks file (`html`: its text, as Safari
     /// and other browsers export it) to space `space`, or to the current
     /// one.
@@ -2400,16 +2461,24 @@ impl MagnetiteApp {
                     let browser = installed.iter().find(|b| b.key == key);
                     let name = browser.map_or(key.as_str(), |b| b.name);
                     let result = browser
-                        .ok_or_else(|| t!("app.errors.not_on_computer").to_string())
-                        .and_then(|b| magnetite_importer::import(b).map_err(import_error));
+                        .ok_or_else(|| (t!("app.errors.not_on_computer").to_string(), false))
+                        .and_then(|b| {
+                            magnetite_importer::import(b).map_err(|e| {
+                                let blocked = blocked(&e);
+                                (import_error(e), blocked)
+                            })
+                        });
                     match result {
                         Ok(snap) => read.push(match spaces.get(key) {
                             Some(chosen) => choose_spaces(snap, chosen),
                             None => snap,
                         }),
-                        Err(error) => {
-                            failed.push(json!({ "key": key, "name": name, "error": error }));
-                        }
+                        Err((error, blocked)) => failed.push(json!({
+                            "key": key,
+                            "name": name,
+                            "error": error,
+                            "blocked": blocked,
+                        })),
                     }
                 }
                 if !failed.is_empty() {
@@ -2748,31 +2817,26 @@ impl MagnetiteApp {
                 return Ok(json!({ "sources": sources }));
             }
             UiCommand::ImportPreview { key } => {
-                let browser = magnetite_importer::installed()
-                    .into_iter()
-                    .find(|b| b.key == key)
-                    .ok_or(t!("app.errors.browser_missing"))?;
-                let snap = magnetite_importer::import(&browser).map_err(import_error)?;
-                let (spaces, favorites) = preview(snap);
-                return Ok(json!({ "spaces": spaces, "favorites": favorites }));
+                read_browser(engine, &key, |_, _, snap| {
+                    let (spaces, favorites) = preview(snap);
+                    json!({ "spaces": spaces, "favorites": favorites })
+                })?;
             }
             UiCommand::ImportFrom { key } => {
-                let browser = magnetite_importer::installed()
-                    .into_iter()
-                    .find(|b| b.key == key)
-                    .ok_or(t!("app.errors.browser_missing"))?;
-                let snap = magnetite_importer::import(&browser).map_err(import_error)?;
-                let added = self.with_state(|s| s.add_import(snap));
-                match &added.first {
-                    Some(space) => self.activate_space(engine, space),
-                    None => self.push_state(engine),
-                }
-                return Ok(json!({
-                    "spaces": added.spaces,
-                    "tabs": added.tabs,
-                    "bookmarks": added.bookmarks,
-                }));
+                read_browser(engine, &key, |app, engine, snap| {
+                    let added = app.with_state(|s| s.add_import(snap));
+                    match &added.first {
+                        Some(space) => app.activate_space(engine, space),
+                        None => app.push_state(engine),
+                    }
+                    json!({
+                        "spaces": added.spaces,
+                        "tabs": added.tabs,
+                        "bookmarks": added.bookmarks,
+                    })
+                })?;
             }
+            UiCommand::OpenFilesAndFolders => open_files_and_folders()?,
             UiCommand::ImportBookmarks { html, space } => {
                 if html.len() > MAX_BOOKMARKS_FILE {
                     return Err(t!("app.errors.bookmarks_file_too_large").into());

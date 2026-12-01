@@ -14,6 +14,12 @@
     "bookmarks_other": "{count} Lesezeichen",
     "failed": "{browser}: {error}"
   },
+  "blocked": {
+    "text": "<b>macOS schützt die Daten von {browser} vor anderen Apps.</b> Um sie mitzunehmen, öffne Systemeinstellungen → Datenschutz & Sicherheit → Dateien & Ordner und schalte {browser} unter Magnetite ein.",
+    "reason": "macOS schützt seine Daten vor anderen Apps (Systemeinstellungen → Datenschutz & Sicherheit → Dateien & Ordner).",
+    "open_settings": "Systemeinstellungen öffnen",
+    "waiting": "Magnetite liest {browser} erneut, sobald du zu diesem Fenster zurückkehrst."
+  },
   "file": {
     "label": "Lesezeichendatei importieren",
     "hint": "Die Datei, die ein Browser mit „Lesezeichen exportieren“ erstellt (Safari: Ablage → Exportieren → Lesezeichen …), oder eine unten exportierte JSON- oder CSV-Datei. Die Lesezeichen werden dem gewählten Space hinzugefügt; Adressen, die es dort schon gibt, werden übersprungen.",

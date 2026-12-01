@@ -4,6 +4,7 @@
     "camera": "Websites you allow can use your camera.",
     "microphone": "Websites you allow can use your microphone.",
     "bluetooth": "Websites you allow can connect to Bluetooth devices.",
-    "passkeys": "Websites can use your passkeys upon approval."
+    "passkeys": "Websites can use your passkeys upon approval.",
+    "app_data": "Magnetite reads another browser's tabs and bookmarks when you import them. Nothing leaves this computer."
   }
 }

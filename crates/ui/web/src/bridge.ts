@@ -809,6 +809,8 @@ export type Command =
   /** Read browser `key` and say what an import would add; nothing is added. */
   | { cmd: "import_preview"; key: string }
   | { cmd: "import_from"; key: string }
+  /** System Settings → Privacy & Security → Files & Folders, after an import came back `blocked` (macOS). */
+  | { cmd: "open_files_and_folders" }
   /** The text of a bookmarks file (the HTML browsers export): its bookmarks join the current space's. */
   | { cmd: "import_bookmarks"; html: string; space?: Id }
   /** The bookmarks of the spaces `spaces`, or of every space when none is named, as the text of a file. */
@@ -830,6 +832,11 @@ export interface ImportSource {
 export interface ImportPreview {
   spaces: { title: string; icon?: string | null; tabs: number; bookmarks: number }[];
   favorites: number;
+}
+
+/** The answer of an import when macOS keeps the browser's data from Magnetite until the user allows it. */
+export interface ImportBlocked {
+  blocked: true;
 }
 
 /** What was chosen for the imported space at `index` of the preview, while it is still called `from`: a new name, an icon (a glyph name), or leaving it out. */
@@ -943,13 +950,13 @@ interface Replies {
   update_status: UpdateInfo;
   check_updates: UpdateInfo;
   import_sources: { sources: ImportSource[] };
-  import_preview: ImportPreview;
-  import_from: { spaces: number; tabs: number; bookmarks: number };
+  import_preview: ImportPreview | ImportBlocked;
+  import_from: { spaces: number; tabs: number; bookmarks: number } | ImportBlocked;
   import_bookmarks: { bookmarks: number };
   add_bookmark: { saved: boolean };
   new_bookmark_folder: { id: Id | null };
-  /** `failed`: browsers that could not be read; then nothing was imported and the page stays. */
-  finish_welcome: { failed?: { key: string; name: string; error: string }[] };
+  /** `failed`: browsers that could not be read (`blocked`: by macOS); then nothing was imported and the page stays. */
+  finish_welcome: { failed?: { key: string; name: string; error: string; blocked: boolean }[] };
   capture_frame: CaptureFrame | { image?: undefined };
   capture_copy: { copied: boolean };
   capture_save: { saved: string | null };

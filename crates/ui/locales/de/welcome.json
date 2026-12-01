@@ -58,6 +58,7 @@
     "browser": {
       "reading": "Wird gelesen …",
       "failed": "Konnte nicht gelesen werden",
+      "blocked": "Von macOS blockiert",
       "empty": "Nichts zum Mitbringen",
       "not_coming": "Kommt nicht mit",
       "coming": "Kommt mit",
