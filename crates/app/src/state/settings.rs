@@ -150,6 +150,10 @@ pub struct Settings {
     /// Tell websites not to sell or share the user's data (Global Privacy
     /// Control). Not synced, as the other settings of this kind.
     pub global_privacy_control: bool,
+    /// Block the cookies of sites embedded in other sites' pages, in every
+    /// profile (`tracking-protection.md`). On unless turned off. Not synced,
+    /// as the other settings of this kind.
+    pub block_third_party_cookies: bool,
     /// Look up website addresses with the system's resolver only, not with
     /// Chromium's own DNS client or its Secure DNS (`set_system_dns`). Not
     /// synced: networks differ from device to device.
@@ -1096,6 +1100,7 @@ impl Default for Settings {
             tab_order: TabOrder::Recent,
             autofill: magnetite_engine::AutofillPrefs::default(),
             global_privacy_control: false,
+            block_third_party_cookies: true,
             system_dns: false,
             downloads: magnetite_engine::DownloadPrefs::default(),
             page_zoom: 100,

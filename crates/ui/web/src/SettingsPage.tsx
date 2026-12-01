@@ -435,6 +435,9 @@ export function SettingsPage() {
             <button className="btn" onClick={() => openSection("bookmarks")}>{t("settings.data.import.bookmarks.open")}</button>
           </Field>
           </Group>
+          <Group title={t("settings.data.tracking.title")} hint={t("settings.data.tracking.hint")}>
+            <Toggle label={t("settings.data.tracking.third_party_cookies.label")} hint={t("settings.data.tracking.third_party_cookies.hint")} checked={settings.block_third_party_cookies} onChange={(v) => update({ block_third_party_cookies: v })} />
+          </Group>
           <Group title={t("settings.data.told.title")}>
             <Toggle label={t("settings.data.told.gpc.label")} hint={t("settings.data.told.gpc.hint")} checked={settings.global_privacy_control} onChange={(v) => update({ global_privacy_control: v })} />
           </Group>

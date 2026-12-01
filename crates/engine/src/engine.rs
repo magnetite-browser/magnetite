@@ -190,6 +190,9 @@ pub(crate) struct Inner {
     /// The order of cameras and microphones (`device_order.rs`), for the
     /// profiles made from now on.
     pub device_order: crate::DeviceOrder,
+    /// Third-party cookies are blocked (`cookies.rs`), for the profiles
+    /// made from now on.
+    pub block_third_party_cookies: bool,
     /// Pages the app muted. Kept here because a page gets its browser a
     /// moment after it is asked for: the mute is applied once it has one.
     pub muted: HashSet<ContentId>,
@@ -352,6 +355,7 @@ impl Engine {
                 default_zoom: 100,
                 languages: crate::LanguagePrefs::default(),
                 device_order: crate::DeviceOrder::default(),
+                block_third_party_cookies: true,
                 muted: HashSet::new(),
                 pinned: HashSet::new(),
                 shares: crate::tabshare::Shares::default(),
@@ -926,6 +930,12 @@ pub(crate) fn prepare_context(ctx: &RequestContext) -> bool {
     let devices = Engine::global().lock().device_order.clone();
     if !devices.apply(ctx) {
         crate::trace("cannot set the order of cameras and microphones");
+    }
+    // Third-party cookies as the user's settings have them. Also when
+    // they are allowed: a profile may still hold "blocked".
+    let block = Engine::global().lock().block_third_party_cookies;
+    if !crate::cookies::apply(ctx, block) {
+        crate::trace("cannot set the third-party cookie preference");
     }
     set
 }

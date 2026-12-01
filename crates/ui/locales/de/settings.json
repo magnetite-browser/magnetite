@@ -416,6 +416,14 @@
         "open": "Lesezeichen öffnen"
       }
     },
+    "tracking": {
+      "title": "Tracking über Websites hinweg",
+      "hint": "Immer aktiv: Was eine eingebettete Website speichert – außer ihren Cookies –, wird für jede besuchte Website getrennt aufbewahrt, ebenso der Cache und die Netzwerkverbindungen.",
+      "third_party_cookies": {
+        "label": "Drittanbieter-Cookies blockieren",
+        "hint": "Werbung, Teilen-Buttons und andere Teile einer Seite, die von einer anderen Website stammen, bekommen dort keine Cookies und können dich so nicht von Website zu Website wiedererkennen. Websites, die dich immer nur weiterleiten, verlieren, was sie gespeichert haben. Eine eingebettete Anmeldung oder Kommentarspalte kann dich um ihre Cookies bitten. Gilt für alle Profile."
+      }
+    },
     "told": {
       "title": "Was Websites mitgeteilt wird",
       "gpc": {

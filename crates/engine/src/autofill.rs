@@ -134,6 +134,17 @@ pub(crate) fn set_bool_pref(ctx: &impl ImplPreferenceManager, name: &str, on: bo
     ctx.set_preference(Some(&name), Some(&mut value), Some(&mut error)) != 0
 }
 
+/// Set Chromium preference `name` of `ctx` to the integer `number`.
+pub(crate) fn set_int_pref(ctx: &impl ImplPreferenceManager, name: &str, number: i32) -> bool {
+    let Some(mut value) = value_create() else {
+        return false;
+    };
+    value.set_int(number);
+    let mut error = CefString::from(" ");
+    let name = CefString::from(name);
+    ctx.set_preference(Some(&name), Some(&mut value), Some(&mut error)) != 0
+}
+
 /// Set Chromium preference `name` of `ctx` to the text `text`, or back to
 /// Chromium's own value with `None`.
 pub(crate) fn set_string_pref(

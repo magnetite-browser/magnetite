@@ -416,6 +416,14 @@
         "open": "Open Bookmarks"
       }
     },
+    "tracking": {
+      "title": "Tracking across sites",
+      "hint": "Always on: what a site embedded in another stores, apart from its cookies, is kept separately for each website you visit, and so are the cache and the network connections.",
+      "third_party_cookies": {
+        "label": "Block third-party cookies",
+        "hint": "Ads, share buttons and other parts of a page that come from another site get no cookies there, so they cannot recognize you from one website to the next. Sites that only ever pass you on to others lose what they stored. An embedded sign-in or comment section may ask you for its cookies. Applies to every profile."
+      }
+    },
     "told": {
       "title": "What websites are told",
       "gpc": {

@@ -30,6 +30,7 @@ mod client;
 mod clipboard;
 mod config;
 mod content;
+mod cookies;
 mod default_browser;
 mod devdock;
 mod device;

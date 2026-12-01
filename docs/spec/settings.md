@@ -53,7 +53,8 @@ A section's name has no "&": "Tabs and archive".
   deleting the cookies, site data and cache of all websites
   (`site-controls.md`),
   the import from another browser (`import.md`; a bookmarks file is
-  imported and exported in Bookmarks), the servers
+  imported and exported in Bookmarks), whether third-party cookies are
+  blocked (`tracking-protection.md`), the servers
   Magnetite talks to, each with what for, what websites are told
   (`global-privacy-control.md`), and where the data lives: the path of
   the data folder, as text to select, with "Copy" beside it and "Open",

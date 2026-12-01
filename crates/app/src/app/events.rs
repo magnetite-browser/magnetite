@@ -37,6 +37,9 @@ impl EngineDelegate for MagnetiteApp {
                 magnetite_engine::set_global_privacy_control(
                     self.with_state(|s| s.settings.global_privacy_control),
                 );
+                engine.set_third_party_cookies_blocked(
+                    self.with_state(|s| s.settings.block_third_party_cookies),
+                );
                 // Off is Chromium's own choice, which the user may have
                 // changed on Chromium's settings page: left as it is.
                 // Refused, Chromium keeps its own lookups; the trace says so.
