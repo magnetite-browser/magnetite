@@ -265,6 +265,7 @@ impl AppState {
             private_profiles: BTreeSet::new(),
             pruned_private: Vec::new(),
             fresh_private: BTreeSet::new(),
+            sidebar_write_due: false,
             unsynced_spaces,
             first_start,
             recent_tabs: Vec::new(),

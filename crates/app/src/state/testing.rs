@@ -51,6 +51,7 @@ pub(crate) fn state() -> AppState {
         private_profiles: std::collections::BTreeSet::new(),
         pruned_private: Vec::new(),
         fresh_private: std::collections::BTreeSet::new(),
+        sidebar_write_due: false,
         unsynced_spaces: std::collections::BTreeSet::new(),
         first_start: false,
         recent_tabs: Vec::new(),

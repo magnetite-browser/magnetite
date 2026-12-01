@@ -93,7 +93,8 @@ impl MagnetiteApp {
             let archive = s.archive_for_sync();
             Some(Job::Sync {
                 me,
-                sidebar_unchanged: s.synced_sidebar.as_ref() == Some(&snapshot),
+                sidebar_unchanged: !s.sidebar_write_due
+                    && s.synced_sidebar.as_ref() == Some(&snapshot),
                 snapshot: Box::new(snapshot),
                 settings: Box::new(s.settings.clone()),
                 archive_unchanged: s.synced_archive.as_ref()
@@ -140,6 +141,7 @@ impl MagnetiteApp {
                     }
                     if let Some(agreed) = agreed {
                         s.synced_sidebar = Some(*agreed);
+                        s.sidebar_write_due = false;
                     }
                     s.settings.sync.last_sync_at = Some(now());
                     s.settings.sync.last_error = None;
