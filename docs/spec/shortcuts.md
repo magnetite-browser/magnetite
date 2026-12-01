@@ -28,7 +28,7 @@ with the keys it has now, and then the spaces ("Keys for a space" below).
   the system's and the editing keys (copy, paste, undo, quit, hide), and
   the keys of the commands below that cannot be changed.
 - New keys count at once, in every window, and show in the menu bar, in
-  tooltips, in the "+" menu and in the footer's menu.
+  tooltips, in the "+" menu (when it has room) and in the footer's menu.
 
 ## Keys for a space
 

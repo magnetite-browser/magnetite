@@ -55,7 +55,8 @@ From top to bottom:
    Settings), one icon
    per space, and
    "+" (New Space, Private Space, New Folder, New Smart Folder, New Split,
-   New Tab).
+   New Tab). Its menu stays inside the sidebar, however narrow; where a
+   larger text size leaves no room, it leaves out the shortcuts.
 
 If the sidebar's page crashes, Magnetite loads it again and it shows the
 current state; the same holds for the command bar and the notification
