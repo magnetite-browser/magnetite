@@ -134,7 +134,8 @@ impl AppState {
 
     /// Whether a phone may rename or remove `item`: a space that syncs, a
     /// folder or pinned tab in one, or a favorite of a profile that syncs.
-    /// Not a Today tab.
+    /// Not a Today tab, nor a favorite of a private profile, which is kept
+    /// in memory only and not synced.
     fn phone_may_change(&self, item: &str) -> bool {
         fn holds(nodes: &[SidebarNode], id: &str) -> bool {
             nodes.iter().any(|n| match n {
@@ -154,6 +155,7 @@ impl AppState {
                 !self.private_profiles.contains(&f.profile_id)
                     && !self.unsynced_profiles().contains(&f.profile_id)
             })
+            && !self.is_private_tab(item)
     }
 
     /// Neither the private space nor one kept on this device alone.

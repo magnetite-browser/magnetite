@@ -93,9 +93,10 @@ from a context Magnetite did not make is not opened.
 - Their Today tabs are not saved to `state.json`, not synced and not
   archived when closed (`AppState::lasting_sidebar`, `archive_tab`), nor
   saved with the sidebar last agreed with the sync chain, which can come
-  from a device where the profile is not private (`lasting_copy`). Their
-  pinned tabs and favorites are saved with their home address only, never
-  where they went.
+  from a device where the profile is not private (`lasting_copy`). Nor
+  are their favorites, nor a private profile that only favorites run in
+  (its name carries the site's). Their pinned tabs are saved with their
+  home address only, never where they went.
 - Whether a profile is private is this device's: a synced sidebar cannot
   change it for a profile this device has. Where the profile is lasting on
   another device, what this device writes keeps that device's tabs in it as

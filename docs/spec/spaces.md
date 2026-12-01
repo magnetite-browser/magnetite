@@ -166,7 +166,7 @@ Favorites) choose one of:
 |---|---|---|
 | Main | the default profile | The main logins, shared by everything in the main profile. |
 | A profile by its name | a persistent profile | Its own logins, kept between restarts, shared by all that choose it. "A new profile" makes one named after the item. |
-| Private | a profile in memory | Its own logins, gone when Magnetite quits. Created per item and removed once nothing uses it. |
+| Private | a profile in memory | Its own logins, gone when Magnetite quits, and a favorite with them. Created per item and removed once nothing uses it. |
 
 Settings → Profiles lists every lasting profile with the spaces that use
 it and the favorites that do, each in a column of their own, so what
@@ -181,9 +181,11 @@ order is the order of every list of profiles and of the lists of favorites
 in the sidebar (`sidebar.md`), and it syncs with the sidebar. Private
 profiles are on no list and are not sorted.
 
-A private profile keeps its browsing off the disk: its Today tabs are not
-saved, synced or archived, its pinned tabs and favorites are saved with
-their home page only and leave no record once removed, its pages leave no history (`history.md`), and its
+A private profile keeps its browsing off the disk: its Today tabs and
+favorites are not saved, synced or archived (a private favorite is gone
+when Magnetite quits, as the tabs of a private window are, and leaves no
+record once removed), its pinned tabs are saved with their home page
+only, its pages leave no history (`history.md`), and its
 icons are not cached or saved, only shown while its pages are open
 (`docs/design/security.md`).
 

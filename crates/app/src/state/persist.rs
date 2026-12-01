@@ -711,6 +711,20 @@ mod tests {
         };
         pinned.profile_id = Some("secret".into());
         pinned.url = "https://example.org/went".into();
+        // A private favorite an earlier version sent, in a profile named
+        // after its site.
+        let favorite = Profile {
+            id: "fav".into(),
+            name: "fav.example (private)".into(),
+            ..s.sidebar.profiles.last().unwrap().clone()
+        };
+        s.sidebar.profiles.push(favorite.clone());
+        agreed.profiles.push(favorite);
+        agreed.favorites.push(magnetite_core::FavoriteSet {
+            profile_id: "fav".into(),
+            items: vec![TabItem::new("f", "https://fav.example/", "f")],
+            other: magnetite_core::Other::new(),
+        });
         s.synced_sidebar = Some(agreed.clone());
         s.persist();
         let dir = s.data_dir().to_path_buf();
@@ -720,6 +734,14 @@ mod tests {
             "no private Today tab"
         );
         assert!(!saved.contains("example.org/went"), "a pinned one at home");
+        assert!(
+            !saved.contains("fav.example"),
+            "no private favorite or its profile"
+        );
+        assert!(
+            saved.contains("\"secret\""),
+            "the profile its tabs run in stays"
+        );
         // What this device and the chain agree on stays as it was.
         assert_eq!(s.synced_sidebar, Some(agreed));
         let _ = std::fs::remove_dir_all(dir);

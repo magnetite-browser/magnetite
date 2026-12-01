@@ -222,8 +222,8 @@ Not synced: downloads, cookies and logins, which pages are
 open, split views, the search engine (a device holding the words could
 otherwise send every search to an address of its choice), appearance and
 all other settings, pinned extensions, and smart folder accounts and tokens.
-Today tabs of a private profile are not synced; its pinned tabs and
-favorites sync with the address they return to, not the page they show.
+Today tabs and favorites of a private profile are not synced; its pinned
+tabs sync with the address they return to, not the page they show.
 
 ### Only on this device
 
@@ -262,9 +262,10 @@ it:
   when the profile is deleted here.
 - A profile can be private here and not on another device. That device's
   Today tabs in it show here as private tabs, and what this device writes
-  leaves them, and where that device's pinned tabs and favorites in it
-  went, on the chain as they are there: closing one of those tabs here
-  does not close it there. Nothing of this device's browsing in the
+  leaves them, and where that device's pinned tabs in it went, on the
+  chain as they are there: closing one of those tabs here does not close
+  it there. Its favorites in the profile are private favorites here, kept
+  in memory and not written. Nothing of this device's browsing in the
   profile is sent.
 - Deleting a profile counts for the device it is done on. The other
   devices keep the profile until it is deleted there, and the device that

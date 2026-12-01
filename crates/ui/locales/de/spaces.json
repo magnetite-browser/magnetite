@@ -156,7 +156,7 @@
     "remove_confirm": "Erneut klicken",
     "new": {
       "label": "Neuer Favorit",
-      "hint": "Über seine Adresse hinzufügen. Er wird ans Ende der Liste seines Profils gesetzt und erscheint in jedem Space. Sein Profil bestimmt, welche Anmeldungen seine Seite nutzt.",
+      "hint": "Über seine Adresse hinzufügen. Er wird ans Ende der Liste seines Profils gesetzt und erscheint in jedem Space. Sein Profil bestimmt, welche Anmeldungen seine Seite nutzt. Ein privater Favorit ist beim Beenden von Magnetite samt seinen Daten wieder weg.",
       "hint_help": "",
       "address_label": "Adresse des neuen Favoriten",
       "add": "Favorit hinzufügen",
