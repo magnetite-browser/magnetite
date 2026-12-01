@@ -56,7 +56,8 @@ From top to bottom:
    per space, and
    "+" (New Space, Private Space, New Folder, New Smart Folder, New Split,
    New Tab). Its menu stays inside the sidebar, however narrow; where a
-   larger text size leaves no room, it leaves out the shortcuts.
+   larger text size leaves no room, it leaves out the shortcuts, and a
+   label longer than its row takes two lines.
 
 If the sidebar's page crashes, Magnetite loads it again and it shows the
 current state; the same holds for the command bar and the notification
