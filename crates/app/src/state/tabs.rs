@@ -151,7 +151,9 @@ impl AppState {
 
     /// Take out the peeks that lost their place: a tab whose page is gone
     /// (closed, archived or unloaded: its peek goes with it), or a window
-    /// that is gone or has a tab in front now. Returns their page windows.
+    /// that is gone or has a tab in front now. A private profile only such
+    /// a peek ran in goes too (`prune_private_profiles`). Returns their page
+    /// windows.
     pub fn drop_stale_peeks(&mut self) -> Vec<ContentId> {
         let has_place = |over: &PeekOver| match over {
             PeekOver::Tab(tab) => {
@@ -166,10 +168,14 @@ impl AppState {
             .filter(|over| !has_place(over))
             .cloned()
             .collect();
-        (stale.iter())
+        let dropped: Vec<Peek> = (stale.iter())
             .filter_map(|over| self.peeks.remove(over))
-            .map(|p| p.content)
-            .collect()
+            .collect();
+        // A peek kept a private profile in use, a removed private
+        // favorite's: it goes now, unless something else runs in it.
+        let profiles: Vec<&str> = dropped.iter().map(|p| p.profile.as_str()).collect();
+        self.prune_private_profiles_among(|id| profiles.contains(&id));
+        dropped.into_iter().map(|p| p.content).collect()
     }
 
     /// The phone in window `id` is gone: its tab has none beside it.
@@ -832,6 +838,14 @@ impl AppState {
     /// well once nothing else uses it: its name carries the site's. Returns
     /// its page window, if it had one, for the caller to close.
     pub fn remove_favorite(&mut self, id: &str) -> Option<ContentId> {
+        // It ran in the profile of its list: the record keeps that one, so
+        // it comes back signed in as it was.
+        let profile = (self.profile_for_tab(id)).filter(|p| *p != self.default_profile_id());
+        if let Some(tab) = self.find_tab_mut(id)
+            && tab.profile_id.is_none()
+        {
+            tab.profile_id = profile;
+        }
         let content = self.archive_pinned(id);
         self.normalise_favorites();
         self.prune_private_profiles();
@@ -1456,6 +1470,38 @@ mod tests {
     }
 
     #[test]
+    fn a_dropped_peek_takes_its_private_profile_but_not_a_new_one() {
+        let mut s = state();
+        let (fav, peeked) = (s.add_favorite(
+            "https://example.net/",
+            "example.net",
+            Some(ChosenProfile::Private),
+        ))
+        .unwrap();
+        s.runtime.entry(fav.clone()).or_default().content = Some(1);
+        let peek = Peek {
+            content: 2,
+            url: "https://example.net/peek".into(),
+            title: String::new(),
+            runtime: TabRuntime::default(),
+            profile: peeked.clone(),
+        };
+        s.peeks.insert(PeekOver::Tab(fav.clone()), peek);
+        s.remove_favorite(&fav);
+        assert!(
+            s.sidebar.profiles.iter().any(|p| p.id == peeked),
+            "the peek runs in it"
+        );
+        // Just made, not given to anything yet: `new_profile`, then the
+        // command that gives it, with a state push between them.
+        let fresh = s.add_profile("fresh (private)", true);
+        assert_eq!(s.drop_stale_peeks(), [2]);
+        let listed = |id: &str| s.sidebar.profiles.iter().any(|p| p.id == id);
+        assert!(!listed(&peeked) && listed(&fresh));
+        assert_eq!(s.release_private_profiles(), [peeked]);
+    }
+
+    #[test]
     fn a_mini_window_becomes_a_tab_of_the_chosen_space_with_its_page() {
         let mut s = state();
         let first = s.active_space.clone();
@@ -1677,6 +1723,18 @@ mod tests {
         assert!(!s.sidebar.profiles.iter().any(|p| p.id == profile));
         assert!(!s.sidebar.favorites.iter().any(|f| f.profile_id == profile));
         assert!(s.release_private_profiles().contains(&profile));
+    }
+
+    #[test]
+    fn a_removed_favorite_comes_back_in_the_profile_it_ran_in() {
+        let mut s = state();
+        let work = Some(ChosenProfile::New("Work".into()));
+        let (mail, work) =
+            (s.add_favorite("https://example.org/mail", "example.org", work)).unwrap();
+        s.remove_favorite(&mail);
+        let pos = s.archive.iter().position(|a| a.tab.id == mail).unwrap();
+        s.restore_archived(pos);
+        assert_eq!(s.profile_for_tab(&mail), Some(work));
     }
 
     #[test]

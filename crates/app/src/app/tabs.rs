@@ -226,7 +226,8 @@ pub(super) fn move_tab(s: &mut AppState, id: &str, to: &Destination) {
     }
     // A private favorite that becomes a Today tab stays private: it keeps
     // its profile, so it is neither saved nor archived.
-    let keeps_private = section == Section::Today && s.is_favorite(id) && s.is_private_tab(id);
+    let was_private = s.is_private_tab(id);
+    let keeps_private = section == Section::Today && s.is_favorite(id) && was_private;
     let private_profile = keeps_private.then(|| s.profile_for_tab(id)).flatten();
     let Some((mut tab, _)) = s.take_tab(id) else {
         return;
@@ -288,7 +289,9 @@ pub(super) fn move_tab(s: &mut AppState, id: &str, to: &Destination) {
             }
             // Only favorites and pinned tabs open as web panels.
             tab.end_panel();
-            if private_profile.is_some() {
+            // One of its own (a profile that is gone, which counts as
+            // private) stays.
+            if tab.profile_id.is_none() {
                 tab.profile_id = private_profile;
             }
             if let Some(sp) = s.space_mut(space_id) {
@@ -296,6 +299,18 @@ pub(super) fn move_tab(s: &mut AppState, id: &str, to: &Destination) {
                 sp.today.insert(i, tab);
             }
         }
+    }
+    // A private tab that lands where it is no longer private goes back to
+    // its home page: where it went is private browsing, not to be saved.
+    if was_private
+        && !s.is_private_tab(id)
+        && let Some(tab) = s.find_tab_mut(id)
+        && let Some(home) = tab.home_url.clone()
+    {
+        if !tab.custom_title {
+            tab.title.clone_from(&home);
+        }
+        tab.url = home;
     }
     // A list that got its first favorite takes its place; one that lost its
     // last is gone.
@@ -1127,6 +1142,7 @@ impl MagnetiteApp {
     pub(super) fn remove_favorite(&self, engine: &Engine, tab_id: &str) {
         if self.with_state(|s| s.is_favorite(tab_id)) {
             self.end_tab(engine, tab_id, true);
+            self.tell_settings_pages(engine);
         }
     }
 
@@ -1478,6 +1494,52 @@ mod tests {
         let archived = s.archive.len();
         s.archive_tab(&fav);
         assert_eq!(s.archive.len(), archived, "nor archived");
+
+        // One that names a profile of its own that is gone counts as
+        // private, and stays so.
+        let mut s = state();
+        s.sidebar.favorites[0].items.push(magnetite_core::TabItem {
+            profile_id: Some("gone".into()),
+            home_url: Some("https://example.org/f".into()),
+            ..tab("f")
+        });
+        assert!(s.is_private_tab("f"));
+        let space = s.active_space.clone();
+        move_tab(
+            &mut s,
+            "f",
+            &Destination {
+                space: &space,
+                ..to
+            },
+        );
+        assert!(s.is_private_tab("f"), "not saved as a lasting tab");
+    }
+
+    #[test]
+    fn a_private_favorite_pinned_in_a_lasting_space_goes_back_to_its_address() {
+        let mut s = state();
+        let private = Some(crate::state::ChosenProfile::Private);
+        let (fav, _) = s
+            .add_favorite("https://example.net/", "example.net", private)
+            .unwrap();
+        let t = s.find_tab_mut(&fav).unwrap();
+        (t.url, t.title) = ("https://example.net/inbox/123".into(), "Inbox (3)".into());
+        let space = s.active_space.clone();
+        let to = Destination {
+            space: &space,
+            section: Section::Pinned,
+            index: 0,
+            folder: None,
+            profile: None,
+        };
+        move_tab(&mut s, &fav, &to);
+        let t = s.find_tab(&fav).unwrap().1;
+        assert!(!s.is_private_tab(&fav));
+        assert_eq!(
+            (t.url.as_str(), t.title.as_str()),
+            ("https://example.net/", "https://example.net/")
+        );
     }
 
     #[test]

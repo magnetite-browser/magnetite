@@ -335,18 +335,25 @@ impl AppState {
             .collect()
     }
 
-    /// Private profiles exist for one space or favorite; drop them once
+    /// Private profiles exist for a space, a favorite, or a tab that came
+    /// from one; drop them once
     /// nothing uses them. A deletion like any other: remembered, so the
     /// profile is not taken back from another device's list. Not those of
     /// the private space: no other device hears of them, and they go their
     /// own way (`release_private_profiles`), which also hands the engine
     /// the contexts of those dropped here.
     pub fn prune_private_profiles(&mut self) {
+        self.prune_private_profiles_among(|_| true);
+    }
+
+    /// `prune_private_profiles` for the profiles `among` names only: not
+    /// one just made, which is not given to anything yet.
+    pub(super) fn prune_private_profiles_among(&mut self, among: impl Fn(&str) -> bool) {
         let unused: Vec<String> = self
             .sidebar
             .profiles
             .iter()
-            .filter(|p| p.ephemeral && !self.private_profiles.contains(&p.id))
+            .filter(|p| p.ephemeral && !self.private_profiles.contains(&p.id) && among(&p.id))
             .filter(|p| !self.profile_in_use(&p.id))
             .map(|p| p.id.clone())
             .collect();

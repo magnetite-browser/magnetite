@@ -112,7 +112,7 @@ impl AppState {
                 let closed = if self.is_pinned_tab(item) {
                     self.archive_pinned(item)
                 } else if favorite {
-                    self.archive_tab(item)
+                    self.remove_favorite(item)
                 } else {
                     return Made::default();
                 };
