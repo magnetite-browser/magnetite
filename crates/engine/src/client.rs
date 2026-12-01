@@ -134,6 +134,14 @@ wrap_client! {
                 Engine::global().on_extension_pinned(browser.as_deref(), pinned);
                 return 1;
             }
+            // Magnetite's CEF: an extension removes the page's tab; the app closes it.
+            if self.kind == Kind::Content
+                && source_process == ProcessId::BROWSER
+                && let Some(msg) = message.as_ref()
+                && CefString::from(&msg.name()).to_string() == crate::pinning::REMOVED_MESSAGE
+            {
+                return Engine::global().on_extension_removed(browser.as_deref()).into();
+            }
             let router = Engine::global().lock().router.clone();
             match router {
                 Some(r) => r.on_process_message_received(browser.cloned(), frame.cloned(), source_process, message.cloned()).into(),

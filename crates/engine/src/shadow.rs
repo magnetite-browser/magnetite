@@ -137,6 +137,13 @@ wrap_client! {
                 Engine::global().on_extension_pinned(browser.as_deref(), pinned);
                 return 1;
             }
+            // And removed it: the app closes the system page.
+            if source_process == ProcessId::BROWSER
+                && let Some(msg) = message.as_ref()
+                && CefString::from(&msg.name()).to_string() == crate::pinning::REMOVED_MESSAGE
+            {
+                return Engine::global().on_extension_removed(browser.as_deref()).into();
+            }
             0
         }
     }

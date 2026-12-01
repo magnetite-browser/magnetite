@@ -394,6 +394,15 @@ impl EngineDelegate for MagnetiteApp {
             EngineEvent::ExtensionPinnedTab { id, pinned } => {
                 self.extension_pinned_tab(engine, id, pinned);
             }
+            // As the user's close: a Today tab goes to the archive, a pinned
+            // tab or favorite is unloaded and stays. Anything else (a peek,
+            // a mini window) closes; the extension waits for the page to go.
+            EngineEvent::ExtensionRemovedTab { id } => {
+                match self.with_state(|s| s.content_to_tab.get(&id).cloned()) {
+                    Some(tab) => self.close_tab(engine, &tab),
+                    None => engine.close_content(id),
+                }
+            }
             // Keys and menu bar items from a mini window act on its page.
             EngineEvent::Shortcut {
                 from: Some(id),

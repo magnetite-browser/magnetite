@@ -18,6 +18,11 @@ use crate::events::{ContentId, EngineEvent};
 pub(crate) const PINNED_MESSAGE: &str = "magnetite.tab-pinned";
 /// What it takes on a page's frame to pin or unpin the page's tab: one bool.
 const SET_PINNED_MESSAGE: &str = "magnetite.set-tab-pinned";
+/// What Magnetite's CEF sends a page's client, with the browser process as
+/// the source, when an extension removes the page's tab (`chrome.tabs.remove`,
+/// `extension-tab-removed.patch`). Answered as handled, Chromium leaves the
+/// closing to the app, which closes the tab its own way.
+pub(crate) const REMOVED_MESSAGE: &str = "magnetite.tab-removed";
 
 /// Tell Chromium through `frame` whether its page's tab is pinned.
 fn tell(frame: &Frame, pinned: bool) {
@@ -85,5 +90,16 @@ impl Engine {
             }
         }
         self.emit(EngineEvent::ExtensionPinnedTab { id, pinned });
+    }
+
+    /// Magnetite's CEF says an extension removes the tab of the page in
+    /// `browser` (`REMOVED_MESSAGE`): the app closes it. Returns whether the
+    /// page is one of ours; Chromium closes it itself otherwise.
+    pub(crate) fn on_extension_removed(&self, browser: Option<&Browser>) -> bool {
+        let Some(id) = self.tab_owner(browser) else {
+            return false;
+        };
+        self.emit(EngineEvent::ExtensionRemovedTab { id });
+        true
     }
 }
