@@ -19,6 +19,14 @@ pub trait EngineDelegate: Send + Sync + 'static {
     /// so the app can keep some commands to one page. Returns the response JSON or
     /// an error message.
     fn on_ui_query(&self, engine: &Engine, origin: &str, request: &str) -> Result<String, String>;
+    /// Whether a link the user clicked in page `from` to `url` opens
+    /// somewhere else than in that page (an isolated tab, Settings →
+    /// Links): then the page stays, and the app hears `OpenUrlRequested`
+    /// instead. Asked on the UI thread before the page leaves, for links
+    /// only, never for what Magnetite itself loads. No by default.
+    fn link_goes_elsewhere(&self, _engine: &Engine, _from: ContentId, _url: &str) -> bool {
+        false
+    }
 }
 
 /// Browser context a page runs in, for pages outside the default context.

@@ -206,11 +206,12 @@
         "peek": "a peek window"
       },
       "rules": {
-        "label": "Links to these sites open in a space of their own",
-        "hint": "A link from another app to a site listed here opens in its space, in that space's profile. A site stands for its subdomains; github.com/acme is only that part of GitHub. The most exact rule counts.",
+        "label": "Links to these sites open in their own space or tab",
+        "hint": "A link from another app to a site listed here opens in its space, in that space's profile, or as a new isolated tab. A rule for an isolated tab counts for the links you click in pages too, unless the page is on that site already. A site stands for its subdomains; github.com/acme is only that part of GitHub. The most exact rule counts.",
         "site": "Site",
         "opens_in": "opens in",
         "choose_space": "a space…",
+        "isolated": "an isolated tab",
         "space_for": "Space the links to {site} open in",
         "this_site": "this site",
         "remove": "Remove the rule for {site}",

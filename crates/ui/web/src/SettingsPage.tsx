@@ -2,7 +2,7 @@
 import { DeveloperSection } from "./settings/DeveloperSection";
 import { ProtectedVideoSection } from "./settings/ProtectedVideoSection";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { AdblockIcon, Archive, Back, BookmarkIcon, BracesIcon, CameraIcon, Close, CodeIcon, CookieIcon, DevicesIcon, InfoIcon, NetworkIcon, PaletteIcon, Pin, PrivacyIcon, PuzzleIcon, Search, SettingsIcon, SharedIcon, SmartFolderIcon, type IconComponent, KeyIcon, KeyboardIcon, LinkIcon, VideoIcon } from "./Icons";
+import { AdblockIcon, Archive, Back, BookmarkIcon, BracesIcon, CameraIcon, Close, CodeIcon, CookieIcon, DevicesIcon, InfoIcon, IsolatedIcon, NetworkIcon, PaletteIcon, Pin, PrivacyIcon, PuzzleIcon, Search, SettingsIcon, SharedIcon, SmartFolderIcon, type IconComponent, KeyIcon, KeyboardIcon, LinkIcon, VideoIcon } from "./Icons";
 import { SEARCH_ENGINES } from "./settings/searchEngines";
 import { EXTERNAL_LINKS } from "./settings/externalLinks";
 import { ARCHIVE_AFTER, UNLOAD_AFTER } from "./settings/tabTimes";
@@ -17,7 +17,7 @@ import { SpaceIcon } from "./Glyphs";
 import { BookmarksSection } from "./settings/BookmarksSection";
 import { ImportBrowsers } from "./settings/ImportBrowsers";
 import { LanguageField } from "./settings/LanguageField";
-import { PickList } from "./settings/PickList";
+import { PickList, type PickOption } from "./settings/PickList";
 import { PermissionsSection } from "./settings/PermissionsSection";
 import { SearchedSection, SearchResults } from "./settings/SearchResults";
 import { ShortcutsSection } from "./settings/ShortcutsSection";
@@ -866,6 +866,9 @@ function ruleSite(typed: string): string | null {
  * in. Changes are saved when a field is left or a space chosen; a row that
  * would not be kept stays here, marked, and is left out until it is fixed.
  */
+/** The picker's value for "an isolated tab": no space id looks like it. */
+const ISOLATED = "isolated:";
+
 function LinkRules({ saved, spaces, save }: { saved: LinkRule[]; spaces: Info["spaces"]; save: (rules: LinkRule[]) => void }) {
   const [rows, setRows] = useState(saved);
   // What this editor knows to be saved. Saved rules that differ were changed
@@ -881,15 +884,17 @@ function LinkRules({ saved, spaces, save }: { saved: LinkRule[]; spaces: Info["s
     const site = ruleSite(rule.site);
     if (!site) return t("settings.links.other_apps.rules.no_site");
     if (all.find((r) => ruleSite(r.site) === site) !== rule) return t("settings.links.other_apps.rules.taken");
-    if (!spaces.some((s) => s.id === rule.space)) return t("settings.links.other_apps.rules.space_gone");
+    if (!rule.isolated && !spaces.some((s) => s.id === rule.space)) return t("settings.links.other_apps.rules.space_gone");
     return null;
   };
   const commit = (next: LinkRule[]) => {
-    const valid = next.filter((r) => !problem(r, next)).map((r) => ({ site: ruleSite(r.site)!, space: r.space }));
+    const valid = next.filter((r) => !problem(r, next)).map((r) => (r.isolated ? { site: ruleSite(r.site)!, space: "", isolated: true } : { site: ruleSite(r.site)!, space: r.space }));
     if (JSON.stringify(valid) === JSON.stringify(saved)) return;
     known.current = JSON.stringify(valid);
     save(valid);
   };
+  // A space, or a new isolated tab (Settings → Links, `LinkRule.isolated`).
+  const targets: PickOption[] = [{ value: ISOLATED, label: t("settings.links.other_apps.rules.isolated"), icon: <IsolatedIcon width={12} height={12} /> }, ...spaceOptions(spaces)];
   const change = (i: number, patch: Partial<LinkRule>) => {
     const next = rows.map((r, j) => (j === i ? { ...r, ...patch } : r));
     setRows(next);
@@ -906,7 +911,15 @@ function LinkRules({ saved, spaces, save }: { saved: LinkRule[]; spaces: Info["s
               <div className="flex flex-wrap items-center gap-2">
                 <input className="field mono" style={{ flex: "1 1 160px", minWidth: 0 }} value={r.site} placeholder="github.com/acme" aria-label={t("settings.links.other_apps.rules.site")} aria-invalid={!!why || undefined} onChange={(e) => change(i, { site: e.target.value })} onBlur={() => commit(rows)} />
                 <span className="text-[13px] text-[var(--muted)]">{t("settings.links.other_apps.rules.opens_in")}</span>
-                <PickList options={spaceOptions(spaces)} chosen={spaces.some((s) => s.id === r.space) ? [r.space] : []} none={t("settings.links.other_apps.rules.choose_space")} label={t("settings.links.other_apps.rules.space_for", { site: r.site || t("settings.links.other_apps.rules.this_site") })} width={180} align="right" onChoose={([to]) => to && commit(change(i, { space: to }))} />
+                <PickList
+                  options={targets}
+                  chosen={r.isolated ? [ISOLATED] : spaces.some((s) => s.id === r.space) ? [r.space] : []}
+                  none={t("settings.links.other_apps.rules.choose_space")}
+                  label={t("settings.links.other_apps.rules.space_for", { site: r.site || t("settings.links.other_apps.rules.this_site") })}
+                  width={180}
+                  align="right"
+                  onChoose={([to]) => to && commit(change(i, to === ISOLATED ? { space: "", isolated: true } : { space: to, isolated: false }))}
+                />
                 <button className="ib" title={t("common.remove")} aria-label={t("settings.links.other_apps.rules.remove", { site: r.site || t("settings.links.other_apps.rules.a_site") })} onClick={() => { const next = rows.filter((_, j) => j !== i); setRows(next); commit(next); }}><Close width={14} height={14} /></button>
               </div>
               {why && <p className="set-hint" style={{ color: "var(--danger)" }}>{t("settings.not_saved", { reason: why })}</p>}

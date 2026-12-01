@@ -319,7 +319,7 @@ wrap_life_span_handler! {
             target_url: Option<&CefString>,
             _target_frame_name: Option<&CefString>,
             target_disposition: WindowOpenDisposition,
-            _user_gesture: ::std::os::raw::c_int,
+            user_gesture: ::std::os::raw::c_int,
             _popup_features: Option<&PopupFeatures>,
             _window_info: Option<&mut WindowInfo>,
             _client: Option<&mut Option<Client>>,
@@ -353,9 +353,12 @@ wrap_life_span_handler! {
             }
             let url = target_url.map(CefString::to_string).unwrap_or_default();
             // A tab the page opens in front is the page's own popup, shown
-            // as a tab: the page gets its window (`expect_page_tab`).
+            // as a tab: the page gets its window (`expect_page_tab`). Not a
+            // link the app opens elsewhere (an isolated tab): that becomes
+            // the app's tab, below.
             if self.kind == Kind::Content
                 && target_disposition == WindowOpenDisposition::NEW_FOREGROUND_TAB
+                && !(user_gesture != 0 && link_goes_elsewhere(browser.as_deref(), &url))
                 && Engine::global().expect_page_tab(browser.as_deref(), &url)
             {
                 return 0;
@@ -661,6 +664,18 @@ wrap_request_handler! {
             {
                 let context = engine.content_context(id);
                 engine.emit(EngineEvent::OpenUrlRequested { from: Some(id), url, background: false, new_window: false, own_window: false, locked: true, source: UrlSource::Page, context });
+                return 1;
+            }
+            // A click to a site the app opens elsewhere (an isolated tab):
+            // there, and the page stays where it was. Only GET, as above.
+            if self.kind == Kind::Content && user_gesture != 0 && is_redirect == 0 && main
+                && request.as_ref().is_some_and(|r| CefString::from(&r.method()).to_string() == "GET")
+                && let Some(id) = engine.content_id_for(browser.as_deref())
+                && let Some(url) = request.as_ref().map(|r| CefString::from(&r.url()).to_string())
+                && engine.delegate.link_goes_elsewhere(engine, id, &url)
+            {
+                let context = engine.content_context(id);
+                engine.emit(EngineEvent::OpenUrlRequested { from: Some(id), url, background: false, new_window: false, own_window: false, locked: false, source: UrlSource::Page, context });
                 return 1;
             }
             // A page headed for a site of the system's engine changes its
@@ -998,6 +1013,15 @@ impl Engine {
 }
 
 /// Same registrable site (Public Suffix List, `sitedata::registrable_domain`).
+/// Whether the app wants the link to `url` that the user clicked in page
+/// `browser` opened elsewhere (`EngineDelegate::link_goes_elsewhere`).
+fn link_goes_elsewhere(browser: Option<&Browser>, url: &str) -> bool {
+    let engine = Engine::global();
+    engine
+        .content_id_for(browser)
+        .is_some_and(|id| engine.delegate.link_goes_elsewhere(engine, id, url))
+}
+
 pub(crate) fn same_site(a: &str, b: &str) -> bool {
     crate::sitedata::registrable_domain(a) == crate::sitedata::registrable_domain(b)
 }

@@ -206,11 +206,12 @@
         "peek": "einem Vorschaufenster"
       },
       "rules": {
-        "label": "Links zu diesen Websites in einem eigenen Space öffnen",
-        "hint": "Öffnest du aus einer anderen App einen Link zu einer dieser Websites, landet er in ihrem Space und nutzt dessen Profil. Eine Website schließt ihre Subdomains ein; github.com/acme steht nur für diesen Teil von GitHub. Treffen mehrere Regeln zu, gilt die genaueste.",
+        "label": "Links zu diesen Websites öffnen sich in einem eigenen Space oder Tab",
+        "hint": "Öffnest du aus einer anderen App einen Link zu einer dieser Websites, landet er in ihrem Space und nutzt dessen Profil – oder in einem neuen isolierten Tab. Eine Regel für einen isolierten Tab gilt auch für Links, die du auf Webseiten anklickst, außer die Seite ist schon auf dieser Website. Eine Website schließt ihre Subdomains ein; github.com/acme steht nur für diesen Teil von GitHub. Treffen mehrere Regeln zu, gilt die genaueste.",
         "site": "Website",
         "opens_in": "öffnet sich in",
         "choose_space": "einem Space …",
+        "isolated": "einem isolierten Tab",
         "space_for": "Space, in dem sich Links zu {site} öffnen",
         "this_site": "dieser Website",
         "remove": "Regel für {site} entfernen",

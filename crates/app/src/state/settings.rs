@@ -768,13 +768,18 @@ impl SiteSearch {
     }
 }
 
-/// A rule for links from other apps: one to `site` opens in space `space`.
-/// `site` is a host, or a host and the start of a path (`github.com/acme`),
-/// in lower case without `www.`; it stands for its subdomains too.
+/// A rule for links to `site`: one from another app opens in space `space`;
+/// with `isolated`, one from another app or a page opens as a new isolated
+/// tab instead (`space` is empty then). `site` is a host, or a host and the
+/// start of a path (`github.com/acme`), in lower case without `www.`; it
+/// stands for its subdomains too.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct LinkRule {
     pub site: String,
+    #[serde(default)]
     pub space: Id,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub isolated: bool,
 }
 
 /// The most link rules kept.
@@ -831,7 +836,8 @@ impl LinkRule {
         let (host, path) = host_and_path(self.site.trim())?;
         Some(Self {
             site: format!("{host}{path}"),
-            space: self.space,
+            space: if self.isolated { Id::new() } else { self.space },
+            isolated: self.isolated,
         })
     }
 
@@ -856,16 +862,31 @@ impl LinkRule {
 }
 
 impl Settings {
-    /// The space a link from another app to `url` opens in, if a rule says
-    /// so: of several rules that fit, the one with the longest host, then
-    /// the longest path. Only rules whose space `exists` count: one whose
-    /// space is gone must not stand in the way of a less exact rule.
-    pub fn link_space(&self, url: &str, exists: impl Fn(&Id) -> bool) -> Option<&Id> {
+    /// The rule a link to `url` follows, if one fits: of several, the one
+    /// with the longest host, then the longest path. A rule whose space is
+    /// gone (`exists`) does not count: it must not stand in the way of a
+    /// less exact rule.
+    fn link_rule(&self, url: &str, exists: impl Fn(&Id) -> bool) -> Option<&LinkRule> {
         (self.link_rules.iter())
-            .filter(|rule| exists(&rule.space))
+            .filter(|rule| rule.isolated || exists(&rule.space))
             .filter_map(|rule| Some((rule.fit(url)?, rule)))
             .max_by_key(|(fit, _)| *fit)
-            .map(|(_, rule)| &rule.space)
+            .map(|(_, rule)| rule)
+    }
+
+    /// The space a link from another app to `url` opens in, if the rule it
+    /// follows names one (`link_rule`).
+    pub fn link_space(&self, url: &str, exists: impl Fn(&Id) -> bool) -> Option<&Id> {
+        (self.link_rule(url, exists))
+            .filter(|rule| !rule.isolated)
+            .map(|rule| &rule.space)
+    }
+
+    /// Whether a link to `url` opens as a new isolated tab: the rule it
+    /// follows says so (`link_rule`).
+    pub fn link_isolated(&self, url: &str, exists: impl Fn(&Id) -> bool) -> bool {
+        self.link_rule(url, exists)
+            .is_some_and(|rule| rule.isolated)
     }
 }
 
@@ -1126,6 +1147,7 @@ mod tests {
 
     fn rule(site: &str, space: &str) -> LinkRule {
         LinkRule {
+            isolated: false,
             site: site.into(),
             space: space.into(),
         }
@@ -1204,6 +1226,38 @@ mod tests {
         // The space of the closest rule is gone: the next one counts.
         let without_work = settings.link_space("https://github.com/acme/app", |id| id != "work");
         assert_eq!(without_work.map(String::as_str), Some("personal"));
+    }
+
+    #[test]
+    fn a_rule_can_open_its_site_as_an_isolated_tab() {
+        let isolated = LinkRule {
+            isolated: true,
+            ..rule("bank.example", "")
+        };
+        let settings = Settings {
+            link_rules: vec![
+                rule("example", "home"),
+                rule("example.org", "home"),
+                isolated,
+            ],
+            ..Settings::default()
+        };
+        let exists = |_: &String| true;
+        assert!(settings.link_isolated("https://online.bank.example/login", exists));
+        // An isolated rule names no space, and stands in the way of none.
+        assert_eq!(settings.link_space("https://bank.example/", exists), None);
+        assert!(!settings.link_isolated("https://example.org/", exists));
+        // Kept with no space, whatever was sent with it.
+        let kept = Settings {
+            link_rules: vec![LinkRule {
+                isolated: true,
+                ..rule("https://www.Bank.example/", "home")
+            }],
+            ..Settings::default()
+        }
+        .sanitised();
+        assert_eq!(kept.link_rules[0].site, "bank.example");
+        assert_eq!(kept.link_rules[0].space, "");
     }
 
     #[test]

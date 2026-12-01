@@ -83,7 +83,11 @@ the policy above as a link from another app, whether Magnetite was running
 
 A new tab or peek opened by a page, or by an extension, runs in the opener's
 profile (`OpenUrlRequested.context`), so a page in a private or separate
-profile never gets the space's cookies. Links from `DevTools` get the
+profile never gets the space's cookies. The one exception goes the other
+way: a link the user clicks to a site that the user's own rules open as an
+isolated tab gets a new profile of its own, with nothing of the page but
+the address (no opener, no referrer); isolated and private pages keep
+their links (`AppState::page_link_isolated`). Links from `DevTools` get the
 inspected page's profile. Windows Chromium opens itself are matched to their
 profile by identity (`Engine::context_id_of`, private ones included); one
 from a context Magnetite did not make is not opened.

@@ -36,7 +36,7 @@ A section's name has no "&": "Tabs and archive".
   anywhere and the welcome page.
 - **Links** has what happens to a link from another app (the default
   browser, where such a link opens, the sites whose links open in a space
-  of their own), to a link a page opens in a new tab (wait, load in the
+  of their own or as an isolated tab), to a link a page opens in a new tab (wait, load in the
   background, or switch to it) and to the trackers in a link that is
   opened or copied (`tracking-protection.md`).
 - **Tabs and archive** has when tabs are archived and suspended, whether

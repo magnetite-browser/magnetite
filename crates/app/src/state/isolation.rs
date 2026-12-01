@@ -6,7 +6,7 @@
 //! synced and archived like any other.
 
 use magnetite_core::{Id, Profile};
-use magnetite_engine::ContextProfile;
+use magnetite_engine::{ContentId, ContextProfile};
 
 use super::{AppState, new_id};
 
@@ -106,6 +106,35 @@ impl AppState {
             contents.extend(self.detach_content(&id));
         }
         contents
+    }
+
+    /// Whether a link the user clicked in page `content` to `url` opens as a
+    /// new isolated tab: a rule says so for its site (Settings → Links), and
+    /// the page is not on that site already, nor isolated itself (an
+    /// isolated tab keeps its links, so does the private space, whose tabs
+    /// are isolated each), nor in a mini window.
+    pub fn page_link_isolated(&self, content: ContentId, url: &str) -> bool {
+        let spaces = |id: &Id| self.space(id).is_some();
+        if !self.settings.link_isolated(url, spaces) {
+            return false;
+        }
+        let page = if let Some(tab) = self.content_to_tab.get(&content) {
+            let own = self.isolated_profile(tab).is_some() || self.is_private_tab(tab);
+            self.find_tab(tab)
+                .filter(|_| !own)
+                .map(|(_, t)| t.url.as_str())
+        } else {
+            // A peek: by the profile it runs in. A mini window keeps its links.
+            let peek = self.peeks.values().find(|p| p.content == content);
+            let isolated =
+                |id: &str| (self.sidebar.profiles.iter()).any(|x| x.id == id && x.isolated);
+            peek.filter(|p| !self.is_private_context(Some(&p.profile)) && !isolated(&p.profile))
+                .map(|p| p.url.as_str())
+        };
+        let site = |address: &str| {
+            magnetite_engine::host_of(address).map(|h| magnetite_engine::registrable_domain(&h))
+        };
+        page.is_some_and(|page| site(page) != site(url))
     }
 
     /// Drop the isolated profiles nothing uses any more: no tab, peek or
@@ -249,6 +278,29 @@ mod tests {
         s.archive.clear();
         s.prune_isolated_profiles();
         assert!(!s.sidebar.profiles.iter().any(|p| p.id == kept.to.id));
+    }
+
+    #[test]
+    fn a_rule_sends_a_page_link_to_an_isolated_tab_unless_the_page_is_there() {
+        let mut s = state();
+        s.settings.link_rules = vec![crate::state::settings::LinkRule {
+            site: "bank.example".into(),
+            space: String::new(),
+            isolated: true,
+        }];
+        // Tab `b` (example.org) shows page 1.
+        s.content_to_tab.insert(1, "b".into());
+        assert!(s.page_link_isolated(1, "https://online.bank.example/login"));
+        assert!(!s.page_link_isolated(1, "https://example.com/"));
+        // A page on the site already keeps its links.
+        s.find_tab_mut("b").unwrap().url = "https://www.bank.example/".into();
+        assert!(!s.page_link_isolated(1, "https://bank.example/accounts"));
+        // So does an isolated tab, whatever site it is on.
+        let iso = s.new_isolated_tab("https://shop.example/", "Shop").unwrap();
+        s.content_to_tab.insert(2, iso);
+        assert!(!s.page_link_isolated(2, "https://bank.example/"));
+        // A page Magnetite does not know (a mini window's) keeps its links too.
+        assert!(!s.page_link_isolated(3, "https://bank.example/"));
     }
 
     #[test]

@@ -149,7 +149,8 @@ follows the language Magnetite runs in.
 - A favorite runs in the profile of the favorites list it is in
   (`sidebar.md`). Its context menu moves it to another profile's list
   (Profile, or New profile for this favorite…).
-- A tab or peek opened from a page keeps the profile of that page.
+- A tab or peek opened from a page keeps the profile of that page, unless
+  a rule opens its site as an isolated tab ("Links from other apps").
 - Magnetite's own pages (`magnetite://`) always run in the default profile.
 - The default profile is the same at every start: Chromium's `Default`
   folder, whichever profile a window was last used in. (Chromium by
@@ -301,7 +302,8 @@ apart without a space or a profile for it.
   address, a search, a bookmark, a visited page) opens as a new isolated
   Today tab of the space in front. "Open Link in Isolated Tab" in a page's
   menu opens a link so, as "Open Link in New Tab" does (Settings → Links:
-  in front or not, below the page's tab or not). Only web pages:
+  in front or not, below the page's tab or not). A rule can open a site
+  so by itself ("Links from other apps"). Only web pages:
   Magnetite's own, typed in that command bar, open as a plain tab, since
   they run in the default profile. In the private space the keys and the
   command open a new private tab, isolated as each of its tabs is, and
@@ -345,7 +347,7 @@ in front, the space beside it comes to the front for the link.
 
 | Setting | Values |
 |---|---|
-| Settings → Links → "Links to these sites open in a space of their own" | a list of rules: a site and a space |
+| Settings → Links → "Links to these sites open in their own space or tab" | a list of rules: a site, and a space or "an isolated tab" |
 
 - A site is a host (`github.com`) or a host and the start of a path
   (`github.com/acme`). Typed as a whole address, its host and path are
@@ -364,6 +366,15 @@ in front, the space beside it comes to the front for the link.
 - A rule whose space is gone does nothing, and a less exact rule that fits
   counts in its place; Settings marks it until another space is chosen or
   the rule removed.
+- A rule for "an isolated tab" opens a link to its site as a new isolated
+  tab ("Isolated tabs"): one from another app in the space in front, which
+  comes to the front, and also one the user clicks in a page, in the page
+  itself, in a new tab or a new window, while the page stays. Not from a
+  page on that site already, from an isolated tab, from the private space
+  (whose tabs are isolated each) or from a mini window: those keep their
+  links. A page's pop-up window (a sign-in) and "Open Link in New Window"
+  stay with the page, and so do redirects, forms sent with `POST` and what
+  a page opens without a click.
 - At most 100 rules, one per site. They stay on the device.
 
 ## Data

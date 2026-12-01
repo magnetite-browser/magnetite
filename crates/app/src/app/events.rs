@@ -2,8 +2,8 @@
 //! permission prompts, downloads, and commands from Magnetite's own pages.
 
 use magnetite_engine::{
-    DevToolsAction, DividerAction, Engine, EngineDelegate, EngineEvent, ExtensionMenuAction,
-    Shortcut, UrlSource,
+    ContentId, DevToolsAction, DividerAction, Engine, EngineDelegate, EngineEvent,
+    ExtensionMenuAction, Shortcut, UrlSource,
 };
 use serde_json::Value;
 
@@ -279,6 +279,33 @@ impl EngineDelegate for MagnetiteApp {
                 if source == url_policy::Source::OtherApp {
                     self.leave_private_space(engine);
                 }
+                // A site a rule opens in an isolated tab: a link to it from
+                // another app, or one clicked in a page that is not on it
+                // already ("Open Link in New Window" keeps its mini window).
+                let isolate = match (source, from) {
+                    (url_policy::Source::OtherApp, _) => self
+                        .with_state(|s| s.settings.link_isolated(&url, |id| s.space(id).is_some())),
+                    (url_policy::Source::Page, Some(page)) if !own_window => {
+                        self.with_state(|s| s.page_link_isolated(page, &url))
+                    }
+                    _ => false,
+                };
+                if isolate {
+                    // A page's link asked for in the background follows
+                    // Settings → Links (`None`); any other comes to the front.
+                    let background = if background && source == url_policy::Source::Page {
+                        None
+                    } else {
+                        Some(false)
+                    };
+                    let page = from.filter(|_| source == url_policy::Source::Page);
+                    let tab = self.open_isolated_link(engine, &url, page, background);
+                    let shown = tab.is_some_and(|t| self.with_state(|s| s.active_tab_id() == Some(&t)));
+                    if source == url_policy::Source::OtherApp && shown {
+                        engine.activate_frame();
+                    }
+                    return;
+                }
                 // A link from another app to a site with a rule belongs to
                 // the rule's space.
                 let ruled = (source == url_policy::Source::OtherApp)
@@ -532,6 +559,10 @@ impl EngineDelegate for MagnetiteApp {
         }
     }
 
+    fn link_goes_elsewhere(&self, _engine: &Engine, from: ContentId, url: &str) -> bool {
+        self.with_state(|s| s.page_link_isolated(from, url))
+    }
+
     fn on_ui_query(&self, engine: &Engine, origin: &str, request: &str) -> Result<String, String> {
         // Only the command's name: requests carry tokens, sync words,
         // invites and the user's addresses, none of which belong in a log.
@@ -652,6 +683,12 @@ impl MagnetiteApp {
             if peek && i < last {
                 // A background tab: in the space a rule names for its site,
                 // else in the one in front.
+                let isolated =
+                    self.with_state(|s| s.settings.link_isolated(&url, |id| s.space(id).is_some()));
+                if isolated {
+                    self.open_isolated(engine, &url, true, url_policy::Source::OtherApp);
+                    continue;
+                }
                 match self.link_rule_space(&url) {
                     Some(space) => self.open_background_in_space(engine, &url, &space),
                     None => {

@@ -330,7 +330,10 @@ export function splitIds(n: SplitNode): Id[] {
 /** A link from another app to `site` (a host, or a host and the start of a path) opens in space `space`. */
 export interface LinkRule {
   site: string;
+  /** Empty with `isolated`. */
   space: Id;
+  /** Links to the site open as a new isolated tab, also those clicked in a page. */
+  isolated?: boolean;
 }
 
 /** CSS and JavaScript the user added to the pages of `site` (a host, standing for its subdomains too); `enabled` off keeps them unused. */
