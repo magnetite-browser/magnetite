@@ -627,6 +627,13 @@ impl AppState {
             .then(|| self.active_space().profile_id.as_str())
     }
 
+    /// Whether a space other than the private one runs in profile `id`:
+    /// only there can New Tab open an extension's page.
+    pub fn space_uses_profile(&self, id: &str) -> bool {
+        let mut spaces = self.sidebar.spaces.iter();
+        spaces.any(|sp| sp.profile_id == id && !self.is_private_space(&sp.id))
+    }
+
     /// Whether tab `id` is in use out of sight: it has media, playing or
     /// paused, or is being shared.
     /// Such a tab is never unloaded or archived in the background, which
@@ -1151,6 +1158,8 @@ mod tests {
         s.settings.new_tab_opens = NewTabOpens::Extension;
         let profile = s.active_space().profile_id.clone();
         assert_eq!(s.new_tab_page_profile(), Some(profile.as_str()));
+        assert!(s.space_uses_profile(&profile));
+        assert!(!s.space_uses_profile("no-space-has-it"));
         s.active_space = s.open_private_space(false);
         assert_eq!(s.new_tab_page_profile(), None);
     }

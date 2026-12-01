@@ -338,7 +338,9 @@ impl Engine {
     /// CEF asks whether the tab an extension opens for `url`, from the page
     /// in `opener`, may come to us as a view. True for a page of ours (or
     /// a system page's shadow) and an address to show; the view follows at
-    /// once (`adopt_extension_tab`). `index` (-1: none) and `pinned` are
+    /// once (`adopt_extension_tab`). A tab without an address has one to
+    /// show only where new tabs open an extension's page
+    /// (`set_extension_new_tabs`): that page, which Chromium loads in it. `index` (-1: none) and `pinned` are
     /// what the extension asked for in `opener`'s window
     /// (`extension_tab_wishes`).
     pub(crate) fn expect_extension_tab(
@@ -348,11 +350,16 @@ impl Engine {
         background: bool,
         (index, pinned): (i32, bool),
     ) -> bool {
-        let Some(ours) = self
-            .tab_owner(opener)
-            .filter(|_| !crate::stray::opens_nothing(opener, &url))
-        else {
+        let Some(ours) = self.tab_owner(opener) else {
             return false;
+        };
+        let url = if crate::stray::opens_nothing(opener, &url) {
+            let Some(page) = self.new_tab_page_beside(ours) else {
+                return false;
+            };
+            page.url
+        } else {
+            url
         };
         self.lock().pending_tab = Some(PendingTab {
             url,
@@ -360,6 +367,24 @@ impl Engine {
             by: OpenedBy::Extension(ExtensionTabPlace::new(ours, index, pinned)),
         });
         true
+    }
+
+    /// The page a new tab without an address shows in the profile of page
+    /// `id`, where such tabs open an extension's page
+    /// (`set_extension_new_tabs`).
+    fn new_tab_page_beside(&self, id: ContentId) -> Option<crate::NewTabPage> {
+        let profile = {
+            let inner = self.lock();
+            let page = inner
+                .contents
+                .get(&id)
+                .filter(|_| inner.extension_new_tabs)?;
+            crate::ContextProfile {
+                id: page.profile.clone(),
+                ephemeral: page.ephemeral,
+            }
+        };
+        self.new_tab_page(Some(&profile))
     }
 
     /// Whether the tab the page in `opener` asks for, in front and showing

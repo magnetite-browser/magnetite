@@ -112,8 +112,8 @@ export function AddressRow({ state, item, rt, onEdit, openMenu, popups = false }
         </button>
         <button type="button" className="addr-text no-drag" onClick={onEdit} title={item.url} aria-label={t("page.address.label", { url: item.url, keys: keysHint(state.keys, "focus_address") })}>
           {/* The top bar has room for the whole address. */}
-          {/* Magnetite's own pages and extensions' pages go by their names: their hosts (`ui`, an extension's id) say nothing. */}
-          <span className="truncate">{(/^(magnetite|chrome-extension):/.test(item.url) && item.title) || (popups ? shownAddress(item.url) : hostOf(item.url))}</span>
+          {/* Magnetite's own pages and extensions' pages go by their names: their hosts (`ui`, an extension's id) say nothing. A page without a name yet, or without one at all, has its address for a title. */}
+          <span className="truncate">{(/^(magnetite|chrome-extension):/.test(item.url) && item.title !== item.url && item.title) || (popups ? shownAddress(item.url) : hostOf(item.url))}</span>
         </button>
         <button
           type="button"

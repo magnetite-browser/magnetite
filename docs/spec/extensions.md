@@ -148,16 +148,24 @@ in its manifest, as Momentum, Bonjourr or Tabliss do). Magnetite has no new
 tab page: New Tab opens the command bar (`command-bar.md`). Settings → Tabs
 and archive → "New Tab opens" offers the extension's page instead.
 
-- The choice shows while a lasting profile has such an extension:
+- The choice shows while the profile of a space (other than the private
+  one) has such an extension:
   "Command bar" (the default) or the extension's name. With different ones
   in different profiles the second choice is "Extension's page", and the
   line below names each with its profile ("Momentum in Main, Bonjourr in
   Work").
 - With the extension chosen, New Tab (`Cmd+T`, File → New Tab, the New Tab
   row, "+" → New Tab) opens the page of the extension in the active space's
-  profile as a new Today tab, at its `chrome-extension://` address. With
-  several there, the one Chromium shows: the first of its overrides (before
-  the profile's first page has opened, the first by name).
+  profile as a new Today tab, at its `chrome-extension://` address. A Today
+  tab of the space that shows the page already comes to the front instead:
+  New Tab does not pile up copies. With several such extensions there, the
+  one Chromium shows: the first of its overrides, which Settings reads from
+  the profile's preferences file while the profile has no page open, so it
+  names the page New Tab then opens.
+- A tab an extension asks for without an address (`chrome.tabs.create({})`)
+  follows the choice: with the extension chosen it opens that page as a
+  Today tab, with "Command bar", or where the profile has no such
+  extension, it opens nothing.
 - A space whose profile has no such extension, and the private space, keep
   the command bar: Chromium shows no extension's page as a private
   profile's new tab page either. `Cmd+L` and a click on the address open the

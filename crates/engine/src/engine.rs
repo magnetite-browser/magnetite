@@ -216,6 +216,9 @@ pub(crate) struct Inner {
     pub queued: Vec<crate::content::QueuedContent>,
     /// Runtime override of `EngineConfig::chrome_toolbar` (settings change).
     pub chrome_toolbar: bool,
+    /// A tab an extension asks for without an address opens the new tab
+    /// page of an extension (`set_extension_new_tabs`).
+    pub extension_new_tabs: bool,
     /// The top bar is on (`set_top_bar_visible`).
     pub top_bar_visible: bool,
     /// When the frame around the pages shows (`set_page_frame`).
@@ -354,6 +357,7 @@ impl Engine {
                 ready_contexts: HashSet::new(),
                 queued: Vec::new(),
                 chrome_toolbar: config.chrome_toolbar,
+                extension_new_tabs: false,
                 top_bar_visible: false,
                 page_frame: crate::PageFrame::default(),
                 devtools_dock: crate::DevToolsDock::default(),
@@ -633,6 +637,15 @@ impl Engine {
     /// Toggle Chrome's toolbar row for content windows created from now on.
     pub fn set_chrome_toolbar(&self, on: bool) {
         self.lock().chrome_toolbar = on;
+    }
+
+    /// Whether a tab that an extension asks for without an address
+    /// (`chrome.tabs.create({})`) opens the page an extension of its profile
+    /// shows as the new tab page (`new_tab_page`), as New Tab does with
+    /// Settings set so. Off, and where the profile has no such page, the
+    /// tab opens nothing.
+    pub fn set_extension_new_tabs(&self, on: bool) {
+        self.lock().extension_new_tabs = on;
     }
 
     pub fn chrome_toolbar(&self) -> bool {

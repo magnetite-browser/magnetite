@@ -16,7 +16,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::state::import::{SpaceChoice, choose_spaces, preview};
-use crate::state::{ArcImport, ChosenProfile, SidebarEffect, icon_image_ok, new_id};
+use crate::state::{ArcImport, ChosenProfile, NewTabOpens, SidebarEffect, icon_image_ok, new_id};
 use crate::sync::{self, Job};
 use crate::{capture, downloads, lock, url_policy};
 
@@ -2251,8 +2251,10 @@ impl MagnetiteApp {
                         json!({ "profile": id, "extensions": engine.extensions(context.as_ref()), "pinned": pinned })
                     })
                     .collect();
-                // For Settings → Tabs and archive: what New Tab can open.
+                // For Settings → Tabs and archive: what New Tab can open, in
+                // the profiles it can open it in (`new_tab_page_profile`).
                 let new_tab_pages: Vec<_> = (lasting.iter())
+                    .filter(|id| self.with_state(|s| s.space_uses_profile(id)))
                     .filter_map(|id| {
                         let context = self.with_state(|s| s.context(Some(id)));
                         let page = engine.new_tab_page(context.as_ref())?;
@@ -2428,6 +2430,7 @@ impl MagnetiteApp {
                     .set_chrome_toolbar(settings.chrome_toolbar || engine.config().chrome_toolbar);
                 Self::apply_devtools_dock(engine, settings.devtools_dock);
                 engine.set_autofill(settings.autofill);
+                engine.set_extension_new_tabs(settings.new_tab_opens == NewTabOpens::Extension);
                 magnetite_engine::set_global_privacy_control(settings.global_privacy_control);
                 // Only when it changed: see `set_system_dns`. Refused, the
                 // setting stays as it was (what Chromium took is undone), and

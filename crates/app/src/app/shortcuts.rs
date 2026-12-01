@@ -125,15 +125,26 @@ impl MagnetiteApp {
     /// New Tab (⌘T, the menus, the New Tab row, "+" → New Tab): the command
     /// bar, or with Settings → Tabs and archive set so, the page that an
     /// extension of the active space's profile shows in place of Chromium's
-    /// new tab page, as a Today tab (`AppState::new_tab_page_profile`). The
-    /// command bar all the same where that profile has no such extension.
+    /// new tab page, as a Today tab (`AppState::new_tab_page_profile`): one
+    /// tab, so a Today tab of the space that shows the page already comes
+    /// to the front, as one of Magnetite's own pages does. The command bar
+    /// all the same where that profile has no such extension.
     pub(super) fn new_tab(&self, engine: &Engine) {
         let page = (self.with_state(|s| s.new_tab_page_profile().map(|p| s.context(Some(p)))))
             .and_then(|context| engine.new_tab_page(context.as_ref()));
         match page {
-            // An address Chromium keeps, as for an extension's own tab.
             Some(page) => {
-                self.open_url_from(engine, &page.url, false, url_policy::Source::Chromium, None);
+                let open = self.with_state(|s| {
+                    let mut today = s.active_space().today.iter();
+                    today.find(|t| t.url == page.url).map(|t| t.id.clone())
+                });
+                if let Some(tab) = open {
+                    self.activate_tab(engine, &tab);
+                } else {
+                    // An address Chromium keeps, as for an extension's own tab.
+                    let by = url_policy::Source::Chromium;
+                    self.open_url_from(engine, &page.url, false, by, None);
+                }
             }
             None => Self::open_palette(engine, PaletteMode::New, None, None),
         }

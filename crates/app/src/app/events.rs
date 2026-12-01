@@ -31,6 +31,9 @@ impl EngineDelegate for MagnetiteApp {
                 engine.set_site_code(self.with_state(|s| s.settings.site_code.clone()));
                 // Before any profile exists: each gets these when it is made.
                 engine.set_autofill(autofill);
+                engine.set_extension_new_tabs(self.with_state(|s| {
+                    s.settings.new_tab_opens == crate::state::NewTabOpens::Extension
+                }));
                 magnetite_engine::set_global_privacy_control(
                     self.with_state(|s| s.settings.global_privacy_control),
                 );

@@ -57,6 +57,11 @@ pub struct ExtensionInfo {
     /// page (`chrome_url_overrides.newtab`), if it has one.
     #[serde(skip)]
     new_tab_page: Option<String>,
+    /// Where that page stands among the profile's new tab pages in the
+    /// preferences file (`override_rank`): what Chromium shows before the
+    /// profile's context is open to ask.
+    #[serde(skip)]
+    new_tab_rank: usize,
 }
 
 /// The page an extension shows in place of Chromium's new tab page
@@ -125,6 +130,14 @@ pub(crate) fn new_tab_pages(ctx: &RequestContext) -> Vec<String> {
         .collect()
 }
 
+/// Where extension `id`'s page stands in `order`, the new tab pages as
+/// Chromium keeps them (`new_tab_pages`): an override is that extension's
+/// page. Last when it has none there.
+fn override_rank(order: &[String], id: &str) -> usize {
+    let page = format!("chrome-extension://{id}/");
+    (order.iter().position(|p| p.starts_with(&page))).unwrap_or(usize::MAX)
+}
+
 /// Chromium's preference with the settings of every extension of a
 /// context, keyed by extension id.
 const SETTINGS: &str = "extensions.settings";
@@ -166,6 +179,9 @@ const ICON_SIZE: u64 = 32;
 pub fn installed(profile_dir: &Path, command_line: &[PathBuf]) -> Vec<ExtensionInfo> {
     let mut settings = serde_json::Map::new();
     let mut pinned = Vec::new();
+    // The new tab pages in Chromium's order, as `new_tab_pages` reads them
+    // from an open context.
+    let mut new_tab_pages = Vec::new();
     // Older or unsigned builds keep some entries in plain Preferences, which
     // also holds Chromium's pins.
     for file in ["Preferences", "Secure Preferences"] {
@@ -181,12 +197,18 @@ pub fn installed(profile_dir: &Path, command_line: &[PathBuf]) -> Vec<ExtensionI
         if let Some(Value::Array(ids)) = prefs.pointer("/extensions/pinned_extensions") {
             pinned.extend(ids.iter().filter_map(Value::as_str).map(str::to_string));
         }
+        if let Some(Value::Array(pages)) = prefs.pointer("/extensions/chrome_url_overrides/newtab")
+        {
+            let entries = pages.iter().filter_map(|p| p.get("entry")?.as_str());
+            new_tab_pages.extend(entries.map(str::to_string));
+        }
     }
     let mut list: Vec<ExtensionInfo> = settings
         .iter()
         .filter_map(|(id, entry)| extension(profile_dir, command_line, id, entry))
         .map(|e| ExtensionInfo {
             chromium_pinned: pinned.contains(&e.id),
+            new_tab_rank: override_rank(&new_tab_pages, &e.id),
             ..e
         })
         .collect();
@@ -273,6 +295,7 @@ fn extension(
         from_store: entry.get("from_webstore").and_then(Value::as_bool) == Some(true),
         action: action.is_some(),
         new_tab_page,
+        new_tab_rank: usize::MAX,
     })
 }
 
@@ -385,24 +408,25 @@ impl Engine {
 
     /// The page an extension of `profile`'s context shows in place of
     /// Chromium's new tab page, and its name. With several, the one
-    /// Chromium shows: the first of its overrides (`new_tab_pages`) once the
-    /// context is open, else the first by name. None for an in-memory
-    /// context: Chromium shows no extension's page as a private profile's
-    /// new tab page either.
+    /// Chromium shows: the first of its overrides, asked of the context
+    /// once it is open (`new_tab_pages`) and read from the profile's
+    /// preferences file before (`installed`), so that Settings names the
+    /// page New Tab then opens. The first by name where neither tells.
+    /// None for an in-memory context: Chromium shows no extension's page as
+    /// a private profile's new tab page either.
     pub fn new_tab_page(&self, profile: Option<&ContextProfile>) -> Option<NewTabPage> {
         if profile.is_some_and(|p| p.ephemeral) {
             return None;
         }
-        let order = (self.live_context(profile).as_ref()).map_or_else(Vec::new, new_tab_pages);
-        // Chromium's order, by extension: an override is that extension's page.
-        let rank = |id: &str| {
-            let page = format!("chrome-extension://{id}/");
-            (order.iter().position(|p| p.starts_with(&page))).unwrap_or(usize::MAX)
+        let live = self.live_context(profile).as_ref().map(new_tab_pages);
+        let rank = |e: &ExtensionInfo| match &live {
+            Some(order) => override_rank(order, &e.id),
+            None => e.new_tab_rank,
         };
         // `min_by_key` keeps the first of equals: the list is sorted by name.
         let first = (self.installed_in(profile).into_iter())
             .filter(|e| e.new_tab_page.is_some())
-            .min_by_key(|e| rank(&e.id))?;
+            .min_by_key(rank)?;
         Some(NewTabPage {
             url: first.new_tab_page?,
             name: first.name,
@@ -784,6 +808,8 @@ mod tests {
         let read: Vec<_> = (list.iter())
             .map(|e| (e.name.as_str(), e.action, e.new_tab_page.as_deref()))
             .collect();
+        // Not in Chromium's overrides: neither comes before the other.
+        assert!(list.iter().all(|e| e.new_tab_rank == usize::MAX));
         let start = format!("chrome-extension://{page_only}/start.html");
         let tab = format!("chrome-extension://{both}/tab.html");
         assert_eq!(
@@ -793,6 +819,15 @@ mod tests {
                 ("Tabs", true, Some(tab.as_str()))
             ]
         );
+
+        // Chromium's order, from the file: the second by name is the one it shows.
+        let overrides = json!({ "extensions": { "chrome_url_overrides": { "newtab": [
+            { "active": true, "entry": tab },
+            { "active": true, "entry": start },
+        ]}}});
+        write(&tmp.join("Preferences"), &overrides.to_string());
+        let first = (installed(&tmp, &[]).into_iter()).min_by_key(|e| e.new_tab_rank);
+        assert_eq!(first.map(|e| e.name).as_deref(), Some("Tabs"));
         let _ = std::fs::remove_dir_all(&tmp);
     }
 
