@@ -823,6 +823,18 @@ impl AppState {
         self.archive_tab(id)
     }
 
+    /// Remove favorite `id` (Settings → Favorites): archived at its address,
+    /// as a removed pinned tab is (`archive_pinned`), unless it runs in a
+    /// private profile. Then nothing of it is kept, and the profile goes as
+    /// well once nothing else uses it: its name carries the site's. Returns
+    /// its page window, if it had one, for the caller to close.
+    pub fn remove_favorite(&mut self, id: &str) -> Option<ContentId> {
+        let content = self.archive_pinned(id);
+        self.normalise_favorites();
+        self.prune_private_profiles();
+        content
+    }
+
     /// Take the archive record at `pos` back into Today of its space (the
     /// active space if that one is gone, the space beside the private one if
     /// that is the active one). Returns the tab's id. A tab that
@@ -1627,6 +1639,33 @@ mod tests {
         (p.url, p.title, p.custom_title) = ("https://example.org/p/x".into(), "Work".into(), true);
         s.archive_pinned("p");
         assert_eq!(s.archive.pop().unwrap().tab.title, "Work");
+    }
+
+    #[test]
+    fn a_removed_favorite_is_archived_at_its_address_but_a_private_one_leaves_nothing() {
+        use crate::state::profiles::ChosenProfile;
+        let mut s = state();
+        let (kept, _) = (s.add_favorite("https://example.org/mail", "example.org", None)).unwrap();
+        let private = Some(ChosenProfile::Private);
+        let (secret, profile) =
+            (s.add_favorite("https://example.net/", "example.net", private)).unwrap();
+        for id in [&kept, &secret] {
+            s.find_tab_mut(id).unwrap().url = "https://example.org/elsewhere".into();
+        }
+        let archived = s.archive.len();
+
+        s.remove_favorite(&kept);
+        let record = s.archive.pop().unwrap();
+        assert_eq!(record.tab.id, kept);
+        assert_eq!(record.tab.url, "https://example.org/mail", "at its address");
+        assert_eq!(record.tab.home_url, None, "it comes back as a Today tab");
+
+        s.remove_favorite(&secret);
+        assert!(s.find_tab(&secret).is_none());
+        assert_eq!(s.archive.len(), archived, "no record of a private one");
+        // Its profile is named after the site: it goes with it.
+        assert!(!s.sidebar.profiles.iter().any(|p| p.id == profile));
+        assert!(!s.sidebar.favorites.iter().any(|f| f.profile_id == profile));
     }
 
     #[test]

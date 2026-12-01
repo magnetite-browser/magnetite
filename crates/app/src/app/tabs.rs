@@ -1115,8 +1115,16 @@ impl MagnetiteApp {
         }
     }
 
-    /// `close_tab`, or with `remove` `remove_pinned`; the tab after it comes
-    /// to the front if it was there.
+    /// Remove favorite `tab_id` (`AppState::remove_favorite`): to the
+    /// archive, or without a record if it runs in a private profile.
+    pub(super) fn remove_favorite(&self, engine: &Engine, tab_id: &str) {
+        if self.with_state(|s| s.is_favorite(tab_id)) {
+            self.end_tab(engine, tab_id, true);
+        }
+    }
+
+    /// `close_tab`, or with `remove` `remove_pinned` or `remove_favorite`;
+    /// the tab after it comes to the front if it was there.
     fn end_tab(&self, engine: &Engine, tab_id: &str, remove: bool) {
         // A removed tab leaves its kept split; the split's other pages stay.
         let kept_split = |s: &AppState| if remove { None } else { s.kept_split(tab_id) };
@@ -1168,6 +1176,8 @@ impl MagnetiteApp {
                     s.detach_content(id)
                 };
                 closing.iter().filter_map(|id| unload(s, id)).collect()
+            } else if remove && s.is_favorite(tab_id) {
+                s.remove_favorite(tab_id).into_iter().collect()
             } else if remove {
                 s.archive_pinned(tab_id).into_iter().collect()
             } else {

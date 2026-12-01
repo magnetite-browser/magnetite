@@ -303,6 +303,9 @@ impl AppState {
             state.settings.smart_allowed = Some(keys);
         }
         state.normalise_favorites();
+        // A private profile whose tabs were not saved has nothing left, and
+        // one an earlier version kept after its favorite was removed neither.
+        state.prune_private_profiles();
         // A tab that was not saved (a private one) cannot be a space's
         // active tab at the next start.
         let gone: Vec<Id> = (state.active_tab.values())
@@ -652,7 +655,9 @@ mod tests {
             None,
             "the unsaved tab is not active"
         );
-        assert_eq!(loaded.deleted_profiles, ["old"]);
+        // The private profile of that tab has nothing left to run.
+        assert_eq!(loaded.deleted_profiles, ["old", "secret"]);
+        assert!(!loaded.sidebar.profiles.iter().any(|p| p.id == "secret"));
         assert_eq!(loaded.unsynced_spaces, [space, "deleted".into()].into());
         let _ = std::fs::remove_dir_all(dir);
     }

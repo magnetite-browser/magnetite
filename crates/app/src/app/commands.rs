@@ -338,6 +338,11 @@ pub(super) enum UiCommand {
     RemovePinned {
         id: String,
     },
+    /// A favorite goes for good: to the archive, or without a record if it
+    /// runs in a private profile (`remove_favorite`).
+    RemoveFavorite {
+        id: String,
+    },
     ResetTab {
         id: String,
     },
@@ -1461,6 +1466,7 @@ impl MagnetiteApp {
             UiCommand::Pin { id } => self.set_pinned(engine, &id, true),
             UiCommand::Unpin { id } => self.set_pinned(engine, &id, false),
             UiCommand::RemovePinned { id } => self.remove_pinned(engine, &id),
+            UiCommand::RemoveFavorite { id } => self.remove_favorite(engine, &id),
             UiCommand::ResetTab { id } => {
                 let (home, content) = self.with_state(|s| {
                     let home = s.find_tab(&id).and_then(|(_, t)| t.home_url.clone());

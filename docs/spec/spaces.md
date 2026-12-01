@@ -183,7 +183,7 @@ profiles are on no list and are not sorted.
 
 A private profile keeps its browsing off the disk: its Today tabs are not
 saved, synced or archived, its pinned tabs and favorites are saved with
-their home page only, its pages leave no history (`history.md`), and its
+their home page only and leave no record once removed, its pages leave no history (`history.md`), and its
 icons are not cached or saved, only shown while its pages are open
 (`docs/design/security.md`).
 

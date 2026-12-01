@@ -561,14 +561,9 @@ const addressOf = (f: Favorite) => f.home || f.url;
 
 /**
  * Takes favorite `id` out of the favorites; its page is in the archive
- * afterwards. It goes there by way of a space: the one in front, but never
- * the private one (it is not among `info.spaces`), which takes no tab of
- * another profile.
+ * afterwards, unless it ran in a private profile, which keeps no record.
  */
-function removeFavorite(info: Info, id: string) {
-  const leaveTo = (info.spaces.find((sp) => sp.id === info.active_space) ?? info.spaces[0])?.id ?? info.active_space;
-  return send({ cmd: "move_tab", id, space: leaveTo, section: "today", index: 0 }).then(() => send({ cmd: "close_tab", id }));
-}
+const removeFavorite = (id: string) => send({ cmd: "remove_favorite", id });
 
 /** All of one favorite: its name and address, where it shows, its profile, and its removal. */
 function FavoritePage({ info, favorite: f, reload, open }: { info: Info; favorite: Favorite; reload: () => Promise<unknown>; open: (section: string, item?: string) => void }) {
@@ -682,7 +677,7 @@ function FavoritePage({ info, favorite: f, reload, open }: { info: Info; favorit
           <button
             className="btn"
             data-danger={armed === f.id || undefined}
-            onClick={() => arm(f.id, () => void removeFavorite(info, f.id).then(reload).then(() => open("favorites")))}
+            onClick={() => arm(f.id, () => void removeFavorite(f.id).then(reload).then(() => open("favorites")))}
           >
             {armed === f.id ? t("spaces.favorites.remove_confirm") : t("common.delete")}
           </button>
@@ -830,7 +825,7 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
               className="btn"
               data-danger={armed === f.id || undefined}
               title={t("spaces.favorites.remove_title")}
-              onClick={() => arm(f.id, () => void removeFavorite(info, f.id).then(reload))}
+              onClick={() => arm(f.id, () => void removeFavorite(f.id).then(reload))}
             >
               {armed === f.id ? t("spaces.favorites.remove_confirm") : t("common.delete")}
             </button>
