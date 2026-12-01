@@ -135,8 +135,12 @@ impl MagnetiteApp {
         match page {
             Some(page) => {
                 let open = self.with_state(|s| {
-                    let mut today = s.active_space().today.iter();
-                    today.find(|t| t.url == page.url).map(|t| t.id.clone())
+                    // Not a tab that kept another profile: that one's page.
+                    let space = s.active_space();
+                    let ours =
+                        |p: &Option<String>| p.as_ref().is_none_or(|p| *p == space.profile_id);
+                    let mut today = space.today.iter();
+                    (today.find(|t| t.url == page.url && ours(&t.profile_id))).map(|t| t.id.clone())
                 });
                 if let Some(tab) = open {
                     self.activate_tab(engine, &tab);

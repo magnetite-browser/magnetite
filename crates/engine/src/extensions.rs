@@ -109,23 +109,27 @@ fn live_pins(ctx: &RequestContext) -> Option<Vec<String>> {
 
 /// The pages extensions of `ctx` show in place of Chromium's new tab page
 /// (`chrome_url_overrides.newtab` in their manifests), as Chromium keeps
-/// them: a new tab loads the active one under its `chrome-extension://`
-/// address.
+/// them: a new tab loads the first one under its `chrome-extension://`
+/// address. Those Chromium has switched off (`active: false`, a disabled
+/// extension's) are left out.
 pub(crate) fn new_tab_pages(ctx: &RequestContext) -> Vec<String> {
     // Each value is held while its parts are read: CEF empties a list or
     // dictionary taken out of a value that has gone.
-    let Some(pages) = ctx
-        .preference(Some(&CefString::from("extensions.chrome_url_overrides")))
-        .and_then(|v| v.dictionary())
+    let Some(value) = ctx.preference(Some(&CefString::from("extensions.chrome_url_overrides")))
     else {
+        return Vec::new();
+    };
+    let Some(pages) = value.dictionary() else {
         return Vec::new();
     };
     let Some(entries) = pages.list(Some(&CefString::from("newtab"))) else {
         return Vec::new();
     };
     let entry = CefString::from("entry");
+    let active = CefString::from("active");
     (0..entries.size())
         .filter_map(|i| entries.dictionary(i))
+        .filter(|e| e.has_key(Some(&active)) == 0 || e.bool(Some(&active)) != 0)
         .map(|e| CefString::from(&e.string(Some(&entry))).to_string())
         .collect()
 }
@@ -199,7 +203,9 @@ pub fn installed(profile_dir: &Path, command_line: &[PathBuf]) -> Vec<ExtensionI
         }
         if let Some(Value::Array(pages)) = prefs.pointer("/extensions/chrome_url_overrides/newtab")
         {
-            let entries = pages.iter().filter_map(|p| p.get("entry")?.as_str());
+            // As `new_tab_pages`: without those Chromium has switched off.
+            let on = |p: &&Value| p.get("active").and_then(Value::as_bool) != Some(false);
+            let entries = (pages.iter().filter(on)).filter_map(|p| p.get("entry")?.as_str());
             new_tab_pages.extend(entries.map(str::to_string));
         }
     }
@@ -820,8 +826,10 @@ mod tests {
             ]
         );
 
-        // Chromium's order, from the file: the second by name is the one it shows.
+        // Chromium's order, from the file, without what it has switched off: the
+        // second by name is the one it shows.
         let overrides = json!({ "extensions": { "chrome_url_overrides": { "newtab": [
+            { "active": false, "entry": start },
             { "active": true, "entry": tab },
             { "active": true, "entry": start },
         ]}}});

@@ -77,6 +77,13 @@ pub(crate) fn opens_nothing(browser: Option<&Browser>, url: &str) -> bool {
             .is_some_and(|c| is_new_tab_page(url, &crate::extensions::new_tab_pages(&c)))
 }
 
+/// Whether a tab `browser` is to show `url` in asks for the new tab page:
+/// Chromium's, or the page an extension shows in its place. Chromium loads
+/// that extension's page in such a tab; an empty page stays empty.
+pub(crate) fn asks_new_tab_page(browser: Option<&Browser>, url: &str) -> bool {
+    !url.is_empty() && url != "about:blank" && opens_nothing(browser, url)
+}
+
 impl Engine {
     /// A stray browser starts loading `url`: open that as our tab and close
     /// the browser (a new tab page, Chromium's or an extension's, means
