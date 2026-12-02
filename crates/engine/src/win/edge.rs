@@ -78,6 +78,11 @@ pub fn set_edge_zone(frame: cef::sys::cef_window_handle_t, zone: Option<(i32, i3
     }
 }
 
+/// Whether the pointer is in the zone now, as the next look would find it.
+pub fn pointer_in_edge_zone() -> bool {
+    ZONE.get().is_some_and(pointer_in)
+}
+
 unsafe extern "system" fn look(_hwnd: Hwnd, _message: u32, _id: usize, _time: u32) {
     let Some(zone) = ZONE.get() else { return };
     let inside = pointer_in(zone);

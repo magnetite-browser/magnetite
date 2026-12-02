@@ -129,7 +129,20 @@ impl Engine {
                     rested
                 };
                 if rested {
-                    engine.in_window(win, || engine.show_float_sidebar(true));
+                    engine.in_window(win, || {
+                        // The zones that look where the pointer is (Windows,
+                        // X11) see it leave only at their next look: once
+                        // more now, for a delay shorter than their pace.
+                        #[cfg(target_os = "windows")]
+                        let still = crate::win::pointer_in_edge_zone();
+                        #[cfg(target_os = "linux")]
+                        let still = engine.pointer_in_edge_zone();
+                        #[cfg(target_os = "macos")]
+                        let still = true;
+                        if still {
+                            engine.show_float_sidebar(true);
+                        }
+                    });
                 }
             }),
             i64::from(delay),
@@ -221,6 +234,11 @@ impl Engine {
     /// the edge of the sidebar's side.
     pub(crate) fn update_edge_zone(&self) {
         let (frame, hidden) = (self.frame_window(), !self.sidebar_visible());
+        // No zone, no wait in it (`pointer_at_edge`): it may not see the
+        // pointer leave any more.
+        if !hidden {
+            self.lock().edge_arrived = None;
+        }
         let Some(frame) = frame else { return };
         let side = self.sidebar_side();
         let b = frame.bounds();

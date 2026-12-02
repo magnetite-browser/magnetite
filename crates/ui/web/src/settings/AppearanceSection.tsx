@@ -154,7 +154,7 @@ export function SpaceLookFields({ info, space, update, reload }: { info: Info; s
         <ColourSwatches value={space.accent} onPick={colour} />
       </Field>
       <Field side label={t("settings.appearance.space.strength.label")} hint={t("settings.appearance.space.strength.hint")}>
-        <Slider value={look.tint} min={0} max={30} step={1} unit="%" reset={8} onChange={(v, now) => setLook({ tint: v }, now)} />
+        <Slider label={t("settings.appearance.space.strength.label")} value={look.tint} min={0} max={30} step={1} unit="%" reset={8} onChange={(v, now) => setLook({ tint: v }, now)} />
       </Field>
       <Field label={t("settings.appearance.space.background.label")} hint={t("settings.appearance.space.background.hint")}>
         <div className="flex flex-wrap items-center gap-3">
@@ -249,7 +249,7 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
         </div>
       </Field>
       <Field side label={t("settings.appearance.text_size.label")} hint={t("settings.appearance.text_size.hint", { zoom_in: keyLabel("⌘+", `${t("settings.keys.ctrl")} +`), zoom_out: keyLabel("⌘−", `${t("settings.keys.ctrl")} −`) })}>
-        <Slider value={draft.text_scale} min={85} max={130} step={5} unit="%" reset={100} onChange={(v, now) => (now ? set({ text_scale: v }, true) : preview({ text_scale: v }))} />
+        <Slider label={t("settings.appearance.text_size.label")} value={draft.text_scale} min={85} max={130} step={5} unit="%" reset={100} onChange={(v, now) => (now ? set({ text_scale: v }, true) : preview({ text_scale: v }))} />
         <TextSample from={info.settings.appearance.text_scale} to={draft.text_scale} />
       </Field>
       <Field side label={t("settings.appearance.page_zoom.label")} hint={t("settings.appearance.page_zoom.hint")}>
@@ -266,11 +266,11 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
       </Field>
       {!(draft.top_bar && draft.slim_sidebar) && (
         <Field side label={t("settings.appearance.sidebar_width.label")} hint={t("settings.appearance.sidebar_width.hint")}>
-          <Slider value={draft.sidebar_width} min={220} max={360} step={4} unit=" pt" reset={264} onChange={(v, now) => (now ? set({ sidebar_width: v }, true) : preview({ sidebar_width: v }))} />
+          <Slider label={t("settings.appearance.sidebar_width.label")} value={draft.sidebar_width} min={220} max={360} step={4} unit=" pt" reset={264} onChange={(v, now) => (now ? set({ sidebar_width: v }, true) : preview({ sidebar_width: v }))} />
         </Field>
       )}
       <Field side label={t("settings.appearance.hover_delay.label")} hint={t("settings.appearance.hover_delay.hint")}>
-        <Slider value={draft.hover_delay} min={0} max={1000} step={50} unit=" ms" reset={0} onChange={(v, now) => (now ? set({ hover_delay: v }, true) : preview({ hover_delay: v }))} />
+        <Slider label={t("settings.appearance.hover_delay.label")} value={draft.hover_delay} min={0} max={1000} step={50} unit=" ms" reset={0} onChange={(v, now) => (now ? set({ hover_delay: v }, true) : preview({ hover_delay: v }))} />
       </Field>
       </Group>
       <Group>

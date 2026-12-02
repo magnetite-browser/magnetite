@@ -127,6 +127,20 @@ impl Engine {
         windows.iter().any(|w| w.is_active() != 0)
     }
 
+    /// Whether the pointer is in the current window's zone now, as the next
+    /// look would find it (X11). Under Wayland the zone's page reports the
+    /// pointer leaving as it happens.
+    pub(crate) fn pointer_in_edge_zone(&self) -> bool {
+        if !crate::cef_app::runs_on_x11() {
+            return true;
+        }
+        let win = self.current_window();
+        let zone = WATCHED.with_borrow(|watched| {
+            (watched.iter().find(|w| w.win == win)).map(|w| (w.frame.clone(), w.zone.clone()))
+        });
+        zone.is_some_and(|(frame, zone)| pointer_in(&frame, &zone)) && self.ours_active()
+    }
+
     /// Under Wayland: the zone's window at `zone`, or hidden (`None`).
     fn place_edge_window(&self, zone: Option<&Rect>) {
         let existing = (self.lock().win.edge.as_mut()).map(|edge| {
@@ -224,6 +238,9 @@ fn look() {
             }
             w.inside = inside;
         }
+        // Leaving first: the engine waits in one zone at a time, and the
+        // current window may have changed since the last look.
+        moved.sort_by_key(|&(_, inside)| inside);
         moved
     });
     for (win, inside) in moved {

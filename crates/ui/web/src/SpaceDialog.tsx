@@ -161,7 +161,7 @@ function Form({ space, appearance: opened }: { space: Space; appearance: Appeara
       </Row>
 
       <Row label={t("dialogs.space.strength.label")} hint={t("dialogs.space.strength.hint")}>
-        <Slider value={look.tint} min={0} max={30} step={1} unit="%" reset={8} onChange={(v, now) => changeLook({ tint: v }, now)} />
+        <Slider label={t("dialogs.space.strength.label")} value={look.tint} min={0} max={30} step={1} unit="%" reset={8} onChange={(v, now) => changeLook({ tint: v }, now)} />
       </Row>
 
       <Row label={t("dialogs.space.background.label")} hint={t("dialogs.space.background.hint")}>
