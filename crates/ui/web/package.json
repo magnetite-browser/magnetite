@@ -11,17 +11,17 @@
     "locales": "node scripts/locales.mjs --missing"
   },
   "dependencies": {
-    "lucide-react": "^1.77.0",
+    "lucide-react": "^1.83.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
-    "@types/react": "^19.1.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^6.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8"
+    "vite": "^8.4.0"
   }
 }
