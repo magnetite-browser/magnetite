@@ -124,32 +124,14 @@ wrap_client! {
                 Engine::global().on_protected_report(browser.as_deref(), frame, &reported);
                 return 1;
             }
-            // Magnetite's CEF: an extension pinned or unpinned the page's tab.
+            // Magnetite's CEF: an extension pinned, removed or activated the
+            // page's tab (`pinning.rs`).
             if self.kind == Kind::Content
                 && source_process == ProcessId::BROWSER
                 && let Some(msg) = message.as_ref()
-                && CefString::from(&msg.name()).to_string() == crate::pinning::PINNED_MESSAGE
+                && let Some(handled) = Engine::global().on_extension_message(browser.as_deref(), msg)
             {
-                let pinned = msg.argument_list().is_some_and(|a| a.bool(0) != 0);
-                Engine::global().on_extension_pinned(browser.as_deref(), pinned);
-                return 1;
-            }
-            // Magnetite's CEF: an extension removes the page's tab; the app closes it.
-            if self.kind == Kind::Content
-                && source_process == ProcessId::BROWSER
-                && let Some(msg) = message.as_ref()
-                && CefString::from(&msg.name()).to_string() == crate::pinning::REMOVED_MESSAGE
-            {
-                return Engine::global().on_extension_removed(browser.as_deref()).into();
-            }
-            // Magnetite's CEF: an extension activates the page's tab; the app shows it.
-            if self.kind == Kind::Content
-                && source_process == ProcessId::BROWSER
-                && let Some(msg) = message.as_ref()
-                && CefString::from(&msg.name()).to_string() == crate::pinning::ACTIVATED_MESSAGE
-            {
-                Engine::global().on_extension_activated(browser.as_deref());
-                return 1;
+                return handled.into();
             }
             let router = Engine::global().lock().router.clone();
             match router {

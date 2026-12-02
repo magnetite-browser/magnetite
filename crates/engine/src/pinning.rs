@@ -15,7 +15,7 @@ use crate::events::{ContentId, EngineEvent};
 /// What Magnetite's CEF sends a page's client, with the browser process as
 /// the source, when an extension pinned or unpinned the page's tab: one
 /// bool.
-pub(crate) const PINNED_MESSAGE: &str = "magnetite.tab-pinned";
+const PINNED_MESSAGE: &str = "magnetite.tab-pinned";
 /// What it takes on a page's frame to pin or unpin the page's tab: one bool.
 const SET_PINNED_MESSAGE: &str = "magnetite.set-tab-pinned";
 /// What Magnetite's CEF sends a page's client, with the browser process as
@@ -23,11 +23,11 @@ const SET_PINNED_MESSAGE: &str = "magnetite.set-tab-pinned";
 /// also for each page of a window it closes with `chrome.windows.remove`).
 /// Answered as handled, Chromium leaves the closing to the app, which closes
 /// the tab its own way. See `extension-window-tabs` in magnetite-cef.
-pub(crate) const REMOVED_MESSAGE: &str = "magnetite.tab-removed";
+const REMOVED_MESSAGE: &str = "magnetite.tab-removed";
 /// What Magnetite's CEF sends a page's client, the same way, when an
 /// extension makes the page's tab the active one (`chrome.tabs.update` with
 /// `active`) while another page is in front of the window: the app shows it.
-pub(crate) const ACTIVATED_MESSAGE: &str = "magnetite.tab-activated";
+const ACTIVATED_MESSAGE: &str = "magnetite.tab-activated";
 
 /// Tell Chromium through `frame` whether its page's tab is pinned.
 fn tell(frame: &Frame, pinned: bool) {
@@ -82,7 +82,7 @@ impl Engine {
     /// page in `browser`, or of the system page it is the shadow of
     /// (`PINNED_MESSAGE`): Chromium has it so now, and the app pins or
     /// unpins the page's tab.
-    pub(crate) fn on_extension_pinned(&self, browser: Option<&Browser>, pinned: bool) {
+    fn on_extension_pinned(&self, browser: Option<&Browser>, pinned: bool) {
         let Some(id) = self.tab_owner(browser) else {
             return;
         };
@@ -97,10 +97,34 @@ impl Engine {
         self.emit(EngineEvent::ExtensionPinnedTab { id, pinned });
     }
 
+    /// A process message from the browser process to the client of the page
+    /// in `browser`: what an extension did to the page's tab, if it is one
+    /// of the three above. Returns the answer for CEF, `None` for any other
+    /// message.
+    pub(crate) fn on_extension_message(
+        &self,
+        browser: Option<&Browser>,
+        message: &ProcessMessage,
+    ) -> Option<bool> {
+        match CefString::from(&message.name()).to_string().as_str() {
+            PINNED_MESSAGE => {
+                let pinned = message.argument_list().is_some_and(|a| a.bool(0) != 0);
+                self.on_extension_pinned(browser, pinned);
+                Some(true)
+            }
+            REMOVED_MESSAGE => Some(self.on_extension_removed(browser)),
+            ACTIVATED_MESSAGE => {
+                self.on_extension_activated(browser);
+                Some(true)
+            }
+            _ => None,
+        }
+    }
+
     /// Magnetite's CEF says an extension removes the tab of the page in
     /// `browser` (`REMOVED_MESSAGE`): the app closes it. Returns whether the
     /// page is one of ours; Chromium closes it itself otherwise.
-    pub(crate) fn on_extension_removed(&self, browser: Option<&Browser>) -> bool {
+    fn on_extension_removed(&self, browser: Option<&Browser>) -> bool {
         let Some(id) = self.tab_owner(browser) else {
             return false;
         };
@@ -110,7 +134,7 @@ impl Engine {
 
     /// Magnetite's CEF says an extension activates the tab of the page in
     /// `browser` (`ACTIVATED_MESSAGE`): the app shows it.
-    pub(crate) fn on_extension_activated(&self, browser: Option<&Browser>) {
+    fn on_extension_activated(&self, browser: Option<&Browser>) {
         if let Some(id) = self.tab_owner(browser) {
             self.emit(EngineEvent::ExtensionActivatedTab { id });
         }

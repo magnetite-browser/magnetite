@@ -138,13 +138,16 @@ Settings.
   the background; the window's size, place and other states do not apply
   to tabs.
 - The tabs of a Magnetite window, to extensions, are its loaded pages,
-  those of every space in it, with one window id for as long as the window
-  is open: `chrome.tabs.query({currentWindow: true})`,
+  those of every space in it with the extension's profile, with one window
+  id for as long as one of them is open; the pages of another profile in
+  it (the private space, a space with a profile of its own) are a window
+  of their own: `chrome.tabs.query({currentWindow: true})`,
   `chrome.windows.getAll({populate: true})` (one entry per Magnetite
   window) and the tabs' `windowId` agree, so a tab manager such as OneTab
   saves and closes all of them. A tab that is not loaded has no page and
-  is left out. `chrome.tabs.update` with `active` shows the tab, as a click
-  on its row. `chrome.tabs.remove` closes a tab as the user's close does: a
+  is left out. `chrome.tabs.onActivated` comes when another page of the
+  window is shown. `chrome.tabs.update` with `active` shows the tab, as a
+  click on its row. `chrome.tabs.remove` closes a tab as the user's close does: a
   Today tab goes to the archive, a pinned tab or favorite is unloaded and
   stays. `chrome.windows.remove` closes every page of the window that way
   and leaves the window open.

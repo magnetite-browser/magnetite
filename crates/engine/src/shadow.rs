@@ -127,30 +127,13 @@ wrap_client! {
             source_process: ProcessId,
             message: Option<&mut ProcessMessage>,
         ) -> ::std::os::raw::c_int {
-            // Magnetite's CEF: an extension pinned or unpinned the system
-            // page's tab, as on any other page (`client.rs`).
+            // Magnetite's CEF: an extension pinned, removed or activated the
+            // system page's tab, as on any other page (`client.rs`).
             if source_process == ProcessId::BROWSER
                 && let Some(msg) = message.as_ref()
-                && CefString::from(&msg.name()).to_string() == crate::pinning::PINNED_MESSAGE
+                && let Some(handled) = Engine::global().on_extension_message(browser.as_deref(), msg)
             {
-                let pinned = msg.argument_list().is_some_and(|a| a.bool(0) != 0);
-                Engine::global().on_extension_pinned(browser.as_deref(), pinned);
-                return 1;
-            }
-            // And removed it: the app closes the system page.
-            if source_process == ProcessId::BROWSER
-                && let Some(msg) = message.as_ref()
-                && CefString::from(&msg.name()).to_string() == crate::pinning::REMOVED_MESSAGE
-            {
-                return Engine::global().on_extension_removed(browser.as_deref()).into();
-            }
-            // Or activated it: the app shows the system page.
-            if source_process == ProcessId::BROWSER
-                && let Some(msg) = message.as_ref()
-                && CefString::from(&msg.name()).to_string() == crate::pinning::ACTIVATED_MESSAGE
-            {
-                Engine::global().on_extension_activated(browser.as_deref());
-                return 1;
+                return handled.into();
             }
             0
         }
