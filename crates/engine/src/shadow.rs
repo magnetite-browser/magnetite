@@ -144,6 +144,14 @@ wrap_client! {
             {
                 return Engine::global().on_extension_removed(browser.as_deref()).into();
             }
+            // Or activated it: the app shows the system page.
+            if source_process == ProcessId::BROWSER
+                && let Some(msg) = message.as_ref()
+                && CefString::from(&msg.name()).to_string() == crate::pinning::ACTIVATED_MESSAGE
+            {
+                Engine::global().on_extension_activated(browser.as_deref());
+                return 1;
+            }
             0
         }
     }

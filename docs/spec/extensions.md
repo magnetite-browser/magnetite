@@ -98,11 +98,11 @@ Settings.
   opens the same way on macOS and is told the page's address, but the
   extension does not reach the page: nothing is filled in.
 - That page is also what Chromium tells the extension when it asks for
-  the tab in front (the active tab of the window focused last): to
-  Chromium every page is a window of its own, and the page is made the one
-  focused last as its action runs. Between two actions an extension that
-  asks in the background is told the page of the last action; on macOS a
-  click into a page or choosing a tab makes it the one focused last too, on
+  the tab in front (the active tab of the window focused last). To
+  extensions a Magnetite window is one window, and its active tab is the
+  page it shows. Which window was focused last goes by its pages: the page
+  is made the one focused last as its action runs, and on macOS a click
+  into a page or choosing a tab makes it the one focused last too, on
   Linux it does not.
 - With no page open, a notice asks to open one first.
 - "Options" opens the extension's options page as a tab, in the profile of
@@ -120,21 +120,34 @@ Settings.
   window of its own, as in other browsers.
 - A tab from `chrome.tabs.create` is the tab the extension got back: its id
   stays good for `chrome.tabs.get`, `update` and `remove`, and
-  `active: false` opens it in the background, marked unread. To Chromium
-  every page is a window holding one tab, so `index` counts in the window
-  of one page (the one named with `windowId`, else the page in front): 0
-  opens the tab right above that page, 1 or more right below it, in the
+  `active: false` opens it in the background, marked unread. Every page is
+  index 0 of its window to extensions, so `index` counts from one page, the
+  one in front of the window (the one named with `windowId`, else the
+  current one): 0 opens the tab right above that page, 1 or more right
+  below it, in the
   same list; next to a pinned page or a favorite it stays with the other
   new tabs of Today (`sidebar.md`). `pinned: true` opens it among the space's pinned tabs, beside
   that page when it is pinned too (`index`), else at the top, as a tab
   pinned by hand.
 - A normal window from `chrome.windows.create` opens its addresses as tabs
   in the same way: the first where a new tab goes, each further one right
-  below the one before. The window the extension got back is the first
-  tab's, and its id stays good: `chrome.windows.get` finds it, with that
-  tab in it. `focused: false` and `state: "minimized"` open the tabs in
+  below the one before. The window the extension got back is the
+  Magnetite window they opened in, and its id stays good:
+  `chrome.windows.get` finds it, with them among its tabs. `focused: false`
+  and `state: "minimized"` open the tabs in
   the background; the window's size, place and other states do not apply
   to tabs.
+- The tabs of a Magnetite window, to extensions, are its loaded pages,
+  those of every space in it, with one window id for as long as the window
+  is open: `chrome.tabs.query({currentWindow: true})`,
+  `chrome.windows.getAll({populate: true})` (one entry per Magnetite
+  window) and the tabs' `windowId` agree, so a tab manager such as OneTab
+  saves and closes all of them. A tab that is not loaded has no page and
+  is left out. `chrome.tabs.update` with `active` shows the tab, as a click
+  on its row. `chrome.tabs.remove` closes a tab as the user's close does: a
+  Today tab goes to the archive, a pinned tab or favorite is unloaded and
+  stays. `chrome.windows.remove` closes every page of the window that way
+  and leaves the window open.
 - To extensions, pinned tabs and favorites are pinned (`tab.pinned`,
   `chrome.tabs.query({pinned: true})`), and other tabs are not.
   `chrome.tabs.update` with `pinned` pins a tab at the top of its space's
@@ -259,7 +272,10 @@ Tried by hand:
   `chrome.tabs.create` and the tabs of a normal window from
   `chrome.windows.create` keep their ids, and Magnetite is told the index
   and pinning asked for and when an extension pins or unpins a tab
-  (`extension-tab.patch`). Chromium's tab of each page is pinned as the
+  (`extension-tab.patch`). The pages of a Magnetite window are the tabs of
+  one window, and Magnetite is told when an extension activates, removes
+  or closes them (`extension-window-tabs`, `pinning.rs`). Chromium's tab of
+  each page is pinned as the
   page's tab is in Magnetite (`tab-strip-pinned.patch`, `pinning.rs`).
   Manifest V2 stays on (`extension-manifest-v2.patch`). A build from source with the
   official CEF has none of this.
@@ -297,9 +313,11 @@ Tried by hand:
   the keyboard, for at most five seconds.
 - With no page open, `chrome.tabs.create` fails ("No current window") and
   opens nothing.
-- A tab an extension closes with `chrome.tabs.remove` stays in the sidebar
-  without its page, as a tab does whose page closed itself; it loads again
-  when chosen.
+- Every tab is index 0 of its window, so an extension that sorts or moves
+  tabs by their index sees no order, and moving a tab to another window
+  fails.
+- An extension's "all tabs of this window" (OneTab's button) takes the
+  loaded pages of the window's other spaces too.
 - An extension's pop-up window is a plain Chromium window outside
   Magnetite's layout. On Linux an options page meant to open in a tab
   stays a window too.

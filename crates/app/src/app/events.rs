@@ -403,6 +403,13 @@ impl EngineDelegate for MagnetiteApp {
                     None => engine.close_content(id),
                 }
             }
+            // As the user's click on its row. A page without one (a peek,
+            // a mini window) is in front where it is shown.
+            EngineEvent::ExtensionActivatedTab { id } => {
+                if let Some(tab) = self.with_state(|s| s.content_to_tab.get(&id).cloned()) {
+                    self.activate_tab(engine, &tab);
+                }
+            }
             // Keys and menu bar items from a mini window act on its page.
             EngineEvent::Shortcut {
                 from: Some(id),

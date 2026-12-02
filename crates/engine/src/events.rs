@@ -466,6 +466,12 @@ pub enum EngineEvent {
     ExtensionRemovedTab {
         id: ContentId,
     },
+    /// An extension makes the tab of page `id` the active tab of its window
+    /// (`chrome.tabs.update` with `active`) while another page is in front:
+    /// the delegate shows it.
+    ExtensionActivatedTab {
+        id: ContentId,
+    },
     Shortcut {
         from: Option<ContentId>,
         shortcut: Shortcut,
@@ -545,6 +551,7 @@ impl EngineEvent {
             Self::ExtensionTabOpened { .. } => "ExtensionTabOpened",
             Self::ExtensionPinnedTab { .. } => "ExtensionPinnedTab",
             Self::ExtensionRemovedTab { .. } => "ExtensionRemovedTab",
+            Self::ExtensionActivatedTab { .. } => "ExtensionActivatedTab",
             Self::Shortcut { .. } => "Shortcut",
             Self::Relaunched { .. } => "Relaunched",
             Self::QuitRequested => "QuitRequested",
