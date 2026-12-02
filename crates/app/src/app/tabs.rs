@@ -371,6 +371,8 @@ impl MagnetiteApp {
         if switching {
             engine.close_overlay();
         }
+        // `present` passes the new state on.
+        self.tab_chosen(engine);
         self.present(engine);
         self.show_space_again(engine, left);
     }

@@ -140,6 +140,18 @@ impl MagnetiteApp {
         }
     }
 
+    /// A tab was chosen for the page area (`activate_tab`). With "close by
+    /// itself" on, the open web panel closes now, before the page shows,
+    /// not once the page's focus report arrives (`page_focused`): that can
+    /// take seconds. Not while the keyboard is in the panel (a link in it
+    /// opened the tab), as `page_focused` would not close it then either.
+    pub(super) fn tab_chosen(&self, engine: &Engine) {
+        let open = self.with_state(|s| s.settings.panel_autoclose && s.web_panel.is_some());
+        if open && !engine.web_panel_focused() {
+            self.hide_web_panel(engine);
+        }
+    }
+
     /// Make the current window's record of its open web panel and the page
     /// the engine shows as one agree. They part when the panel's page
     /// closes or moves to another window, or its favorite stops being a

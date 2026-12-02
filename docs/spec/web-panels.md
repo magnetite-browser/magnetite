@@ -61,7 +61,9 @@ behind it stays as it is, and a second click puts the panel away again.
   a peek. A peek shows above it.
 - With Settings → General → "Web panels close by themselves" (off by
   default) the panel closes as soon as a page behind it gets the
-  keyboard: a click into the page, or choosing another tab.
+  keyboard: a click into the page, or choosing another tab, which closes
+  it at once. A tab opened from inside the panel (a link in it) leaves it
+  open, as does any tab chosen while the keyboard is in the panel.
 - A web panel is never the tab in front: it has no place in the page
   area, in a split or in the `Ctrl+Tab` round. A favorite that becomes a
   panel while it is in front leaves the page area, and its space shows
