@@ -321,6 +321,11 @@ Tried by hand:
   fails.
 - An extension's "all tabs of this window" (OneTab's button) takes the
   loaded pages of the window's other spaces too.
+- The window an extension gets from `chrome.windows.create` is the
+  Magnetite window its tabs opened in, so closing that window again
+  (`chrome.windows.remove`) closes every page of it, not only those tabs.
+- `chrome.tabs.update` with `active` on a tab of another space goes to that
+  space, as a click on the tab's row does.
 - An extension's pop-up window is a plain Chromium window outside
   Magnetite's layout. On Linux an options page meant to open in a tab
   stays a window too.
