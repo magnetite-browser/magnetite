@@ -618,6 +618,10 @@
       "label": "Breite der Seitenleiste",
       "hint": "Die Seiten nehmen den Rest des Fensters ein."
     },
+    "hover_delay": {
+      "label": "Verzögerung der Seitenleiste",
+      "hint": "Wie lange der Mauszeiger am Fensterrand verweilen muss, bis die ausgeblendete Seitenleiste hereingleitet. Mit Verzögerung kannst du den Mauszeiger darüber hinweg zu einem Fenster oder Bildschirm daneben bewegen."
+    },
     "colours_link": {
       "label": "Farben und Hintergründe",
       "hint": "Jeder Space hat eine eigene Farbe und einen eigenen Hintergrund. Du findest sie beim jeweiligen Space unter Einstellungen → Spaces.",

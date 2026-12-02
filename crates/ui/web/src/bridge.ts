@@ -487,6 +487,8 @@ export interface Appearance {
   slim_icons: SlimIcons;
   /** When the frame shows around the pages (`windowed`: not in full screen); without it they reach the window's edges. */
   page_frame: "always" | "windowed" | "never";
+  /** How long the pointer rests at the window's edge before the hidden sidebar slides out, in ms, 0 to 1000. */
+  hover_delay: number;
   /** How each space looks beyond its colour, by space id; a space without an entry has `DEFAULT_LOOK`. Kept on this device. */
   looks: Record<Id, SpaceLook>;
 }
@@ -786,6 +788,8 @@ export type Command =
   /** A press on the docked sidebar (Linux only): the sidebar keeps the keyboard. */
   | { cmd: "sidebar_pressed" }
   | { cmd: "float_sidebar"; show: boolean; touch?: boolean }
+  /** The pointer arrived at the hidden sidebar's edge or left it (Wayland's edge page); the sidebar slides out after the hover delay. */
+  | { cmd: "sidebar_edge"; inside: boolean }
   | { cmd: "set_space_color"; id: Id; color: Color | null }
   | { cmd: "set_space_icon_image"; id: Id; data: string | null }
   | { cmd: "set_folder_icon"; id: Id; icon: string | null }

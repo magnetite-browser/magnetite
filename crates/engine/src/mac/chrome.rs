@@ -396,8 +396,8 @@ pub fn set_panel_close(
 
 define_class!(
     /// The window's edge on the sidebar's side while the sidebar is hidden:
-    /// the pointer arriving there slides the sidebar out
-    /// (`Engine::show_float_sidebar`); pressing drags the window, as the gap
+    /// the pointer resting there slides the sidebar out
+    /// (`Engine::pointer_at_edge`); pressing drags the window, as the gap
     /// did before.
     #[unsafe(super(objc2_app_kit::NSView))]
     #[thread_kind = MainThreadOnly]
@@ -407,7 +407,12 @@ define_class!(
         #[unsafe(method(mouseEntered:))]
         fn mouse_entered(&self, _event: &NSEvent) {
             // Not from inside an AppKit callback: windows may be created.
-            Engine::post(Box::new(|| Engine::global().show_float_sidebar(true)));
+            Engine::post(Box::new(|| Engine::global().pointer_at_edge(true)));
+        }
+
+        #[unsafe(method(mouseExited:))]
+        fn mouse_exited(&self, _event: &NSEvent) {
+            Engine::post(Box::new(|| Engine::global().pointer_at_edge(false)));
         }
 
         #[unsafe(method(mouseDown:))]

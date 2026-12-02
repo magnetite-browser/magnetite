@@ -213,7 +213,7 @@ const DENSITIES = [
   [t("settings.appearance.density.compact"), "compact"], [t("settings.appearance.density.comfortable"), "comfortable"], [t("settings.appearance.density.spacious"), "spacious"],
 ] as const satisfies readonly (readonly [string, Appearance["density"]])[];
 
-/** Layout, the frame around the page, text size, page zoom, density and sidebar width. */
+/** Layout, the frame around the page, text size, page zoom, density, sidebar width and hover delay. */
 export function AppearanceSection({ info, update, open }: { info: Info; update: (patch: SettingsPatch) => void; open: (section: string) => void }) {
   const { draft, set, preview } = useAppearance(info, update);
   return (
@@ -269,6 +269,9 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
           <Slider value={draft.sidebar_width} min={220} max={360} step={4} unit=" pt" reset={264} onChange={(v, now) => (now ? set({ sidebar_width: v }, true) : preview({ sidebar_width: v }))} />
         </Field>
       )}
+      <Field side label={t("settings.appearance.hover_delay.label")} hint={t("settings.appearance.hover_delay.hint")}>
+        <Slider value={draft.hover_delay} min={0} max={1000} step={50} unit=" ms" reset={0} onChange={(v, now) => (now ? set({ hover_delay: v }, true) : preview({ hover_delay: v }))} />
+      </Field>
       </Group>
       <Group>
         <Field side label={t("settings.appearance.colours_link.label")} hint={t("settings.appearance.colours_link.hint")}>

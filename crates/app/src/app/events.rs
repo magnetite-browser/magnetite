@@ -61,6 +61,9 @@ impl EngineDelegate for MagnetiteApp {
                     &self.with_state(|s| s.settings.appearance.clone().clamped()),
                 );
                 engine.set_page_frame(self.with_state(|s| s.settings.appearance.page_frame));
+                engine.set_hover_delay(
+                    self.with_state(|s| s.settings.appearance.clone().clamped().hover_delay),
+                );
                 if toolbar {
                     engine.set_chrome_toolbar(true);
                 }

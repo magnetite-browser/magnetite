@@ -477,11 +477,15 @@ hidden, moving the pointer to the window's edge on the sidebar's side slides
 the sidebar out over the pages, along the window's whole height, without
 taking the keyboard from the page. Where a page reaches that edge (no frame
 around the page) the strip that reacts is 3 points wide instead of 8, so the
-page's own edge, its scrollbar on the right, stays in reach. It leaves when
-the pointer does, or on Esc; its sidebar button or `Cmd+S` docks it again.
-On Linux under Wayland a finger on that edge slides it out too, with the
-keyboard, and it leaves when a page takes the keyboard back: a tap on the
-page, or a tab picked in it. The sidebar is docked at every start.
+page's own edge, its scrollbar on the right, stays in reach. With a hover
+delay (Settings → Appearance, 0 to 1000 ms in steps of 50, 0 by default) the
+pointer has to rest in that strip for that long first: a pointer passing
+over the edge to a window or screen beside this one does not bring the
+sidebar out. The sidebar that slid out leaves when the pointer does, or on
+Esc; its sidebar button or `Cmd+S` docks it again. On Linux under Wayland a
+press on that edge slides it out at once, and so does a finger, which also
+gives it the keyboard; it then leaves when a page takes the keyboard back: a
+tap on the page, or a tab picked in it. The sidebar is docked at every start.
 
 The pages cover the window's close, minimize and full screen buttons while
 the sidebar is hidden, so the sidebar that slides out has them, in its title
@@ -491,7 +495,8 @@ still drags the window.
 Dragging the sidebar's edge towards the pages sets its width (220 to 360 points, 264 by
 default; double-click resets). Settings → Appearance has the width too, plus
 text size (85 to 130 %), row density (compact, comfortable, spacious), the
-layout, the slim sidebar and the frame around the page (all below).
+hover delay (above), the layout, the slim sidebar and the frame around the
+page (all below).
 
 ## Top bar
 

@@ -48,8 +48,9 @@ struct Zone {
 
 thread_local! {
     static ZONE: Cell<Option<Zone>> = const { Cell::new(None) };
-    /// The pointer was in the zone at the last look: the sidebar slides out
-    /// when the pointer comes in, not for as long as it stays.
+    /// The pointer was in the zone at the last look: the engine hears when
+    /// it comes in and when it goes (`Engine::pointer_at_edge`), not at
+    /// every look.
     static INSIDE: Cell<bool> = const { Cell::new(false) };
     static TIMER: Cell<bool> = const { Cell::new(false) };
 }
@@ -80,11 +81,10 @@ pub fn set_edge_zone(frame: cef::sys::cef_window_handle_t, zone: Option<(i32, i3
 unsafe extern "system" fn look(_hwnd: Hwnd, _message: u32, _id: usize, _time: u32) {
     let Some(zone) = ZONE.get() else { return };
     let inside = pointer_in(zone);
-    if inside && !INSIDE.replace(inside) {
+    if inside != INSIDE.replace(inside) {
         // Not from inside the timer's callback: windows may be created.
-        Engine::post(Box::new(|| Engine::global().show_float_sidebar(true)));
+        Engine::post(Box::new(move || Engine::global().pointer_at_edge(inside)));
     }
-    INSIDE.set(inside);
 }
 
 /// Whether the pointer is in `zone` of a frame that is on screen and whose

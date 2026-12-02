@@ -618,6 +618,10 @@
       "label": "Sidebar width",
       "hint": "The pages take the rest of the window."
     },
+    "hover_delay": {
+      "label": "Sidebar hover delay",
+      "hint": "How long the pointer rests at the window's edge before the hidden sidebar slides out. With a delay, the pointer can pass over it to a window or screen beside this one."
+    },
     "colours_link": {
       "label": "Colors and backgrounds",
       "hint": "Each space has a color and a background of its own. They are with the space, in Settings → Spaces.",

@@ -1110,6 +1110,11 @@ pub(super) enum UiCommand {
         #[serde(default)]
         touch: bool,
     },
+    /// The pointer arrived at the hidden sidebar's edge or left it (the
+    /// edge's page under Wayland, `Engine::pointer_at_edge`).
+    SidebarEdge {
+        inside: bool,
+    },
     /// The welcome page is done. The browsers chosen there (`import`, keys
     /// of `ImportSources`) are read again now, so what comes in is as new
     /// as it can be; then the page closes. `spaces` has what was chosen
@@ -2628,6 +2633,7 @@ impl MagnetiteApp {
                 })?;
                 Self::apply_layout(engine, &settings.appearance);
                 engine.set_page_frame(settings.appearance.page_frame);
+                engine.set_hover_delay(settings.appearance.hover_delay);
                 engine
                     .set_chrome_toolbar(settings.chrome_toolbar || engine.config().chrome_toolbar);
                 Self::apply_devtools_dock(engine, settings.devtools_dock);
@@ -2795,6 +2801,7 @@ impl MagnetiteApp {
                 #[cfg(target_os = "linux")]
                 engine.sidebar_pressed();
             }
+            UiCommand::SidebarEdge { inside } => engine.pointer_at_edge(inside),
             UiCommand::FloatSidebar { show, touch } => {
                 let had_focus = engine.float_sidebar_shown() && !show;
                 if show && touch {

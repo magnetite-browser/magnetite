@@ -287,6 +287,12 @@ pub(crate) struct Inner {
     pub sidebar_width: i32,
     /// The side of the window the docked sidebar is on (`set_sidebar_side`).
     pub sidebar_side: crate::SidebarSide,
+    /// How long the pointer rests in the hidden sidebar's hover zone before
+    /// the floating sidebar slides out, in milliseconds (`set_hover_delay`).
+    pub hover_delay_ms: u32,
+    /// Since when the pointer rests in the hover zone, while the floating
+    /// sidebar waits for the hover delay (`pointer_at_edge`).
+    pub edge_arrived: Option<std::time::Instant>,
     /// Installed extensions per profile (`extensions.rs`).
     pub extensions: crate::extensions::ExtensionCache,
     /// The sites whose pages the system's engine shows (`system.rs`).
@@ -402,6 +408,8 @@ impl Engine {
                 permission_requests: HashMap::new(),
                 sidebar_width: config.sidebar_width,
                 sidebar_side: crate::SidebarSide::default(),
+                hover_delay_ms: 0,
+                edge_arrived: None,
                 extensions: crate::extensions::ExtensionCache::default(),
                 system_sites: Vec::new(),
                 next_serial: 0,

@@ -3,17 +3,19 @@ import { send } from "./bridge";
 
 /** After the window shows, how long the pointer it reports counts as resting there (ms). */
 const SETTLE = 300;
-/** At most one slide-out per this many ms while the pointer moves over the strip. */
+/** At most one arrival per this many ms while the pointer moves over the strip. */
 const AGAIN = 400;
 
 /**
  * The window's edge on the sidebar's side while the sidebar is hidden, under
  * Wayland (magnetite://ui/edge): a slim window of its own over that edge,
- * since a program there hears of the pointer only over its own windows. The
- * pointer moving onto it, or a finger touching it, slides the sidebar out
- * (`edge.rs`), a finger's with the keyboard (`Engine::touch_float_sidebar`).
- * Nothing to see: the window is see-through where the CEF can do it, else in
- * the colour the frame had when it was made (`edge.rs`).
+ * since a program there hears of the pointer only over its own windows. It
+ * says when the pointer arrives and leaves, and the sidebar slides out once
+ * the pointer rested here for the hover delay (`Engine::pointer_at_edge`).
+ * A press or a finger slides it out at once (`edge.rs`), a finger's with the
+ * keyboard (`Engine::touch_float_sidebar`). Nothing to see: the window is
+ * see-through where the CEF can do it, else in the colour the frame had
+ * when it was made (`edge.rs`).
  */
 export function Edge() {
   // The page's own background (index.css) would cover what lies under it.
@@ -36,14 +38,21 @@ export function Edge() {
   const sentAt = useRef(-AGAIN);
   // Moves count as well as arrivals: a window that appeared over the pointer
   // (the floating sidebar) may leave the page thinking the pointer is still
-  // here, and then no arrival comes. A press always counts; a finger first
-  // enters, then presses, and counts once, as a touch.
-  const slideOut = (e: React.PointerEvent) => {
-    const touch = e.pointerType === "touch";
+  // here, and then no arrival comes. The engine takes an arrival while the
+  // pointer already waits as nothing new. A finger first enters, then
+  // presses, and counts once, as a touch.
+  const arrive = (e: React.PointerEvent) => {
     const now = performance.now();
-    if (e.type !== "pointerdown" && (touch || now - shownAt.current < SETTLE || now - sentAt.current < AGAIN)) return;
+    if (e.pointerType === "touch" || now - shownAt.current < SETTLE || now - sentAt.current < AGAIN) return;
     sentAt.current = now;
-    send({ cmd: "float_sidebar", show: true, touch });
+    send({ cmd: "sidebar_edge", inside: true });
   };
-  return <div className="edge-zone" onPointerEnter={slideOut} onPointerMove={slideOut} onPointerDown={slideOut} />;
+  const leave = (e: React.PointerEvent) => {
+    if (e.pointerType === "touch") return;
+    // Back at once, the pointer counts at once.
+    sentAt.current = -AGAIN;
+    send({ cmd: "sidebar_edge", inside: false });
+  };
+  const press = (e: React.PointerEvent) => send({ cmd: "float_sidebar", show: true, touch: e.pointerType === "touch" });
+  return <div className="edge-zone" onPointerEnter={arrive} onPointerMove={arrive} onPointerLeave={leave} onPointerDown={press} />;
 }

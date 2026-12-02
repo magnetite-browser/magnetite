@@ -1,7 +1,8 @@
 //! The sidebar as a floating panel. While the docked sidebar is hidden, the
-//! pointer reaching the window's edge on the sidebar's side
-//! (`mac::set_edge_zone`, `win::set_edge_zone`, `edge.rs` on Linux) slides a
-//! second sidebar page (`magnetite://ui/?float`) over the pages; it hides again
+//! pointer resting at the window's edge on the sidebar's side for the hover
+//! delay (`pointer_at_edge`; the zone: `mac::set_edge_zone`,
+//! `win::set_edge_zone`, `edge.rs` on Linux) slides a second sidebar page
+//! (`magnetite://ui/?float`) over the pages; it hides again
 //! when the pointer leaves it, or, brought out by a finger, when a page takes
 //! the keyboard back. Created on first use, then kept hidden.
 
@@ -80,6 +81,59 @@ impl Engine {
                 f.quiet_until = None;
             }
         }
+    }
+
+    /// How long the pointer has to rest in the hover zone before the
+    /// floating sidebar slides out, in milliseconds (Settings → Appearance).
+    /// 0 slides it out as the pointer arrives.
+    pub fn set_hover_delay(&self, ms: u32) {
+        self.lock().hover_delay_ms = ms;
+    }
+
+    /// The pointer arrived in the current window's hover zone (`true`) or
+    /// left it, as each system's zone reports it (`mac::set_edge_zone`,
+    /// `win::set_edge_zone`, `edge.rs`). The floating sidebar slides out
+    /// once the pointer has rested there for the hover delay, so a pointer
+    /// passing on to a window or screen beside this one leaves it hidden.
+    /// An arrival while the pointer already waits there changes nothing.
+    pub fn pointer_at_edge(&self, inside: bool) {
+        let (arrived, delay) = {
+            let mut inner = self.lock();
+            if !inside {
+                inner.edge_arrived = None;
+                return;
+            }
+            if inner.edge_arrived.is_some() {
+                return;
+            }
+            let delay = inner.hover_delay_ms;
+            let now = std::time::Instant::now();
+            ((delay > 0).then(|| *inner.edge_arrived.insert(now)), delay)
+        };
+        let Some(arrived) = arrived else {
+            self.show_float_sidebar(true);
+            return;
+        };
+        let win = self.current_window();
+        Engine::post_delayed(
+            Box::new(move || {
+                let engine = Engine::global();
+                // Not when the pointer left meanwhile, or left and came back
+                // (a later wait of its own).
+                let rested = {
+                    let mut inner = engine.lock();
+                    let rested = inner.edge_arrived == Some(arrived);
+                    if rested {
+                        inner.edge_arrived = None;
+                    }
+                    rested
+                };
+                if rested {
+                    engine.in_window(win, || engine.show_float_sidebar(true));
+                }
+            }),
+            i64::from(delay),
+        );
     }
 
     /// A finger brought the floating sidebar out (the hover zone's page
