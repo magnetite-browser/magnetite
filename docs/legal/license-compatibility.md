@@ -244,8 +244,9 @@ Options, simplest first:
   tarball and a CEF source archive (`git archive e603d97`) for at least
   three years after we last ship that version. For the CEF we build
   ourselves, keep with them what turns that source into the shipped library:
-  the magnetite-cef commit the release was built from (its `patches/` and
-  build script).
+  the magnetite-cef commit the release was built from (its build script,
+  and our changes to CEF: its `patches/`, or the commit of our fork of CEF,
+  magnetite-browser/cef, that it pins).
 - **B. Host the source next to the downloads.** Put the same files on the
   download host. Use EU object storage, or split them into GitHub release
   assets under 2 GiB. This meets §6(d) and FFmpeg's checklist. The offer can

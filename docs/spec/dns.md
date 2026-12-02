@@ -48,7 +48,7 @@ own cache is left as it is.
   half a minute without use.
 
 CEF has no call for this. Magnetite's CEF has one of its own
-(`clear-host-caches.patch` in magnetite-cef), the same as "Clear host cache"
+(`clear-host-caches.patch` in Magnetite's CEF), the same as "Clear host cache"
 and "Flush socket pools" on `chrome://net-internals`, for every profile at
 once. It works whatever Secure DNS is set to, also where a policy sets it.
 

@@ -68,7 +68,7 @@ Settings.
   as tabs. `--load-extension <dir>` (repeatable) loads an unpacked one.
 - Manifest V2 extensions install and run as Manifest V3 ones do. Chromium
   switches them off; Magnetite's CEF leaves them on
-  (`extension-manifest-v2.patch` in magnetite-cef). The Chrome Web Store
+  (`extension-manifest-v2.patch` in Magnetite's CEF). The Chrome Web Store
   no longer offers them, so one is loaded unpacked: "Developer mode" and
   "Load unpacked" on Manage extensions, or `--load-extension`. Both of
   Manifest V2's toolbar actions, `browser_action` and `page_action`, put

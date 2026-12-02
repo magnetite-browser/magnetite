@@ -47,7 +47,7 @@ behind it stays as it is, and a second click puts the panel away again.
   beside it, over the page (on Windows it carries the panel's shadow on
   the page, as on Linux, and is gone while a peek is open); on
   Linux a strip beyond it that is part of the panel's window: see-through, with the panel's shadow on the page and its corners round,
-  as on macOS, with magnetite-cef's `transparent-pages.patch` in the CEF in
+  as on macOS, with `transparent-pages.patch` in the CEF in
   use, else in the colour of the gap between split pages (and a CEF without
   `window-resize-border.patch` keeps the outer 4 points of a window for
   itself, so only the strip's inner half takes the pointer). In a
