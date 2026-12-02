@@ -94,7 +94,9 @@ if [[ $mode == --pr ]]; then
 fi
 
 # Every archive: built under this name by magnetite-cef's workflow from its
-# main branch, and its SHA-256.
+# branch for this CEF branch (magnetite/8078, after Chromium's build number),
+# and its SHA-256.
+cef_branch="magnetite/$(cut -d. -f3 <<<"$chromium")"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 sums=""
@@ -104,8 +106,8 @@ for platform in "${platforms[@]}"; do
   gh release download "$release" --repo "$cef_repo" --pattern "$archive" --dir "$tmp"
   sha="$(sha256_of "$tmp/$archive")"
   attested="$(gh attestation verify "$tmp/$archive" --repo "$cef_repo" --format json \
-    --signer-workflow "$cef_repo/.github/workflows/build.yml" --source-ref refs/heads/main)" ||
-    die "$archive: no attestation from magnetite-cef's build workflow on main"
+    --signer-workflow "$cef_repo/.github/workflows/build.yml" --source-ref "refs/heads/$cef_branch")" ||
+    die "$archive: no attestation from magnetite-cef's build workflow on $cef_branch"
   jq -e --arg n "$archive" --arg d "$sha" 'any(.[].verificationResult.statement.subject[]; .name == $n and .digest.sha256 == $d)' \
     <<<"$attested" >/dev/null || die "$archive: its attestation is for a file of another name"
   sums+="$platform $sha "
@@ -190,7 +192,7 @@ body+="
 
 ## Solution
 
-Pins $release in \`scripts/cef.sh\`; \`THIRD_PARTY_NOTICES.md\` and \`docs/legal/license-compatibility.md\` name it. Each of the five archives has an attestation from magnetite-cef's build workflow on \`main\`, and \`scripts/cef.sh\` checks its SHA-256."
+Pins $release in \`scripts/cef.sh\`; \`THIRD_PARTY_NOTICES.md\` and \`docs/legal/license-compatibility.md\` name it. Each of the five archives has an attestation from magnetite-cef's build workflow on \`$cef_branch\`, and \`scripts/cef.sh\` checks its SHA-256."
 if [[ -n $tarball_note ]]; then body+=$'\n\n'"$tarball_note"; fi
 body+="
 

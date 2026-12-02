@@ -136,7 +136,7 @@ pub(crate) fn set_corner_radius(window: &Window, radius: i32) {
 
 /// The list of Magnetite's patches in the CEF in use, one name a line:
 /// `<name>.patch` for the change that `magnetite/patches/<name>.md` describes
-/// in our fork of CEF (magnetite-browser/cef). Magnetite's CEF build carries
+/// in magnetite-cef. Magnetite's CEF build carries
 /// it, and packaging puts it next to the executable (on macOS in the app's
 /// `Resources`); the official CEF has none.
 const CEF_PATCHES_FILE: &str = "magnetite-patches.txt";

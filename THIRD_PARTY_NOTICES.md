@@ -101,12 +101,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   (release `156.0.31-15`). It differs from CEF's official build in two ways:
   the H.264, AAC and HEVC decoders and the H.264 encoder are on
   (`proprietary_codecs`, `ffmpeg_branding=Chrome`), and CEF carries
-  Magnetite's changes to it: those in the `patches/` folder of the
-  magnetite-cef commit the release names, or, in a release built since our
-  changes moved to our fork of CEF
-  ([magnetite-browser/cef](https://github.com/magnetite-browser/cef)), the
-  commit of the fork that magnetite-cef commit pins (`CEF_FORK_COMMIT`),
-  which the release notes name as well.
+  Magnetite's changes to it: the commits on top of CEF's own in the
+  magnetite-cef commit the release names (in a release up to `156.0.31-15`,
+  that commit's `patches/` folder).
 - **Copyleft code inside the CEF library.** It contains code under the LGPL
   (FFmpeg and libusb, LGPL-2.1-or-later; Blink's WebKit-derived code,
   LGPL-2.0/2.1), the MPL (for example symphonia, Eigen, hunspell, and
@@ -117,7 +114,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   with CEF commit `e603d97dd5cb8b0e37d8f1daa2bc5c7eab1aa7a5`
   (<https://github.com/chromiumembedded/cef/tree/e603d97dd5cb8b0e37d8f1daa2bc5c7eab1aa7a5>),
   and magnetite-cef at the commit its release names: Magnetite's changes to
-  CEF (or the commit of magnetite-browser/cef that it pins), the build
+  CEF, the build
   arguments and the build script.
   For at least three years after we last distribute this version, we give
   anyone who asks a copy of that source, for no more than the cost of
