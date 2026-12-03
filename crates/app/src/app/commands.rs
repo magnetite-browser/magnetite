@@ -1246,6 +1246,19 @@ pub(super) enum UiCommand {
     NotificationsResize {
         height: i32,
     },
+    /// What the find bar shows when it opens: what was searched last.
+    FindQuery,
+    /// The find bar searches its page for `query`: anew, or with `next`
+    /// for the match after (`forward`) or before the one in front.
+    Find {
+        query: magnetite_engine::FindQuery,
+        forward: bool,
+        #[serde(default)]
+        next: bool,
+    },
+    /// The find bar closes (`Esc`, its close button); the page gets the
+    /// keyboard back.
+    FindClose,
     /// The permission prompts the notification panel shows.
     PermissionPrompts,
     /// The answer to permission prompt `id` (notification panel only).
@@ -3122,6 +3135,13 @@ impl MagnetiteApp {
                 }
             }
             UiCommand::NotificationsResize { height } => engine.set_notifications_height(height),
+            UiCommand::FindQuery => return Ok(json!(engine.find_query())),
+            UiCommand::Find {
+                query,
+                forward,
+                next,
+            } => engine.find(&query, forward, next),
+            UiCommand::FindClose => engine.close_find(true),
             UiCommand::PermissionPrompts => return Ok(self.prompts_json()),
             UiCommand::AnswerPermission { id, answer } => {
                 let Ok(id) = id.parse::<u64>() else {

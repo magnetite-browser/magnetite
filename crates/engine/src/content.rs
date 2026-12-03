@@ -12,7 +12,7 @@ use crate::client::{Kind, MagnetiteClient};
 use crate::engine::Engine;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use crate::events::DividerAction;
-use crate::events::{ContentId, EngineEvent, ExtensionTabPlace, OpenedBy, Shortcut};
+use crate::events::{ContentId, EngineEvent, ExtensionTabPlace, OpenedBy};
 
 pub(crate) struct ContentState {
     /// The window the page lives in: its frame is the page window's parent.
@@ -616,7 +616,7 @@ impl Engine {
         window.bring_to_top();
         self.show_docked(id, true);
         self.update_grab_strip();
-        self.place_notifications();
+        self.place_floats();
         #[cfg(target_os = "macos")]
         crate::mac::hide_status_pill();
         // On Linux before the keyboard goes to the page: under Wayland the
@@ -661,7 +661,7 @@ impl Engine {
         }
         self.update_dividers(Some(tree));
         self.update_grab_strip();
-        self.place_notifications();
+        self.place_floats();
         self.update_focus_ring(focus);
         #[cfg(target_os = "macos")]
         crate::mac::hide_status_pill();
@@ -745,7 +745,7 @@ impl Engine {
         window.bring_to_top();
         self.show_docked(id, true);
         self.update_peek_backdrop();
-        self.place_notifications();
+        self.place_floats();
         view.request_focus();
     }
 
@@ -1090,8 +1090,8 @@ impl Engine {
         for docked in self.docked_windows(panel) {
             docked.bring_to_top();
         }
-        // Raised over by the page: the notifications.
-        self.place_notifications();
+        // Raised over by the page: the find bar and the notifications.
+        self.place_floats();
     }
 
     /// The dividers were put above everything (`show_dividers`): the web
@@ -1235,6 +1235,7 @@ impl Engine {
     }
 
     fn hide_here(&self, id: ContentId) {
+        self.end_find_for(id);
         self.end_peek_if(|p| p == id);
         self.end_web_panel_if(|p| p == id);
         // A split that loses a page is no longer on screen.
@@ -1285,6 +1286,8 @@ impl Engine {
     /// get their error. Returns whether the page had a view. Never call it
     /// with the engine locked.
     fn forget_content(&self, id: ContentId) -> bool {
+        // While it is still known: a private page's search is forgotten.
+        self.end_find_for(id);
         // A page can close itself (`window.close()`) while it is the peek,
         // or while in its own full screen.
         self.at_home(id, || self.end_peek_if(|p| p == id));
@@ -1411,24 +1414,6 @@ impl Engine {
     pub fn content_print(&self, id: ContentId) {
         if let Some(host) = self.content_browser_host(id) {
             host.print();
-        }
-    }
-    /// Find in page `id` with Chromium's find bar: open it (`Find`), or go
-    /// to the next or previous match of what was searched last. Chromium
-    /// binds these keys through its own main menu on macOS, which ours
-    /// replaces, so the commands are run by hand.
-    pub fn content_find(&self, id: ContentId, shortcut: Shortcut) {
-        let name = match shortcut {
-            Shortcut::Find => "IDC_FIND",
-            Shortcut::FindNext => "IDC_FIND_NEXT",
-            Shortcut::FindPrevious => "IDC_FIND_PREVIOUS",
-            _ => return,
-        };
-        if let (Some(host), Some(command)) = (
-            self.content_browser_host(id),
-            crate::keys::command_id_for(name),
-        ) {
-            host.execute_chrome_command(command, WindowOpenDisposition::CURRENT_TAB);
         }
     }
     pub fn content_stop(&self, id: ContentId) {

@@ -32,6 +32,18 @@ export const IsolatedIcon = icon(L.SquareDashed);
 export const Maximize = icon(L.Square, { size: 13 });
 export const ChevronDown = icon(L.ChevronDown);
 export const ChevronUp = icon(L.ChevronUp);
+/** The find bar's options: match case, whole word, diacritics, regular expression. */
+export const CaseIcon = icon(L.CaseSensitive);
+export const WholeWordIcon = icon(L.WholeWord);
+/** A small "a" with an accent over it: Lucide has no icon for diacritics. */
+export const DiacriticsIcon = icon(
+  L.createLucideIcon("diacritics", [
+    ["circle", { cx: "11", cy: "15", r: "4", key: "bowl" }],
+    ["path", { d: "M15 11v8", key: "stem" }],
+    ["path", { d: "m10.5 8 3-4", key: "acute" }],
+  ]),
+);
+export const RegexIcon = icon(L.Regex);
 export const PinIcon = icon(L.Pin);
 export const Plus = icon(L.Plus);
 export const BookmarkIcon = icon(L.Bookmark);

@@ -170,5 +170,19 @@
     "title": "Lizenzen",
     "notices": "Open-Source-Lizenzen",
     "chromium": "Chromium-Lizenzen"
+  },
+  "find": {
+    "title": "Auf der Seite suchen",
+    "placeholder": "Auf der Seite suchen",
+    "matches": "{active}/{total}",
+    "matches_capped": "{active}/{total}+",
+    "invalid": "Ungültiges Muster",
+    "match_case": "Groß- und Kleinschreibung beachten",
+    "whole_word": "Nur ganze Wörter",
+    "diacritics": "Diakritische Zeichen beachten (é, ü, ñ)",
+    "regex": "Regulären Ausdruck verwenden",
+    "previous": "Vorheriger Treffer ({keys})",
+    "next": "Nächster Treffer ({keys})",
+    "close": "Schließen (Esc)"
   }
 }

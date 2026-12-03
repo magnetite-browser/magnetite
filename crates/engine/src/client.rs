@@ -89,6 +89,9 @@ wrap_client! {
         fn dialog_handler(&self) -> Option<DialogHandler> {
             Some(crate::downloads::MagnetiteDialogHandler::new())
         }
+        fn find_handler(&self) -> Option<FindHandler> {
+            (self.kind == Kind::Content).then(crate::find::MagnetiteFindHandler::new)
+        }
         fn on_process_message_received(
             &self,
             browser: Option<&mut Browser>,
@@ -568,6 +571,7 @@ wrap_load_handler! {
                     engine.emit_site_state(id);
                     engine.on_media_report(browser.as_deref(), "null");
                     engine.end_captures(id);
+                    engine.end_find_for(id);
                     // Before the page shows anything: the user's own CSS.
                     engine.put_site_style(f);
                 }
@@ -881,15 +885,18 @@ wrap_keyboard_handler! {
             // The sidebar's and the top bar's shortcuts run here, not in their pages: the keys are
             // the user's (`keymap.rs`), and a hidden sidebar can still hold
             // focus while Chromium drops input to hidden pages.
-            // The floating sidebar is an overlay window; the other overlays
-            // (the command bar, the capture tool) keep their keys.
-            let floating = self.kind == Kind::Overlay
-                && engine.float_sidebar_browser().is_some_and(|float| {
-                    browser.as_deref().is_some_and(|b| b.identifier() == float.identifier())
-                });
-            if matches!(self.kind, Kind::Sidebar | Kind::TopBar) || floating {
+            // The floating sidebar and the find bar are overlay windows; the
+            // other overlays (the command bar, the capture tool) keep their
+            // keys. The find bar's act on the page it searches.
+            let is = |other: Option<Browser>| {
+                other.is_some_and(|o| browser.as_deref().is_some_and(|b| b.identifier() == o.identifier()))
+            };
+            let floating = self.kind == Kind::Overlay && is(engine.float_sidebar_browser());
+            let find_bar = self.kind == Kind::Overlay && is(engine.find_bar_browser());
+            if matches!(self.kind, Kind::Sidebar | Kind::TopBar) || floating || find_bar {
                 let Some(shortcut) = event.and_then(keys::any_shortcut) else { return 0 };
-                engine.emit(EngineEvent::Shortcut { from: None, shortcut });
+                let from = if find_bar { engine.find_page() } else { None };
+                engine.emit(EngineEvent::Shortcut { from, shortcut });
                 return 1;
             }
             if self.kind != Kind::Content { return 0; }

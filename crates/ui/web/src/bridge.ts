@@ -852,6 +852,10 @@ export type Command =
   /** `index` counts the list without the moved item (`indexAfterTaking`). */
   | { cmd: "move_bookmark"; id: Id; space: Id; folder?: Id; index: number }
   | { cmd: "notifications_resize"; height: number }
+  /** The find bar: what was searched last, a search, closing the bar. */
+  | { cmd: "find_query" }
+  | { cmd: "find"; query: FindQuery; forward: boolean; next?: boolean }
+  | { cmd: "find_close" }
   | { cmd: "permission_prompts" }
   | { cmd: "answer_permission"; id: string; answer: PromptAnswer }
   | { cmd: "sidebar_width"; width: number; done?: boolean }
@@ -997,6 +1001,7 @@ export interface MediaDevice {
  */
 interface Replies {
   get_state: UiState;
+  find_query: FindQuery;
   /** The menu the menu window shows (`menuWindow.ts`). */
   get_menu: MenuData;
   get_settings: Info;
@@ -1099,8 +1104,33 @@ declare global {
       pageCards: (at: PageCards) => void;
       /** A row of the menu window was picked (`menuWindow.ts`). */
       menuPick: (pick: { token: string; path: number[] }) => void;
+      /** The find bar's search went so (`find.rs`). */
+      findResult: (r: FindResult) => void;
+      /** The find bar's keys were pressed again: it takes them, its text selected. */
+      findFocus: () => void;
     };
   }
+}
+
+/** What the find bar searches for (`FindQuery` in the engine). */
+export interface FindQuery {
+  text: string;
+  match_case: boolean;
+  whole_word: boolean;
+  /** Letters with and without accents are told apart. */
+  diacritics: boolean;
+  /** `text` is a regular expression. */
+  regex: boolean;
+}
+
+/** How a search of the find bar went: `active` counts from 1 (0: none). */
+export interface FindResult {
+  count: number;
+  active: number;
+  /** More matches than were marked: `count` is where marking stopped. */
+  capped?: boolean;
+  /** The regular expression is not one, with the reason. */
+  error?: string | null;
 }
 
 /** The top bar's pop-ups, each a window below the bar (`TopBarPopup.tsx`). */
@@ -1272,6 +1302,8 @@ const captures = signal<CaptureEvent>();
 const records = signal();
 const pageCards = cached<PageCards>();
 const menuPicks = signal<{ token: string; path: number[] }>();
+const findResults = signal<FindResult>();
+const findFocuses = signal();
 
 /**
  * Where this page's top left corner lies on the screen, as the last pointer
@@ -1327,6 +1359,8 @@ window.__magnetite = {
   windowSize,
   pageCards: pageCards.emit,
   menuPick: menuPicks.emit,
+  findResult: findResults.emit,
+  findFocus: findFocuses.emit,
 };
 // Until the app's first word: a page's outer size is its window's.
 windowSize(window.outerWidth, window.outerHeight);
@@ -1358,6 +1392,10 @@ export type PageDivider =
 export const onPageCards = pageCards.on;
 /** A row of the menu window was picked. */
 export const onMenuPick = menuPicks.on;
+/** How each search of the find bar went. */
+export const onFindResult = findResults.on;
+/** The find bar's keys were pressed while it is open. */
+export const onFindFocus = findFocuses.on;
 /** The UI state, now (once the app sent it) and on every push. */
 export const subscribe = states.on;
 /** A recording is asked for (the sidebar, the top bar and the developer bar listen). */

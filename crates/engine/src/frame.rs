@@ -1068,7 +1068,7 @@ impl Engine {
             #[cfg(target_os = "linux")]
             self.sync_peek_backdrop();
             self.update_grab_strip();
-            self.place_notifications();
+            self.place_floats();
             return;
         }
         let rect = self.content_rect();
@@ -1094,7 +1094,7 @@ impl Engine {
         }
         self.sync_panel_close();
         self.update_grab_strip();
-        self.place_notifications();
+        self.place_floats();
     }
 }
 

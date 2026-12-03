@@ -278,6 +278,8 @@ pub(crate) struct Inner {
     pub notifications_height: i32,
     /// The window the notification panel is in.
     pub notifications_win: WindowId,
+    /// The find bar (`find.rs`).
+    pub find: crate::find::FindState,
     /// Origins seen per profile id this session (clear site data).
     pub origins: HashMap<String, std::collections::BTreeSet<String>>,
     /// The address each window's page was loaded from, by browser
@@ -410,6 +412,7 @@ impl Engine {
                 notifications: None,
                 notifications_height: 0,
                 notifications_win: 1,
+                find: crate::find::FindState::default(),
                 origins: HashMap::new(),
                 loaded_urls: HashMap::new(),
                 permission_requests: HashMap::new(),

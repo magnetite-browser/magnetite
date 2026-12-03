@@ -7,6 +7,7 @@ import { DeviceBar } from "./DeviceBar";
 import { DownloadsPage } from "./DownloadsPage";
 import { Edge } from "./Edge";
 import { Empty } from "./Empty";
+import { FindBar } from "./FindBar";
 import { Licenses } from "./Licenses";
 import { Notifications } from "./Notifications";
 import { PanelGrip } from "./PanelGrip";
@@ -31,6 +32,7 @@ export function Route() {
   if (path.startsWith("/capture")) return <CaptureOverlay />;
   if (path.startsWith("/command")) return <CommandPalette />;
   if (path.startsWith("/notifications")) return <Notifications />;
+  if (path.startsWith("/find")) return <FindBar />;
   if (path.startsWith("/panel-grip")) return <PanelGrip />;
   if (path.startsWith("/edge")) return <Edge />;
   if (path.startsWith("/splitdrop")) return <SplitDrop />;

@@ -170,5 +170,19 @@
     "title": "Licenses",
     "notices": "Open-source licenses",
     "chromium": "Chromium licenses"
+  },
+  "find": {
+    "title": "Find in page",
+    "placeholder": "Find in page",
+    "matches": "{active}/{total}",
+    "matches_capped": "{active}/{total}+",
+    "invalid": "Invalid pattern",
+    "match_case": "Match case",
+    "whole_word": "Match whole word",
+    "diacritics": "Match diacritics (é, ü, ñ)",
+    "regex": "Use regular expression",
+    "previous": "Previous match ({keys})",
+    "next": "Next match ({keys})",
+    "close": "Close (Esc)"
   }
 }

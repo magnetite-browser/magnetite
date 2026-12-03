@@ -46,6 +46,7 @@ mod engine;
 mod events;
 mod extensions;
 mod favicon;
+mod find;
 mod floatbar;
 mod frame;
 mod fullscreen;
@@ -116,6 +117,7 @@ pub use events::{
     ExtensionMenuAction, ExtensionTabPlace, MemoryPressure, OpenedBy, Shortcut, Side, UrlSource,
 };
 pub use extensions::{ExtensionInfo, NewTabPage, is_extension_id};
+pub use find::FindQuery;
 pub use frame::{PageFrame, SidebarSide};
 pub use keymap::{Action, Combo, First, KeysError, Overrides, Priorities};
 pub use keys::set_page_first_sites;
