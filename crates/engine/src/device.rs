@@ -156,8 +156,9 @@ impl DeviceConfig {
 }
 
 /// A resize handle beside the page in "Responsive".
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Edge {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Edge {
     Right,
     Bottom,
     Corner,
@@ -561,7 +562,6 @@ impl Engine {
     /// A resize handle of page `id` was dragged to `(x, y)` (screen DIP):
     /// "Responsive" takes the new size, and the bar shows it. Let go, the
     /// scale held during the drag is free again.
-    #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
     pub(crate) fn device_handle(
         &self,
         id: ContentId,
@@ -716,6 +716,9 @@ wrap_window_delegate! {
         }
         fn is_frameless(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { 1 }
         fn with_standard_window_buttons(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { 0 }
+        // On Linux a window that cannot resize keeps its first size (see the
+        // page windows' `can_resize`): the bar would cover the page area.
+        fn can_resize(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { cfg!(target_os = "linux").into() }
         fn can_close(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { 1 }
         fn accepts_first_mouse(&self, _window: Option<&mut Window>) -> State { State::ENABLED }
         fn window_runtime_style(&self) -> RuntimeStyle { RuntimeStyle::ALLOY }

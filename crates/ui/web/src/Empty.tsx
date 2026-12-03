@@ -1,13 +1,15 @@
 // The page behind the tabs (magnetite://ui/empty). Around the pages it is the
 // window's frame, with the effect of the current space's look and a shadow
-// under each page; while no tab is on screen it also shows the logo and how
-// to open a tab, or the space's own picture from Settings → Appearance.
+// under each page, and on Linux the dividers in the gaps between them
+// (PageDividers.tsx); while no tab is on screen it also shows the logo and
+// how to open a tab, or the space's own picture from Settings → Appearance.
 import { useEffect, useLayoutEffect, useState } from "react";
 import icon from "./assets/icon.png";
 import { userImageUrl, windowBackground } from "./backgrounds";
 import { Close } from "./Icons";
 import { IS_MAC, applyAppearance, dockedSide, findTab, lookOf, onPageCards, send, subscribe, type PageCards, type SidebarSide, type UiState } from "./bridge";
 import { t } from "./i18n";
+import { PageDividers } from "./PageDividers";
 import { useSidebarShortcuts } from "./useSidebarShortcuts";
 
 export function Empty() {
@@ -41,6 +43,7 @@ export function Empty() {
     return (
       <div className="h-full" style={frame}>
         {cards && <PageShadows at={cards} zoom={zoom} />}
+        {cards && <PageDividers at={cards} zoom={zoom} />}
         {close}
       </div>
     );

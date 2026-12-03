@@ -1279,6 +1279,13 @@ pub(super) enum UiCommand {
         #[serde(default)]
         done: bool,
     },
+    /// A divider the page behind the tabs draws on Linux (between split
+    /// pages, beside docked DevTools or a page in device mode) was dragged,
+    /// let go or double-clicked.
+    PageDivider {
+        key: magnetite_engine::PageDivider,
+        drag: magnetite_engine::PageDividerDrag,
+    },
     /// Where the update check stands (`update.rs`).
     UpdateStatus,
     /// Check for a new release now; answers when done.
@@ -3152,6 +3159,7 @@ impl MagnetiteApp {
             // Kept through `EngineEvent::WebPanelResized`.
             UiCommand::WebPanelWidth { width, done } => engine.resize_web_panel(width, done),
             UiCommand::WebPanelGrip { x, done } => engine.drag_web_panel_grip(x, done),
+            UiCommand::PageDivider { key, drag } => engine.drag_page_divider(key, drag),
             UiCommand::UpdateStatus => return Ok(self.update_json()),
             UiCommand::CheckUpdates => {
                 if let Some(ticket) = engine.defer_reply() {

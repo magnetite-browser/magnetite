@@ -384,7 +384,8 @@ impl Engine {
     /// child windows above the panel, so only the gaps around them (top
     /// edge, sides, split gutters) end up moving the window. Not the button
     /// beside a web panel while no page is under it: a click on it closes
-    /// the panel.
+    /// the panel. Nor, on Linux, the dividers the page behind the tabs
+    /// draws in the gaps (`page_dividers`): they resize.
     pub(crate) fn apply_drag_regions(&self) {
         let (window, sidebar, top_bar, sidebar_x) = {
             let inner = self.lock();
@@ -449,6 +450,21 @@ impl Engine {
             bounds,
             draggable: 0,
         }));
+        if cfg!(target_os = "linux") {
+            let client = window.bounds();
+            let dividers = self
+                .page_dividers()
+                .into_iter()
+                .map(|(r, _)| DraggableRegion {
+                    bounds: Rect {
+                        x: r.x - client.x,
+                        y: r.y - client.y,
+                        ..r
+                    },
+                    draggable: 0,
+                });
+            regions.extend(dividers);
+        }
         window.set_draggable_regions(Some(&regions));
     }
 

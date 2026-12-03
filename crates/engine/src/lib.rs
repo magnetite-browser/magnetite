@@ -132,6 +132,7 @@ pub use sitedata::{
     ClearReport, PermissionEntry, PermissionKind, PermissionRow, PermissionValue, in_domain,
     registrable_domain,
 };
+pub use splitui::{PageDivider, PageDividerDrag};
 pub use trackers::set_strip_tracking_parameters;
 pub use trash::move_to_trash;
 pub use web_search::{WebSearch, set_web_search};

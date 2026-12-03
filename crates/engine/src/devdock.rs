@@ -326,8 +326,8 @@ impl Engine {
     /// `pos` (screen DIP along the dock's axis), let go or double-clicked
     /// (back to the default size). Let go, the app keeps the size.
     // The divider is a native window on macOS (`mac/chrome.rs`) and
-    // Windows (`win/dividers.rs`).
-    #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
+    // Windows (`win/dividers.rs`), else drawn by the page behind the tabs
+    // (`drag_page_divider`).
     pub(crate) fn devtools_divider(&self, id: ContentId, action: DividerAction) {
         let (slot, dock) = {
             let inner = self.lock();

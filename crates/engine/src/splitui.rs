@@ -1,19 +1,63 @@
 //! Split view chrome around the pages: dividers in the gaps between split
-//! pages (native windows on macOS and Windows, `MagnetiteDividerView` in `mac/chrome.rs` and
-//! `win/dividers.rs`: drag to resize,
-//! double-click to even out), and screenshots for the drop-zone overlay
-//! shown while a tab is dragged over the page area.
+//! pages, between a page and its docked `DevTools`, and beside a page in
+//! device mode (drag to resize, double-click to even out), and screenshots
+//! for the drop-zone overlay shown while a tab is dragged over the page
+//! area. The dividers are native windows on macOS and Windows
+//! (`MagnetiteDividerView` in `mac/chrome.rs`, `win/dividers.rs`); on Linux
+//! the page behind the tabs draws them in the gaps it shows (`Empty.tsx`,
+//! `PageDivider`).
 
 use cef::*;
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-use magnetite_core::split::Axis;
-use magnetite_core::split::SplitNode;
+use magnetite_core::split::{Axis, SplitNode};
+use serde::{Deserialize, Serialize};
 
-use crate::content::SPLIT_GAP;
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-use crate::content::rect_of;
+use crate::content::{SPLIT_GAP, rect_of};
+use crate::device::Edge;
 use crate::engine::Engine;
-use crate::events::ContentId;
+use crate::events::{ContentId, DividerAction, EngineEvent};
+
+/// A divider the page behind the tabs draws on Linux (`Empty.tsx`): what
+/// dragging it resizes. The page gets it with the pages' places
+/// (`update_page_shadows`) and hands it back with each drag
+/// (`drag_page_divider`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum PageDivider {
+    /// Between split pages, named as in `magnetite_core::split::Divider`;
+    /// `row`: the pages on its two sides are side by side.
+    Split {
+        path: Vec<usize>,
+        index: usize,
+        row: bool,
+    },
+    /// Between page `id` and its docked `DevTools`; `row`: docked right.
+    DevTools { id: ContentId, row: bool },
+    /// Beside page `id` in device mode (`device.rs`).
+    Device { id: ContentId, edge: Edge },
+}
+
+impl PageDivider {
+    /// Whether it moves across (a vertical bar); a device handle takes both
+    /// coordinates anyway.
+    fn row(&self) -> bool {
+        match self {
+            Self::Split { row, .. } | Self::DevTools { row, .. } => *row,
+            Self::Device { edge, .. } => *edge != Edge::Bottom,
+        }
+    }
+}
+
+/// What the pointer did with a `PageDivider`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case")]
+pub enum PageDividerDrag {
+    /// Dragged to `(x, y)`: DIP from the page area's top left corner.
+    Move { x: i32, y: i32 },
+    /// Let go (also after a press without a move).
+    Release,
+    /// Double-clicked: even out, or back to the default size.
+    Equalize,
+}
 
 impl Engine {
     /// Make the split dividers match `tree` (none when there is no split).
@@ -28,8 +72,9 @@ impl Engine {
 
     /// Show the split dividers and one beside each docked `DevTools` on
     /// screen, the grip beside an open web panel, and the resize handles of
-    /// pages in device mode (native windows on macOS and Windows; Linux has
-    /// none yet, but a strip in the web panel's window).
+    /// pages in device mode (native windows on macOS and Windows; on Linux
+    /// the page behind the tabs draws all but the grip, which is a strip in
+    /// the web panel's window).
     pub(crate) fn show_dividers(&self) {
         #[cfg(target_os = "macos")]
         {
@@ -142,8 +187,68 @@ impl Engine {
         }
         self.web_panel_above_dividers();
         self.sync_panel_close();
-        // Every change of what is on screen, and where, comes by here.
+        // Every change of what is on screen, and where, comes by here. On
+        // Linux the dividers go along to the page behind the tabs, and the
+        // frame stops dragging the window where they are.
         self.update_page_shadows();
+        #[cfg(target_os = "linux")]
+        self.apply_drag_regions();
+    }
+
+    /// The dividers of the current window's page area for the page behind
+    /// the tabs to draw (Linux), in screen coordinates: those of the split
+    /// on screen, beside docked `DevTools` and beside pages in device mode.
+    pub(crate) fn page_dividers(&self) -> Vec<(Rect, PageDivider)> {
+        let inner = self.lock();
+        let row = inner.devtools_dock != crate::DevToolsDock::Bottom;
+        let split = inner.win.split_dividers.iter().map(|d| {
+            let key = PageDivider::Split {
+                path: d.path.clone(),
+                index: d.index,
+                row: d.axis == Axis::Row,
+            };
+            (rect_of(d.bounds), key)
+        });
+        let devtools = (inner.docked.iter())
+            .filter(|(_, d)| d.shown && !d.separate)
+            .filter_map(|(id, d)| Some((d.gap.clone()?, PageDivider::DevTools { id: *id, row })));
+        let handles = (inner.docked.iter())
+            .filter(|(_, d)| d.shown)
+            .filter_map(|(id, d)| Some((*id, d.device.as_ref()?)))
+            .flat_map(|(id, m)| {
+                (m.handles.iter())
+                    .map(move |(r, edge)| (r.clone(), PageDivider::Device { id, edge: *edge }))
+            });
+        split.chain(devtools).chain(handles).collect()
+    }
+
+    /// A divider the page behind the tabs draws (`PageDivider`) was dragged,
+    /// let go or double-clicked: as the native dividers of macOS and Windows.
+    /// Once let go, the keyboard goes back to the page: the press gave it to
+    /// the frame.
+    pub fn drag_page_divider(&self, key: PageDivider, drag: PageDividerDrag) {
+        let (x, y, action) = match drag {
+            PageDividerDrag::Move { x, y } => {
+                let area = self.content_panel_in_screen();
+                let (x, y) = (area.x + x, area.y + y);
+                (x, y, DividerAction::Move(if key.row() { x } else { y }))
+            }
+            PageDividerDrag::Release => (0, 0, DividerAction::Release),
+            PageDividerDrag::Equalize => (0, 0, DividerAction::Equalize),
+        };
+        match key {
+            PageDivider::Split { path, index, .. } => self.emit(EngineEvent::SplitDivider {
+                path,
+                index,
+                action,
+            }),
+            PageDivider::DevTools { id, .. } => self.devtools_divider(id, action),
+            PageDivider::Device { id, edge } => self.device_handle(id, edge, x, y, action),
+        }
+        #[cfg(target_os = "linux")]
+        if !matches!(action, DividerAction::Move(_)) {
+            self.keyboard_to_page(None);
+        }
     }
 
     /// JPEG screenshot of page `id` as a data URL (drop-zone overlay).

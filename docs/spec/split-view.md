@@ -121,8 +121,8 @@ split with Today tabs, stays where it is.
   site panel and page shortcuts act on it. Developer tools docked to a page
   count as that page. On macOS and Windows the focused page has a 2 pt
   outline in the space colour.
-- On macOS and Windows each gap holds a divider (on macOS with a grip that
-  appears on hover).
+- Each gap holds a divider, with a short line in its middle while the
+  pointer is on it (longer and in brass while dragged).
   Dragging it resizes the two neighbours; each keeps at least 200 px. A
   double-click gives all pages of that row or column the same size. "Even
   out sizes" in the page's menu and "Even out split sizes" in the command
@@ -165,6 +165,7 @@ window, tiled over the page area
 
 Code: `crates/core/src/split.rs` (the tree), `crates/app/src/state/splits.rs`
 and `crates/app/src/app/split_view.rs`, `crates/engine/src/content.rs`,
-`splitui.rs` and `mac/chrome.rs` (tiling, dividers), and `Rows.tsx`,
-`SplitDrop.tsx` and `dnd.ts` in `crates/ui/web/src` (sidebar row, drop
-zones).
+`splitui.rs`, `mac/chrome.rs` and `win/dividers.rs` (tiling, dividers),
+and `Rows.tsx`, `SplitDrop.tsx`, `dnd.ts` and `PageDividers.tsx` (the
+dividers on Linux, drawn by the page behind the tabs) in
+`crates/ui/web/src` (sidebar row, drop zones).

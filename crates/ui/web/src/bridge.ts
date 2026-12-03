@@ -857,6 +857,8 @@ export type Command =
   | { cmd: "sidebar_width"; width: number; done?: boolean }
   | { cmd: "web_panel_width"; width: number | null; done?: boolean }
   | { cmd: "web_panel_grip"; x?: number; done?: boolean }
+  /** `x` and `y`: DIP from the page area's top left corner. */
+  | { cmd: "page_divider"; key: PageDivider; drag: { action: "move"; x: number; y: number } | { action: "release" | "equalize" } }
   | { cmd: "update_status" }
   | { cmd: "check_updates" }
   | { cmd: "install_update" }
@@ -1340,7 +1342,18 @@ export interface PageCards {
   height: number;
   inset: number;
   cards: [x: number, y: number, width: number, height: number][];
+  /** The dividers in the gaps between them, on Linux (`page_dividers`). */
+  dividers: { at: [x: number, y: number, width: number, height: number]; key: PageDivider }[];
 }
+/**
+ * A divider in the page area's gaps that the empty page draws on Linux
+ * (`PageDivider` in splitui.rs): handed back with each drag. `row`: it moves
+ * across, between pages side by side or DevTools docked right.
+ */
+export type PageDivider =
+  | { kind: "split"; path: number[]; index: number; row: boolean }
+  | { kind: "dev_tools"; id: number; row: boolean }
+  | { kind: "device"; id: number; edge: "right" | "bottom" | "corner" };
 /** The empty page: the pages over it, now and whenever they move. */
 export const onPageCards = pageCards.on;
 /** A row of the menu window was picked. */
