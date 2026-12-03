@@ -371,15 +371,17 @@ button.panel-row:disabled { opacity: 0.45; }
 .divider hr { flex: 1; border: 0; border-top: 1px solid var(--line); margin: 0; }
 .divider button { position: absolute; right: 0; display: flex; align-items: center; gap: 3px; padding: 0 6px; font-size: 12px; line-height: 18px; border-radius: 5px; color: var(--muted); background: var(--bg); opacity: 0; transition: opacity 100ms; }
 .divider:hover button { opacity: 1; }
-.divider button:hover { color: var(--fg); background: rgba(255,255,255,0.08); }
-/* Left of the line: hides the pinned tabs and folders. While they are hidden it stays, saying how many, and the line starts after it.
-   Its arrow points the way they go: up to hide them, down to show them. Over the line it gets the backing "Clear" has. */
+/* The hover tint lies over the backing, so the line stays hidden behind a button. */
+.divider button:hover { color: var(--fg); background-image: linear-gradient(rgba(255,255,255,0.08), rgba(255,255,255,0.08)); }
+/* The labels are mostly small letters, which look centred on the line when their middle is on it: a pixel above the
+   middle of the capitals. The icons are centred as they are. */
+.divider button > span { position: relative; top: -1px; }
+/* Left of the line: hides the pinned tabs and folders, with an arrow up. While they are hidden it stays, with a pin and
+   how many they are, and the line starts after it. Over the line it gets the backing "Clear" has. */
 .divider .pinned-toggle { left: 0; right: auto; padding-left: 3px; }
-.divider .pinned-toggle .chevron { flex: none; transform: rotate(180deg); transition: transform 120ms; }
-.divider .pinned-toggle[aria-expanded="false"] { position: static; flex: none; margin: 0 6px 0 -3px; opacity: 1; background: none; }
-.divider:hover .pinned-toggle[aria-expanded="false"] { background: var(--bg); }
-.divider .pinned-toggle[aria-expanded="false"]:hover { background: rgba(255,255,255,0.08); }
-.divider .pinned-toggle[aria-expanded="false"] .chevron { transform: none; }
+.divider .pinned-toggle svg { flex: none; }
+.divider .pinned-toggle[aria-expanded="false"] { position: static; flex: none; margin: 0 6px 0 -3px; opacity: 1; background-color: transparent; }
+.divider:hover .pinned-toggle[aria-expanded="false"] { background-color: var(--bg); }
 .row.newtab { color: var(--muted); }
 .row.newtab:hover { color: var(--fg); }
 

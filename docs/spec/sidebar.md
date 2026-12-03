@@ -40,9 +40,10 @@ From top to bottom:
    only while there is a Today tab to archive. "Hide pinned" is there as
    soon as the space has a pinned tab or folder, empty folders included.
    Its arrow points up. While the pinned tabs are hidden, the divider shows
-   in that place how many tabs and folders they are ("1 tab, 5 folders",
-   folders inside folders counted too) with an arrow pointing down, and a
-   click there shows them again. A hidden pinned tab that is in front keeps
+   in that place a pin and how many tabs and folders they are ("1 tab,
+   5 folders", folders inside folders counted too), and a click there shows
+   them again. The labels of these buttons sit with the middle of their
+   small letters on the line. A hidden pinned tab that is in front keeps
    its row. The sidebar page remembers this per space on the device.
 7. The **New Tab** row, then the **Today** tabs. New tabs appear at the top.
    With Settings → Tabs and archive → "New tabs go to" set to "Bottom"

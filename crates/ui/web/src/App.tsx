@@ -7,7 +7,7 @@ import { LibraryButton } from "./LibraryButton";
 import { SidebarResizer } from "./SidebarResizer";
 import { ContextMenu, SEPARATOR, type MenuItem } from "./ContextMenu";
 import { menuOf, profileRow } from "./menus";
-import { Back, ChevronDown, Close, Dots, FolderIcon, Forward, IsolatedIcon, Plus, MaskIcon, PrivateIcon, Reload, SidebarIcon, SmartFolderIcon, SpacePlus, SplitIcon, TabPlus } from "./Icons";
+import { Back, ChevronUp, Close, Dots, FolderIcon, Forward, IsolatedIcon, Plus, MaskIcon, PinIcon, PrivateIcon, Reload, SidebarIcon, SmartFolderIcon, SpacePlus, SplitIcon, TabPlus } from "./Icons";
 import { AddressRow } from "./AddressRow";
 import { CaptureToast } from "./CaptureToast";
 import { record } from "./recorder";
@@ -355,12 +355,12 @@ export function App() {
           <div className="divider">
             {hasPinned && (
               <button className="pinned-toggle" aria-expanded={pinnedOpen} title={pinnedOpen ? t("sidebar.today.hide_pinned_title") : t("sidebar.today.show_pinned_title")} onClick={(e) => !movedUnder(e) && togglePinned()}>
-                <ChevronDown width={12} height={12} className="chevron" />
-                {pinnedOpen ? t("sidebar.today.hide_pinned") : hiddenPinned(space.pinned)}
+                {pinnedOpen ? <ChevronUp width={12} height={12} /> : <PinIcon width={12} height={12} />}
+                <span>{pinnedOpen ? t("sidebar.today.hide_pinned") : hiddenPinned(space.pinned)}</span>
               </button>
             )}
             <hr />
-            {clearable && <button title={clearKeepsOne ? (isPrivate ? t("sidebar.today.clear_private_others_title") : t("sidebar.today.clear_others_title")) : (isPrivate ? t("sidebar.today.clear_private_title") : t("sidebar.today.clear_title"))} onClick={(e) => !movedUnder(e) && send({ cmd: "archive_today", keep: clearKeeps })}>{t("common.clear")}</button>}
+            {clearable && <button title={clearKeepsOne ? (isPrivate ? t("sidebar.today.clear_private_others_title") : t("sidebar.today.clear_others_title")) : (isPrivate ? t("sidebar.today.clear_private_title") : t("sidebar.today.clear_title"))} onClick={(e) => !movedUnder(e) && send({ cmd: "archive_today", keep: clearKeeps })}><span>{t("common.clear")}</span></button>}
           </div>
 
           <div
