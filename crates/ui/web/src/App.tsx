@@ -15,7 +15,7 @@ import { MediaBar, type MediaEntry } from "./MediaBar";
 import { NewMenu } from "./NewMenu";
 import { openMenuWindow } from "./menuWindow";
 import { ExtensionBar, PinnedExtensions } from "./PinnedExtensions";
-import { DeviceTabRow, FavoriteLists, NodeList, RenameInput, SplitRow, TabRow, countTabs, dropAmongPinned, movedUnder, ProfileBadge, type RowContext } from "./Rows";
+import { DeviceTabRow, FavoriteLists, NodeList, RenameInput, SplitRow, TabRow, countFolders, countTabs, dropAmongPinned, movedUnder, ProfileBadge, type RowContext } from "./Rows";
 import { windowBackground } from "./backgrounds";
 import { IS_LINUX, IS_MAC, SLIM_ICON_PX, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, findTab, findTabInSpace, hostOf, onNotice, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
 import { IconPicker, SpaceIcon } from "./Glyphs";
@@ -41,6 +41,16 @@ function pinnedTab(nodes: SidebarNode[], id: string, folderId?: string): { tab: 
     if (found) return found;
   }
   return null;
+}
+
+/** The label of hidden pinned `nodes`: what they hold ("1 tab, 5 folders"), leaving out a kind there is none of. */
+function hiddenPinned(nodes: SidebarNode[]): string {
+  const tabs = countTabs(nodes);
+  const folders = countFolders(nodes);
+  const tabsText = t("sidebar.today.show_pinned_tabs", { count: tabs });
+  const foldersText = t("sidebar.today.show_pinned_folders", { count: folders });
+  if (tabs && folders) return t("sidebar.today.show_pinned_both", { tabs: tabsText, folders: foldersText });
+  return tabs ? tabsText : foldersText;
 }
 
 export function App() {
@@ -160,10 +170,10 @@ export function App() {
   const ctx: RowContext = { state, spaceId: space.id, openMenu, renaming, setRenaming, newProfileFor, splitAt, inSplit, pickIcon, slim: slimView, selection };
   // The space's profile shows beside its name once there is more than one to tell apart.
   const spaceProfile = state.sidebar.profiles.filter((p) => !p.ephemeral && !p.isolated).length > 1 ? state.sidebar.profiles.find((p) => p.id === space.profile_id) : undefined;
-  // The pinned tabs can be hidden, space by space. The tab in front stays: its row (a split's: the row of the split) is the one left, at its own place for what is dropped on it.
-  const pinnedCount = isPrivate ? 0 : countTabs(space.pinned);
+  // The pinned tabs and folders can be hidden, space by space. The tab in front stays: its row (a split's: the row of the split) is the one left, at its own place for what is dropped on it.
+  const hasPinned = !isPrivate && space.pinned.length > 0;
   const pinnedKey = "pinned:" + space.id;
-  const pinnedOpen = pinnedCount === 0 || localStorage.getItem(pinnedKey) !== "closed";
+  const pinnedOpen = !hasPinned || localStorage.getItem(pinnedKey) !== "closed";
   const togglePinned = () => {
     localStorage.setItem(pinnedKey, pinnedOpen ? "closed" : "open");
     redrawPinned((n) => n + 1);
@@ -343,10 +353,10 @@ export function App() {
           </div>}
 
           <div className="divider">
-            {pinnedCount > 0 && (
+            {hasPinned && (
               <button className="pinned-toggle" aria-expanded={pinnedOpen} title={pinnedOpen ? t("sidebar.today.hide_pinned_title") : t("sidebar.today.show_pinned_title")} onClick={(e) => !movedUnder(e) && togglePinned()}>
                 <ChevronDown width={12} height={12} className="chevron" />
-                {pinnedOpen ? t("sidebar.today.hide_pinned") : t("sidebar.today.show_pinned", { count: pinnedCount })}
+                {pinnedOpen ? t("sidebar.today.hide_pinned") : hiddenPinned(space.pinned)}
               </button>
             )}
             <hr />

@@ -37,8 +37,11 @@ From top to bottom:
    and the other pages of its split, or all of them with Settings → Tabs
    and archive → "Clear keeps the tab you are on" turned off (on by
    default; this device's own, `settings.clear_keeps_current`). It shows
-   only while there is a Today tab to archive. While the pinned tabs are
-   hidden, the divider shows their number in that place ("5 pinned"), and a
+   only while there is a Today tab to archive. "Hide pinned" is there as
+   soon as the space has a pinned tab or folder, empty folders included.
+   Its arrow points up. While the pinned tabs are hidden, the divider shows
+   in that place how many tabs and folders they are ("1 tab, 5 folders",
+   folders inside folders counted too) with an arrow pointing down, and a
    click there shows them again. A hidden pinned tab that is in front keeps
    its row. The sidebar page remembers this per space on the device.
 7. The **New Tab** row, then the **Today** tabs. New tabs appear at the top.

@@ -43,8 +43,11 @@
     "new_private_tab_title": "New private tab",
     "new_private_tab": "New Private Tab",
     "hide_pinned": "Hide pinned",
-    "show_pinned_one": "{count} pinned",
-    "show_pinned_other": "{count} pinned",
+    "show_pinned_tabs_one": "{count} tab",
+    "show_pinned_tabs_other": "{count} tabs",
+    "show_pinned_folders_one": "{count} folder",
+    "show_pinned_folders_other": "{count} folders",
+    "show_pinned_both": "{tabs}, {folders}",
     "hide_pinned_title": "Hide the pinned tabs of this space",
     "show_pinned_title": "Show the pinned tabs of this space"
   },

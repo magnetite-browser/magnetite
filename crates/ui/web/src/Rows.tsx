@@ -1044,6 +1044,11 @@ export function countTabs(nodes: SidebarNode[]): number {
   return nodes.reduce((n, x) => n + (x.kind === "tab" ? 1 : countTabs(x.children)), 0);
 }
 
+/** How many folders `nodes` hold, folders inside folders included. */
+export function countFolders(nodes: SidebarNode[]): number {
+  return nodes.reduce((n, x) => n + (x.kind === "folder" ? 1 + countFolders(x.children) : 0), 0);
+}
+
 /** What is being dragged goes to place `index` of `nodes`: the pinned items of space `spaceId`, or of its folder `folderId`. */
 export function dropAmongPinned(spaceId: string, nodes: SidebarNode[], folderId: string | undefined, index: number) {
   const d = dragging();

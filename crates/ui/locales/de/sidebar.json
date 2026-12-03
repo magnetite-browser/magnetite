@@ -43,8 +43,11 @@
     "new_private_tab_title": "Neuer privater Tab",
     "new_private_tab": "Neuer privater Tab",
     "hide_pinned": "Angeheftete ausblenden",
-    "show_pinned_one": "{count} angehefteter",
-    "show_pinned_other": "{count} angeheftete",
+    "show_pinned_tabs_one": "{count} Tab",
+    "show_pinned_tabs_other": "{count} Tabs",
+    "show_pinned_folders_one": "{count} Ordner",
+    "show_pinned_folders_other": "{count} Ordner",
+    "show_pinned_both": "{tabs}, {folders}",
     "hide_pinned_title": "Die angehefteten Tabs dieses Space ausblenden",
     "show_pinned_title": "Die angehefteten Tabs dieses Space einblenden"
   },
