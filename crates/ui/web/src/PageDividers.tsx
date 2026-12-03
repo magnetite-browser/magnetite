@@ -19,13 +19,13 @@ function axisOf(key: PageDivider): "x" | "y" | "both" {
  * it is on the screen.
  */
 export function PageDividers({ at, zoom }: { at: PageCards; zoom: number }) {
-  // The drag under way: its pointer and divider (named as the app names it).
-  const drag = useRef<{ pointer: number; key: PageDivider } | null>(null);
+  // The drag under way: its pointer and divider (as the app names it, and
+  // that as a string to find it among the dividers).
+  const drag = useRef<{ pointer: number; key: PageDivider; name: string } | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   // One move per frame: each one lays out the pages.
   const frame = useRef(0);
   const latest = useRef<{ x: number; y: number } | null>(null);
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
   // Window points per CSS pixel of this page.
   const scale = at.width / window.innerWidth;
@@ -36,15 +36,30 @@ export function PageDividers({ at, zoom }: { at: PageCards; zoom: number }) {
     latest.current = null;
     if (now && to) send({ cmd: "page_divider", key: now.key, drag: { action: "move", ...to } });
   };
-  // Let go: the last place first, then the end (the app keeps the sizes).
-  const end = (e: PointerEvent) => {
+  // End the drag under way: the last place first (`flush`; not for a
+  // divider that is gone), then the end, so the app keeps the sizes.
+  const finish = (flush: boolean) => {
     const ended = drag.current;
-    if (ended?.pointer !== e.pointerId) return;
-    sendMove();
+    if (!ended) return;
+    if (flush) sendMove();
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    latest.current = null;
     drag.current = null;
     setDragging(null);
     send({ cmd: "page_divider", key: ended.key, drag: { action: "release" } });
   };
+  const end = (e: PointerEvent) => {
+    if (drag.current?.pointer === e.pointerId) finish(true);
+  };
+  // A divider that goes away while dragged (its page or DevTools closed),
+  // or with this whole page's dividers, hears no more of the pointer: its
+  // drag ends here, else it would hold off every later one.
+  useEffect(() => {
+    const now = drag.current;
+    if (now && !at.dividers.some(({ key }) => JSON.stringify(key) === now.name)) finish(false);
+  });
+  useEffect(() => () => finish(false), []);
 
   return (
     <div className="page-dividers" style={{ zoom: 1 / zoom }}>
@@ -63,7 +78,7 @@ export function PageDividers({ at, zoom }: { at: PageCards; zoom: number }) {
               if (e.button !== 0 || drag.current) return;
               e.preventDefault();
               e.currentTarget.setPointerCapture(e.pointerId);
-              drag.current = { pointer: e.pointerId, key };
+              drag.current = { pointer: e.pointerId, key, name };
               setDragging(name);
             }}
             onPointerMove={(e) => {
@@ -73,6 +88,7 @@ export function PageDividers({ at, zoom }: { at: PageCards; zoom: number }) {
             }}
             onPointerUp={end}
             onPointerCancel={end}
+            onLostPointerCapture={end}
             onDoubleClick={() => send({ cmd: "page_divider", key, drag: { action: "equalize" } })}
           />
         );
