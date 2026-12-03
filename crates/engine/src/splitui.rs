@@ -198,9 +198,19 @@ impl Engine {
     /// The dividers of the current window's page area for the page behind
     /// the tabs to draw (Linux), in screen coordinates: those of the split
     /// on screen, beside docked `DevTools` and beside pages in device mode.
+    /// None while a peek is open: the pages behind it are not to be
+    /// resized. Nor beside a web panel's `DevTools`: their gap lies over the
+    /// pages, out of this page's reach.
     pub(crate) fn page_dividers(&self) -> Vec<(Rect, PageDivider)> {
         let inner = self.lock();
+        if inner.win.peek.is_some() {
+            return Vec::new();
+        }
         let row = inner.devtools_dock != crate::DevToolsDock::Bottom;
+        // Pages of this window that lie on the frame.
+        let here = |id: &ContentId| {
+            inner.home_of(*id) == inner.current && Some(*id) != inner.win.web_panel
+        };
         let split = inner.win.split_dividers.iter().map(|d| {
             let key = PageDivider::Split {
                 path: d.path.clone(),
@@ -210,10 +220,10 @@ impl Engine {
             (rect_of(d.bounds), key)
         });
         let devtools = (inner.docked.iter())
-            .filter(|(_, d)| d.shown && !d.separate)
+            .filter(|(id, d)| here(id) && d.shown && !d.separate)
             .filter_map(|(id, d)| Some((d.gap.clone()?, PageDivider::DevTools { id: *id, row })));
         let handles = (inner.docked.iter())
-            .filter(|(_, d)| d.shown)
+            .filter(|(id, d)| here(id) && d.shown)
             .filter_map(|(id, d)| Some((*id, d.device.as_ref()?)))
             .flat_map(|(id, m)| {
                 (m.handles.iter())
@@ -224,8 +234,8 @@ impl Engine {
 
     /// A divider the page behind the tabs draws (`PageDivider`) was dragged,
     /// let go or double-clicked: as the native dividers of macOS and Windows.
-    /// Once let go, the keyboard goes back to the page: the press gave it to
-    /// the frame.
+    /// Once let go, the keyboard goes back to the page or `DevTools` that had
+    /// it: the press gave it to the frame.
     pub fn drag_page_divider(&self, key: PageDivider, drag: PageDividerDrag) {
         let (x, y, action) = match drag {
             PageDividerDrag::Move { x, y } => {
@@ -247,7 +257,7 @@ impl Engine {
         }
         #[cfg(target_os = "linux")]
         if !matches!(action, DividerAction::Move(_)) {
-            self.keyboard_to_page(None);
+            self.keyboard_back();
         }
     }
 

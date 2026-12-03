@@ -335,6 +335,8 @@ has stored something.
   highlighting.
 - Load times and request status in the developer bar (`developer.md`).
 - Device mode without DevTools, and devices of one's own in the list.
+- On Linux: a divider beside DevTools docked to a web panel or a peek,
+  and device mode's resize handles there.
 - Environment labels for hosts (such as "PROD"), set up in Settings.
 - Site panel: certificate details and a link to all site settings.
 - Site panel: a hint when macOS itself blocks camera, microphone or location.

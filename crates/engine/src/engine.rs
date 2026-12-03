@@ -81,6 +81,11 @@ pub(crate) struct WindowState {
     /// (`page_keyboard.rs`).
     #[cfg(target_os = "linux")]
     pub keyboard_left: Option<crate::page_keyboard::KeyboardPlace>,
+    /// The page, panel or docked `DevTools` that lost the keyboard last,
+    /// wherever it went: it gets it back after a divider drag
+    /// (`keyboard_back`).
+    #[cfg(target_os = "linux")]
+    pub keyboard_lost: Option<crate::page_keyboard::KeyboardPlace>,
     /// When the keyboard last went to another page or panel by itself (a
     /// click into it), and where it was before (`panel_strip_pressed`).
     #[cfg(target_os = "linux")]
@@ -145,6 +150,8 @@ impl WindowState {
             keyboard_before: None,
             #[cfg(target_os = "linux")]
             keyboard_left: None,
+            #[cfg(target_os = "linux")]
+            keyboard_lost: None,
             shown: None,
             sidebar_drag: Vec::new(),
             top_bar_drag: Vec::new(),

@@ -75,18 +75,33 @@ impl Engine {
     }
 
     /// The window of a page or of its docked `DevTools` (`place`) is no
-    /// longer the active one: remembered, unless the keyboard stayed in its
-    /// window. Call it once the turn that said so is over (posted): by then
-    /// the frame, page or `DevTools` it moved to is the active one.
+    /// longer the active one: remembered for a divider drag
+    /// (`keyboard_back`), and under Wayland for the way back from another
+    /// program, unless the keyboard stayed in its window. Call it once the
+    /// turn that said so is over (posted): by then the frame, page or
+    /// `DevTools` it moved to is the active one.
     pub(crate) fn lost_keyboard(&self, place: KeyboardPlace) {
-        if runs_on_x11() {
-            return;
-        }
         let home = self.lock().home_of(place.page());
         self.in_window(home, || {
+            self.lock().win.keyboard_lost = Some(place);
+            if runs_on_x11() {
+                return;
+            }
             let stayed = self.keyboard_in_window();
             self.lock().win.keyboard_left = (!stayed).then_some(place);
         });
+    }
+
+    /// A divider the page behind the tabs draws was let go
+    /// (`drag_page_divider`): the press gave the frame the keyboard, which
+    /// goes back to the page or `DevTools` that lost it last.
+    pub(crate) fn keyboard_back(&self) {
+        let lost = self.lock().win.keyboard_lost;
+        match lost {
+            Some(KeyboardPlace::DevTools(id)) => self.keyboard_to_devtools(id),
+            Some(KeyboardPlace::Page(id)) => self.keyboard_to_page(Some(id)),
+            None => self.keyboard_to_page(None),
+        }
     }
 
     /// The keyboard goes to page `id`'s docked `DevTools` if they are on
