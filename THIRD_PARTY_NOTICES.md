@@ -89,7 +89,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ## Shipped with the app (macOS, Windows, Linux)
 
 - **CEF and Chromium**: CEF 156.0.31 (commit `e603d97`) with Chromium
-  156.0.8078.143. That is the CEF library (`Chromium Embedded
+  156.0.8078.144. That is the CEF library (`Chromium Embedded
   Framework.framework` on macOS, `libcef.dll` on Windows, `libcef.so` on
   Linux) and the files next to it (`.pak` resources, `icudtl.dat`, the V8
   snapshot, SwiftShader and the Vulkan loader). CEF is BSD-3-Clause (above). Chromium and its ~490 third-party
@@ -98,19 +98,19 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - **Our own CEF build.** The CEF library is one we build ourselves from
   those sources, in
   [magnetite-cef](https://github.com/magnetite-browser/magnetite-cef)
-  (release `156.0.31-16`). It differs from CEF's official build in two ways:
+  (release `156.0.31-17`). It differs from CEF's official build in two ways:
   the H.264, AAC and HEVC decoders and the H.264 encoder are on
   (`proprietary_codecs`, `ffmpeg_branding=Chrome`), and CEF carries
   Magnetite's changes to it: the commits on top of CEF's own in the
-  magnetite-cef commit the release names (in a release up to `156.0.31-16`,
+  magnetite-cef commit the release names (in a release up to `156.0.31-17`,
   that commit's `patches/` folder).
 - **Copyleft code inside the CEF library.** It contains code under the LGPL
   (FFmpeg and libusb, LGPL-2.1-or-later; Blink's WebKit-derived code,
   LGPL-2.0/2.1), the MPL (for example symphonia, Eigen, hunspell, and
   Mozilla's URL parser and certificate code) and, on macOS, the Apple Public
   Source License. Magnetite ships the CEF library as a separate dynamic
-  library. Its corresponding source is Chromium 156.0.8078.143
-  (<https://chromium.googlesource.com/chromium/src/+/refs/tags/156.0.8078.143>),
+  library. Its corresponding source is Chromium 156.0.8078.144
+  (<https://chromium.googlesource.com/chromium/src/+/refs/tags/156.0.8078.144>),
   with CEF commit `e603d97dd5cb8b0e37d8f1daa2bc5c7eab1aa7a5`
   (<https://github.com/chromiumembedded/cef/tree/e603d97dd5cb8b0e37d8f1daa2bc5c7eab1aa7a5>),
   and magnetite-cef at the commit its release names: Magnetite's changes to
