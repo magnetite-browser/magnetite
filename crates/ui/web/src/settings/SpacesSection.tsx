@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { Favicon } from "../Favicon";
 import { iconUrl, storeIcon } from "../backgrounds";
 import { Glyph, GLYPH_NAMES, glyphFor, SpaceIcon } from "../Glyphs";
-import { Forward } from "../Icons";
+import { Forward, Trash } from "../Icons";
 import { accentCss, hostOf, profileName, send } from "../bridge";
 import { useArmed } from "../dismiss";
 import { t } from "../i18n";
@@ -59,27 +59,40 @@ export function spaceOptions(spaces: Space[], profiles: Profile[]): PickOption[]
 }
 
 /**
- * Deleting from a row of a list: "Delete", and after a first click the
- * words that ask for the second one, as deleting is everywhere. `about`
- * says what deleting does. `blocked`: why `name` cannot be deleted. The
- * button is greyed out then but keeps its place in the Tab order, and a
- * click or a key press on it says why (`onBlocked`): a tooltip alone is
- * out of reach for the keyboard. `describedBy`: the id of a text that
+ * Deleting from a row of a list: a bin, as small as the arrow beside it, so
+ * a long list is not a column of "Delete". A first click arms it (`onClick`
+ * calls `arm`): it grows to the left into "Delete" over the row's hint, so
+ * nothing in the row moves and the bin, where the second click goes, stays
+ * under the pointer. The second click of a double-click does not count:
+ * deleting takes two clicks on purpose. Esc or leaving the button disarms
+ * it (`onDisarm`). `about` says what deleting does, `confirm` is what the
+ * armed button is to a screen reader. `blocked`: why `name` cannot be
+ * deleted. The bin is greyed out then but keeps its place in the Tab order,
+ * and a click or a key press on it says why (`onBlocked`): a tooltip alone
+ * is out of reach for the keyboard. `describedBy`: the id of a text that
  * says more about the row (a favorite's profile).
  */
-function RowDelete({ name, about, confirm, armed, blocked, onBlocked, describedBy, onClick }: { name: string; about: string; confirm: string; armed: boolean; blocked?: string; onBlocked?: (why: string) => void; describedBy?: string; onClick: () => void }) {
+function RowDelete({ name, about, confirm, armed, blocked, onBlocked, describedBy, onClick, onDisarm }: { name: string; about: string; confirm: string; armed: boolean; blocked?: string; onBlocked?: (why: string) => void; describedBy?: string; onClick: () => void; onDisarm: () => void }) {
   return (
-    <button
-      className="btn"
-      aria-disabled={blocked ? true : undefined}
-      aria-label={armed ? `${confirm}: ${name}` : t("spaces.delete_named", { name })}
-      aria-describedby={describedBy}
-      data-danger={armed || undefined}
-      title={blocked ?? about}
-      onClick={() => (blocked ? onBlocked?.(t("spaces.not_deleted", { name, reason: blocked })) : onClick())}
-    >
-      {armed ? confirm : t("common.delete")}
-    </button>
+    <span className="set-row-delete">
+      <button
+        aria-disabled={blocked ? true : undefined}
+        aria-label={armed ? `${confirm}: ${name}` : t("spaces.delete_named", { name })}
+        aria-describedby={describedBy}
+        data-armed={armed || undefined}
+        title={blocked ?? about}
+        onClick={(e) => {
+          if (e.detail > 1) return;
+          if (blocked) onBlocked?.(t("spaces.not_deleted", { name, reason: blocked }));
+          else onClick();
+        }}
+        onKeyDown={(e) => armed && e.key === "Escape" && onDisarm()}
+        onBlur={() => armed && onDisarm()}
+      >
+        <span className="set-row-delete-word" aria-hidden="true">{t("common.delete")}</span>
+        <Trash width={15} height={15} />
+      </button>
+    </span>
   );
 }
 
@@ -246,7 +259,7 @@ function SpacePage({ info, space, update, reload, open }: { info: Info; space: S
 /** The list of spaces. */
 function SpaceList({ info, reload, open }: { info: Info; reload: () => Promise<unknown>; open: (section: string, item?: string) => void }) {
   const [name, setName] = useState("");
-  const { armed, arm } = useArmed(4000);
+  const { armed, arm, disarm } = useArmed(4000);
   // Why a space was not deleted, by its name.
   const [note, setNote] = useState<string>();
   const kept = info.profiles.filter((p) => !p.ephemeral && !p.isolated);
@@ -336,6 +349,7 @@ function SpaceList({ info, reload, open }: { info: Info; reload: () => Promise<u
               blocked={info.spaces.length < 2 ? t("spaces.page.delete.last") : undefined}
               onBlocked={setNote}
               onClick={() => { setNote(undefined); arm(sp.id, () => void send({ cmd: "delete_space", id: sp.id }).then(reload)); }}
+              onDisarm={disarm}
             />
             <button className="set-space-go" onClick={() => open("spaces", sp.id)} title={t("spaces.everything_about", { name: sp.title })} aria-label={t("spaces.everything_about", { name: sp.title })}>
               <Forward width={15} height={15} />
@@ -466,7 +480,7 @@ function ProfilePage({ info, profile: p, reload, open }: { info: Info; profile: 
 function ProfileList({ info, reload, open }: { info: Info; reload: () => Promise<unknown>; open: (section: string, item?: string) => void }) {
   const kept = info.profiles.filter((p) => !p.ephemeral && !p.isolated);
   const [profile, setProfile] = useState("");
-  const { armed, arm } = useArmed(4000);
+  const { armed, arm, disarm } = useArmed(4000);
   // Why a profile was not deleted, by its name: something uses it, or the app refused (a window still runs in it).
   const [note, setNote] = useState<string>();
   const addProfile = () => {
@@ -556,6 +570,7 @@ function ProfileList({ info, reload, open }: { info: Info; reload: () => Promise
                     setNote(undefined);
                     arm(p.id, () => void send({ cmd: "delete_profile", id: p.id }).then(reload, (e: unknown) => setNote(t("spaces.not_deleted", { name, reason: t("spaces.profiles.undeleted", { reason: e instanceof Error ? e.message : String(e) }) }))));
                   }}
+                  onDisarm={disarm}
                 />
               )}
               <button className="set-space-go" onClick={() => open("profiles", p.id)} title={t("spaces.everything_about", { name })} aria-label={t("spaces.everything_about", { name })}>
@@ -746,7 +761,7 @@ export function FavoritesSection({ info, reload, item, open }: { info: Info; rel
 
 /** The list of favorites. */
 function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promise<unknown>; open: (section: string, item?: string) => void }) {
-  const { armed, arm } = useArmed(4000);
+  const { armed, arm, disarm } = useArmed(4000);
   const main = info.profiles.find((p) => p.is_default)?.id ?? "";
   const profileOf = (f: Favorite) => f.profile_id ?? main;
   // One list of all profiles, in the order of the sidebar: a favorite is sorted among them all.
@@ -811,7 +826,7 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
           <span className="min-w-0 flex-1">{t("spaces.favorites.columns.address")}</span>
           {named && <span className="set-fav-profile">{t("spaces.favorites.columns.profile")}</span>}
           {/* As wide as what ends a row, so the heads stand over their columns. */}
-          <span className="btn invisible" aria-hidden="true">{t("common.delete")}</span>
+          <span className="set-row-delete" />
           <span className="set-space-go invisible" />
         </div>
       )}
@@ -875,7 +890,7 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
               {named && <span className="set-fav-profile"><span className="set-tag" style={profile?.color ? { ["--tag" as string]: accentCss(profile.color) } : undefined}><span>{profileName(profile) ?? t("spaces.profile_name.gone")}</span></span></span>}
             </button>
             {/* Removing is common enough to need no page: a first click arms it, as everywhere. */}
-            <RowDelete name={name} about={removeTitle(info, f)} confirm={t("spaces.favorites.remove_confirm")} armed={armed === f.id} describedBy={inProfile} onClick={() => arm(f.id, () => void removeFavorite(f.id).then(reload))} />
+            <RowDelete name={name} about={removeTitle(info, f)} confirm={t("spaces.favorites.remove_confirm")} armed={armed === f.id} describedBy={inProfile} onClick={() => arm(f.id, () => void removeFavorite(f.id).then(reload))} onDisarm={disarm} />
             <button className="set-space-go" onClick={() => open("favorites", f.id)} title={t("spaces.everything_about", { name })} aria-label={t("spaces.everything_about", { name })} aria-describedby={inProfile}>
               <Forward width={15} height={15} />
             </button>

@@ -51,6 +51,7 @@ export const KeepActiveIcon = icon(L.Zap);
 export const Minus = icon(L.Minus);
 export const Check = icon(L.Check);
 export const Archive = icon(L.Archive);
+export const Trash = icon(L.Trash2);
 export const HistoryIcon = icon(L.History);
 export const DownloadIcon = icon(L.Download);
 export const FileIcon = icon(L.File);

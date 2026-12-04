@@ -35,7 +35,8 @@ export function useDismiss(onClose: () => void, { takeFocus = true }: { takeFocu
  * "Click again to confirm" for buttons told apart by `key`: the first
  * `arm(key, run)` arms that button (show its confirm label while
  * `armed === key`), the second disarms it and calls `run`. An armed button
- * disarms on its own after `resetMs`; without it, it stays armed.
+ * disarms on its own after `resetMs`; without it, it stays armed until
+ * `disarm()`.
  */
 export function useArmed(resetMs?: number) {
   const [armed, setArmed] = useState<string | null>(null);
@@ -48,5 +49,5 @@ export function useArmed(resetMs?: number) {
     setArmed(key);
     if (resetMs !== undefined) window.setTimeout(() => setArmed((a) => (a === key ? null : a)), resetMs);
   };
-  return { armed, arm };
+  return { armed, arm, disarm: () => setArmed(null) };
 }
