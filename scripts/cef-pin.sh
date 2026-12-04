@@ -148,7 +148,8 @@ replace() { # file (its copy is changed), old text, new text
   }' "$stage/$1" >"$tmp/replace"
   cat "$tmp/replace" >"$stage/$1"
 }
-replace THIRD_PARTY_NOTICES.md "\`$old_release\`" "\`$release\`"
+# Only the pinned release: the notices name older releases for good too.
+replace THIRD_PARTY_NOTICES.md "(release \`$old_release\`)" "(release \`$release\`)"
 replace THIRD_PARTY_NOTICES.md "$old_chromium" "$chromium"
 replace docs/legal/license-compatibility.md "$old_chromium" "$chromium"
 # Google publishes a source tarball for some versions only; the text says
