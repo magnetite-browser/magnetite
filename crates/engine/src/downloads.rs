@@ -46,6 +46,52 @@ impl DownloadPrefs {
     }
 }
 
+/// Chromium's list of file types, each with the sites it may come from,
+/// that it does not hold back (`ShouldOverrideFileTypePolicies`).
+const KEPT_TYPES: &str = "downloads.exempt_domain_filetype_pair_from_file_type_downloads_warnings";
+
+/// The file types Chromium holds back, one per line (`#`: a comment).
+const HELD_TYPES: &str = include_str!("held_file_types.txt");
+
+fn held_types() -> impl Iterator<Item = &'static str> {
+    HELD_TYPES
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+}
+
+/// Let every download of `ctx` finish. Chromium holds a disk image, an
+/// installer, a script and the like back at 100 percent, as an "Unconfirmed"
+/// file, until the user keeps it in the download bubble, unless the address
+/// was typed or the site was visited on an earlier day. That bubble is out
+/// of sight here, so such a download never ended. The list shows every
+/// download, and Magnetite opens none of these types itself
+/// (`downloads::risky` in the app). False if Chromium refused.
+pub(crate) fn keep_risky_types(ctx: &RequestContext) -> bool {
+    let (Some(mut value), Some(mut list)) = (value_create(), list_value_create()) else {
+        return false;
+    };
+    for (i, ext) in held_types().enumerate() {
+        let (Some(mut entry), Some(mut sites)) = (dictionary_value_create(), list_value_create())
+        else {
+            return false;
+        };
+        // From every site.
+        sites.set_string(0, Some(&CefString::from("*")));
+        entry.set_string(
+            Some(&CefString::from("file_extension")),
+            Some(&CefString::from(ext)),
+        );
+        entry.set_list(Some(&CefString::from("domains")), Some(&mut sites));
+        list.set_dictionary(i, Some(&mut entry));
+    }
+    value.set_list(Some(&mut list));
+    // Not empty: see `autofill::set_bool_pref`.
+    let mut error = CefString::from(" ");
+    let name = CefString::from(KEPT_TYPES);
+    ctx.set_preference(Some(&name), Some(&mut value), Some(&mut error)) != 0
+}
+
 /// What hears which folder the user chose, once.
 type Chosen = std::sync::Arc<std::sync::Mutex<Option<Box<dyn FnOnce(Option<PathBuf>) + Send>>>>;
 
@@ -481,6 +527,16 @@ mod tests {
         assert_eq!(take_offer(7, at), None, "taken once");
         offer(7);
         assert_eq!(take_offer(7, at + OFFER_FOR), None, "too late");
+    }
+
+    #[test]
+    fn the_held_file_types_are_plain_extensions() {
+        let types: Vec<_> = super::held_types().collect();
+        assert!(types.contains(&"dmg") && types.contains(&"exe") && types.contains(&"deb"));
+        for t in types {
+            let plain = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-';
+            assert!(t.chars().all(plain), "{t}");
+        }
     }
 
     #[test]

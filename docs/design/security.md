@@ -317,6 +317,15 @@ Chromium's own bubble, which lives in the hidden toolbar, is turned off
 - Files that run code or hand off to other programs when opened (`RISKY` in
   `downloads.rs`: `.command`, `.pkg`, `.webloc`, scripts, installers) are
   only ever shown in the file manager; Magnetite does not open them.
+- Every download finishes, whatever its file type. Chromium would hold a
+  disk image, an installer or a script back as an "Unconfirmed" file until
+  it is kept in its bubble, unless the address was typed or the site was
+  visited on an earlier day; with the bubble off nobody could keep it.
+  Magnetite exempts those file types from the hold for every site
+  (`keep_risky_types`, the list in `held_file_types.txt`, taken from
+  Chromium's `download_file_types.asciipb`: read it again with a new
+  Chromium version). The system's own check of a downloaded file when it
+  is first opened (the quarantine mark on macOS) is not affected.
 - Open on a card counts only for a deliberate click, as Allow does below.
 - The list (`crates/app/src/downloads.rs`) keeps at most 100 entries in
   `state.json`: file name, place, size, status, start time and whether it

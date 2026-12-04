@@ -951,6 +951,10 @@ pub(crate) fn prepare_context(ctx: &RequestContext) -> bool {
     if !downloads.apply(ctx) {
         crate::trace("cannot set the download preferences");
     }
+    // And every one of them finishes, whatever its file type.
+    if !crate::downloads::keep_risky_types(ctx) {
+        crate::trace("cannot keep Chromium from holding downloads back");
+    }
     // The zoom sites start with, as the user's settings have it.
     let zoom = Engine::global().lock().default_zoom;
     // Also 100 percent: a profile may still hold an earlier choice.
