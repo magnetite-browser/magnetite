@@ -91,6 +91,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 /* "Share this tab instead" floats left of close, while a page shares another tab. */
 .row .close.share-instead { right: 30px; }
 .row:has(.share-instead):hover .title, .row:has(.share-instead):focus-within .title { -webkit-mask-image: linear-gradient(to left, transparent 48px, #000 68px); }
+/* Marks that stay on hover (mute, sharing, console errors) move left of the
+   hover buttons, 4 px apart as close and "share instead" are, instead of
+   lying under them ("share instead" is a `.close` too, the later rule wins).
+   The title then ends before the marks: no fade needed. */
+.row:is(:hover, :focus-within) > :is(.slot, .shared, .dev-errors):has(+ .close) { margin-right: 22px; }
+.row:is(:hover, :focus-within) > :is(.slot, .shared, .dev-errors):has(+ .share-instead) { margin-right: 46px; }
+.row:is(:hover, :focus-within):has(> :is(.slot, .shared, .dev-errors) + .close) .title { -webkit-mask-image: none; }
 .row .title[data-unread] { font-weight: 600; }
 .row .meta { font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
 .row .slot { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }

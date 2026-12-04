@@ -87,8 +87,9 @@ the row turns the icon into a back arrow that takes the page back.
   is muted, a red screen mark while the tab is being shared (below), and a
   button on hover: a × where the row goes away (a Today tab, which is
   archived), a minus where only the page is unloaded and the row stays (a
-  pinned tab). A bold title marks a tab that
-  opened in the background and was not viewed yet. An isolated tab's icon
+  pinned tab). The speaker, the screen mark and a console error count stay
+  on hover: they move left of the hover buttons. A bold title marks a tab
+  that opened in the background and was not viewed yet. An isolated tab's icon
   sits in a dashed frame (`spaces.md`, "Isolated tabs").
 - Unread counts: chat and mail sites put the number of unread messages
   into their page title, in parentheses at its start ("(3) WhatsApp") or
