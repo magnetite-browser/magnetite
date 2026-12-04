@@ -27,7 +27,7 @@
     "create_profile_favorite": "Profil „{name}“ erstellen und für diesen Favoriten verwenden",
     "create_profile_space": "Profil „{name}“ erstellen und für diesen Space verwenden",
     "name_profile": "Profil benennen",
-    "archived": "Archiviert · {host}"
+    "archived": "Archiviert · {address}"
   },
   "groups": {
     "tabs": "Tabs",

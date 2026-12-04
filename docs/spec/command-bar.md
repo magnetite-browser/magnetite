@@ -55,7 +55,8 @@ Results appear while typing, in this order:
 Tabs, bookmarks, visits and archived tabs match when the input is part of
 their title or address, ignoring case. The search looks at the newest 200
 archived tabs and returns at most 30 results, in the order above. A result
-shows the host and the space it is in, "Favorites" or "Archived".
+shows its address (without `https://` and `www.`, cut with "…" when too
+long) and the space it is in, "Favorites" or "Archived".
 
 | Key | Effect |
 |---|---|

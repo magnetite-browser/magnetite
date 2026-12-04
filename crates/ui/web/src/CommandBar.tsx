@@ -155,6 +155,9 @@ function splitPlaceholder(side: Side | undefined): string {
   return t("commandBar.input.split_beside");
 }
 
+/** `url` on a result's second line: without `https://` and `www.`, and without a lone "/" at the end. */
+const shortAddress = (url: string) => url.replace(/^https:\/\//, "").replace(/^www\./, "").replace(/^([^/?#]*)\/$/, "$1");
+
 /** The keys of the hint line, as this platform writes them. */
 const KEYS = IS_MAC
   ? { enter: "↵", peek: "⇧↵", newTab: "⌘↵", tab: "⇥", back: "⌫" }
@@ -442,7 +445,7 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
                     {it.kind === "action" ? <span className="icon-slot"><CommandIcon width={14} height={14} /></span> : it.kind === "url" ? <span className="icon-slot"><Arrow width={14} height={14} /></span> : <Favicon url={it.url} src={it.favicon} />}
                     <div className="min-w-0 flex-1">
                       <div className="truncate">{it.kind === "action" ? it.title : it.title || hostOf(it.url)}</div>
-                      {it.kind !== "action" && it.kind !== "url" && <div className="meta">{it.kind === "archived" ? t("commandBar.results.archived", { host: hostOf(it.url) }) : it.space ? `${it.space} · ${hostOf(it.url)}` : hostOf(it.url)}</div>}
+                      {it.kind !== "action" && it.kind !== "url" && <div className="meta">{it.kind === "archived" ? t("commandBar.results.archived", { address: shortAddress(it.url) }) : it.space ? `${it.space} · ${shortAddress(it.url)}` : shortAddress(it.url)}</div>}
                     </div>
                   </div>
                 );
