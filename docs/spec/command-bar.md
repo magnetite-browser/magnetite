@@ -59,13 +59,20 @@ shows the host and the space it is in, "Favorites" or "Archived".
 
 | Key | Effect |
 |---|---|
-| Up / Down | move the selection |
+| Up / Down | move the selection; on a page, the input shows its address (below) |
 | Enter | run the selected result |
 | Cmd+Enter | on the address or search result: always open a new tab |
 | Shift+Enter | on an address, search, site search, bookmark or visit: open it as a peek over the page in front (`peek.md`) |
 | Space or Tab after a keyword | start a site search (below) |
 | Backspace at the start | end the site search; the keyword is text again |
 | Esc | close |
+
+While Up or Down selects a tab, bookmark, visit, archived tab or local
+server (`developer.md`), the input shows that page's full address instead
+of what was typed; on the address or search result, a command or a site
+search it shows the typed text again. Typing then edits the shown address:
+it becomes the input, and the first result opens it. A row chosen with the
+pointer leaves the input as typed.
 
 A line below the results names these keys for the selected result: what
 Enter does with it ("Open in a new tab", "Go to the tab", "Run",

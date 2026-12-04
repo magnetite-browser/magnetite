@@ -10,12 +10,16 @@ import type { English } from "./i18n/english.gen";
 /**
  * A row of the palette. `keepOpen`: the pick ends the palette itself, because
  * another opens in its place or it has more to send before the page goes.
- * `peek`: what ⇧Enter opens as a peek instead.
+ * `peek`: what ⇧Enter opens as a peek instead. `typed`: the row is the input
+ * itself (open or search it), not a page of its own.
  */
 type Item =
   | (SearchResult & { run: () => void; peek?: string })
   | { kind: "action"; id: string; title: string; run: () => void; keepOpen?: boolean }
-  | { kind: "url"; title: string; url: string; run: () => void; peek: string };
+  | { kind: "url"; title: string; url: string; run: () => void; peek: string; typed?: true };
+
+/** The address of the page `item` stands for: the input shows it while the arrow keys select the row. */
+const addressOf = (item: Item | undefined) => (!item || item.kind === "action" || (item.kind === "url" && item.typed) ? null : item.url);
 
 type Action = { id: string; title: string; keywords: string[]; cmd: Command };
 
@@ -203,6 +207,8 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
   const [site, setSite] = useState<SiteSearch | null>(null);
   const [results, setResults] = useState<SearchResult[]>([]);
   const [selected, setSelected] = useState(0);
+  // Whether Up or Down chose the selected row: the input then shows its address.
+  const [byKeys, setByKeys] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const naming = mode === "new_space" || mode === "new_profile";
@@ -275,12 +281,12 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
   } else if (site) {
     // The app turns "keyword query" into the site's search address.
     const typed = `${site.keyword} ${q}`;
-    if (q) groups.push({ label: "", items: [{ kind: "url", title: t("commandBar.site_search.result", { site: site.name, query: q }), url: typed, peek: typed, run: () => open(typed) }] });
+    if (q) groups.push({ label: "", items: [{ kind: "url", title: t("commandBar.site_search.result", { site: site.name, query: q }), url: typed, peek: typed, typed: true, run: () => open(typed) }] });
     for (const g of groups) items.push(...g.items);
   } else {
     const top: Item[] = [];
     if (q) {
-      top.push({ kind: "url", title: opensAsAddress(q) ? t("commandBar.results.open_address", { address: q }) : t("commandBar.results.search_for", { query: q }), url: q, peek: q, run: () => open(q) });
+      top.push({ kind: "url", title: opensAsAddress(q) ? t("commandBar.results.open_address", { address: q }) : t("commandBar.results.search_for", { query: q }), url: q, peek: q, typed: true, run: () => open(q) });
     }
     const actions: Item[] = [];
     // The quick search opens pages only: commands are for the main window.
@@ -318,6 +324,11 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
     for (const g of groups) items.push(...g.items);
   }
   const sel = Math.min(selected, Math.max(0, items.length - 1));
+  const current = items[sel];
+  // What the input shows instead of the typed text: editing it types anew.
+  const shown = byKeys ? addressOf(current) : null;
+  // A site search keyword typed whole: Tab starts its search.
+  const keyword = site || shown ? undefined : sites.find((s) => s.keyword === q.toLowerCase());
 
   useEffect(() => {
     list.current?.querySelector<HTMLElement>("[data-selected]")?.scrollIntoView({ block: "nearest" });
@@ -329,7 +340,9 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
    * keyboard (Return would run it; arrow keys would jump back).
    */
   const hover = (i: number) => (e: React.MouseEvent) => {
-    if (e.movementX !== 0 || e.movementY !== 0) setSelected(i);
+    if (e.movementX === 0 && e.movementY === 0) return;
+    setSelected(i);
+    setByKeys(false);
   };
 
   /** Run `item` and close the palette, unless the pick ends it itself (`keepOpen`). */
@@ -346,6 +359,7 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
       setQuery(found.query);
     } else setQuery(value);
     setSelected(0);
+    setByKeys(false);
   };
 
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -353,7 +367,6 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
     if (e.key === "Escape") onClose();
     else if (e.key === "Tab" && !site && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
       // Tab after a keyword starts its site search, like a space does.
-      const keyword = sites.find((s) => s.keyword === q.toLowerCase());
       e.preventDefault();
       if (keyword) {
         setSite(keyword);
@@ -364,9 +377,11 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
       e.preventDefault();
       setSite(null);
       setQuery(site.keyword + (query ? ` ${query}` : ""));
-    } else if (e.key === "ArrowDown") { e.preventDefault(); setSelected((s) => Math.min(s + 1, items.length - 1)); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); setSelected((s) => Math.max(s - 1, 0)); }
-    else if (e.key === "Enter") {
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setSelected(e.key === "ArrowDown" ? Math.min(sel + 1, items.length - 1) : Math.max(sel - 1, 0));
+      setByKeys(true);
+    } else if (e.key === "Enter") {
       e.preventDefault();
       const item = items[sel];
       if (!item) return;
@@ -382,7 +397,6 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
   };
 
   // The hint line: what the keys do with the selected row, or what to type.
-  const current = items[sel];
   const hints: [keys: string, does: string][] = [];
   if (current) {
     const opens = quick ? t("commandBar.hints.open_mini") : mode === "navigate" ? t("commandBar.hints.open_here") : mode === "split" ? t("commandBar.hints.open_split") : isolated ? t("commandBar.hints.open_isolated") : t("commandBar.hints.open_new_tab");
@@ -397,7 +411,6 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
     // Enter opens a new tab already when the bar was opened for one.
     if (!quick && current.kind === "url" && mode !== "new" && !isolated) hints.push([KEYS.newTab, t("commandBar.hints.new_tab")]);
   }
-  const keyword = site ? undefined : sites.find((s) => s.keyword === q.toLowerCase());
   if (keyword) hints.push([KEYS.tab, t("commandBar.site_search.search", { site: keyword.name })]);
   if (site && !query) hints.push([KEYS.back, t("commandBar.hints.all_results")]);
   const idle = current ? null : site ? t("commandBar.site_search.idle", { site: site.name }) : quick ? t("commandBar.hints.idle_quick") : t("commandBar.hints.idle");
@@ -410,7 +423,7 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
         <input
           ref={input}
           aria-label={t("commandBar.input.label")}
-          value={query}
+          value={shown ?? query}
           placeholder={site ? t("commandBar.site_search.search", { site: site.name }) : mode === "new_space" ? t("commandBar.input.name_space") : mode === "new_profile" ? t("commandBar.input.name_profile") : mode === "split" ? splitPlaceholder(splitSide) : quick ? t("commandBar.input.quick") : isolated ? t("commandBar.input.isolated") : t("commandBar.input.default")}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKey}
