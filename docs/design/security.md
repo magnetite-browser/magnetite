@@ -315,7 +315,8 @@ Chromium's own bubble, which lives in the hidden toolbar, is turned off
 
 - File names are cut in the middle, never at the end: the extension shows.
 - Files that run code or hand off to other programs when opened (`RISKY` in
-  `downloads.rs`: `.command`, `.pkg`, `.webloc`, scripts, installers) are
+  `downloads.rs`: `.command`, `.pkg`, `.webloc`, scripts, installers, and
+  the other types of that kind Chromium would hold back) are
   only ever shown in the file manager; Magnetite does not open them.
 - Every download finishes, whatever its file type. Chromium would hold a
   disk image, an installer or a script back as an "Unconfirmed" file until
