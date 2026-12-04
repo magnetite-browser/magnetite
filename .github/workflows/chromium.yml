@@ -11,7 +11,9 @@
 # opens the pull request that pins it (scripts/cef-pin.sh).
 #
 # Hourly: Chrome releases at any time, and the aim for a bug exploited in the
-# wild is a release within one day.
+# wild is a release within one day. GitHub runs the schedule far less often,
+# so magnetite-cef's build also starts this workflow once it has published a
+# release.
 name: Chromium
 
 on:
@@ -47,14 +49,25 @@ jobs:
     # Downloads the five archives (about 800 MB) to check them.
     timeout-minutes: 20
     permissions:
-      contents: write # the branch
-      pull-requests: write
-      actions: write # CI on the branch: a pull request opened with this token starts no workflow
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The organisation's GitHub App pushes the branch and opens the pull
+      # request: one opened with this workflow's token would start no CI.
+      # Its client ID and private key are the organisation's variable
+      # MAGNETITE_BOT_CLIENT_ID and secret MAGNETITE_BOT_PRIVATE_KEY.
+      - name: The GitHub App's token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.MAGNETITE_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.MAGNETITE_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
       - name: Open the pull request if a build is due
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PIN_APP: ${{ steps.app.outputs.app-slug }}
         run: scripts/cef-pin.sh --pr

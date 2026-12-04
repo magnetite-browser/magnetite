@@ -436,10 +436,10 @@ which `scripts/cef.sh` pins.
   newer tag of the branch with fixes (more than version increments and test
   suppressions) and starts the build; it runs once a maintainer has approved
   it. Chromium tags such a version days before Chrome serves it. Once the
-  build is released, this repository's Chromium workflow
-  (`scripts/cef-pin.sh`) checks the attestations of its archives and opens
-  the pull request that pins it, for a maintainer to merge. The release
-  itself is made by hand.
+  build is released, the build workflow starts this repository's Chromium
+  workflow (`scripts/cef-pin.sh`), which checks the attestations of its
+  archives and opens the pull request that pins it, for a maintainer to
+  merge. The release itself is made by hand.
 - The aim: a Magnetite release within three days of Chrome's. For a bug
   that Chrome reports as exploited in the wild, within one day: the build
   starts at once, and the release does not wait for other work. A copy

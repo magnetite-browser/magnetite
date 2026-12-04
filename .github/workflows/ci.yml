@@ -4,8 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
-  # The Chromium workflow starts it on the pull requests it opens, which
-  # start no workflow by themselves (scripts/cef-pin.sh).
+  # By hand, on any branch.
   workflow_dispatch:
 
 permissions:

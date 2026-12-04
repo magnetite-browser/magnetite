@@ -12,7 +12,11 @@
 #   scripts/cef-pin.sh --pr   # pin it on the branch build/cef-<release> and open a pull request
 #
 # The Chromium workflow (.github/workflows/chromium.yml) runs it with --pr
-# every hour. It opens one pull request per release: once that one is merged
+# every hour, and magnetite-cef's build starts that workflow once it has
+# published a release. With --pr, GH_TOKEN is a token of the GitHub App whose
+# slug PIN_APP names: its bot user commits, pushes and opens the pull request,
+# which then starts CI like anyone's (one opened with the workflow's own token
+# would not). It opens one pull request per release: once that one is merged
 # or closed, it waits for the next release. A newer release's pull request
 # closes the one before. Needs curl, jq, git and gh.
 set -euo pipefail
@@ -26,7 +30,6 @@ case $mode in
 esac
 
 repo="$(repo_slug)"
-bot_email='41898282+github-actions[bot]@users.noreply.github.com'
 cef_repo="${repo%%/*}/magnetite-cef"
 platforms=(macosarm64 macosx64 linux64 linuxarm64 windows64)
 files=(scripts/cef.sh THIRD_PARTY_NOTICES.md docs/legal/license-compatibility.md)
@@ -62,24 +65,18 @@ new="$cef+chromium-$chromium"
 branch="build/cef-$release"
 title="build: CEF $release (Chromium $chromium)"
 
-# Starts CI on commit $1 of the branch, unless GitHub Actions has checks on
-# it already: a pull request opened with the workflow's token starts no
-# workflow by itself.
-start_ci() {
-  local runs
-  runs="$(gh api "repos/$repo/commits/$1/check-runs" --jq '[.check_runs[] | select(.app.slug == "github-actions")] | length')"
-  if [[ $runs == 0 ]]; then gh workflow run ci.yml --repo "$repo" --ref "$branch"; fi
-}
-
 if [[ $mode == --pr ]]; then
+  app="${PIN_APP:-}"
+  [[ -n $app ]] || die "--pr needs PIN_APP, the slug of the GitHub App whose token GH_TOKEN is"
+  bot="${app}[bot]"
+  bot_email="$(gh api "users/$app%5Bbot%5D" --jq .id)+$bot@users.noreply.github.com"
   # This repository's pull request from that branch; one from a fork with
   # the same branch name does not count.
-  existing="$(gh pr list --repo "$repo" --head "$branch" --state all --json state,url,headRefOid,isCrossRepository \
-    --jq 'map(select(.isCrossRepository | not))[0] // empty | "\(.state) \(.headRefOid) \(.url)"')"
+  existing="$(gh pr list --repo "$repo" --head "$branch" --state all --json state,url,isCrossRepository \
+    --jq 'map(select(.isCrossRepository | not))[0] // empty | "\(.state) \(.url)"')"
   if [[ -n $existing ]]; then
-    read -r state sha url <<<"$existing"
+    read -r state url <<<"$existing"
     echo "$release has its pull request: $state $url"
-    if [[ $state == OPEN ]]; then start_ci "$sha"; fi
     exit 0
   fi
   # A branch without a pull request is left from a run that failed after
@@ -177,7 +174,7 @@ if [[ $mode != --pr ]]; then
 fi
 
 git add -- "${files[@]}"
-git -c user.name='github-actions[bot]' -c user.email="$bot_email" commit -q -m "$title"
+git -c user.name="$bot" -c user.email="$bot_email" commit -q -m "$title"
 # Forced: a branch that is there already is this workflow's (checked above).
 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
   push -q "https://github.com/$repo.git" "+HEAD:refs/heads/$branch"
@@ -199,7 +196,7 @@ body+="
 
 ## Testing
 
-CI on this branch builds and tests with the new archives on macOS, Linux and Windows. The Chromium workflow starts it: a pull request it opens starts no workflow by itself.
+CI on this branch builds and tests with the new archives on macOS, Linux and Windows.
 
 ## Checklist
 
@@ -213,10 +210,9 @@ Opened by the Chromium workflow (\`scripts/cef-pin.sh\`)."
 
 url="$(gh pr create --repo "$repo" --base main --head "$branch" --title "$title" --body "$body")"
 echo "$url"
-start_ci "$(git rev-parse HEAD)"
 
 # This workflow's pull requests for older releases are superseded.
-older="$(gh pr list --repo "$repo" --state open --author app/github-actions --json number,headRefName |
+older="$(gh pr list --repo "$repo" --state open --author "app/$app" --json number,headRefName |
   jq -r --arg b "$branch" '.[] | select((.headRefName | startswith("build/cef-")) and .headRefName != $b) | .number')"
 for number in $older; do
   gh pr close "$number" --repo "$repo" --delete-branch --comment "Superseded by $url."
