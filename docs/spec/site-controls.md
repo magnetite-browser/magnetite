@@ -244,12 +244,14 @@ Which search runs depends on the options:
 - Any other choice is searched by Magnetite in the page's text, in a
   script world of its own that the page's scripts cannot reach. The text is
   read as it is shown: hidden text is left out, white space counts as one
-  space, and each block (a paragraph, a cell, a list item, a button) stands
-  apart, so no match runs from one into the next. Open shadow roots are
-  searched too; frames, text fields and PDFs are not. Matches are marked in
-  Chromium's colours. Past 10,000 matches no more are marked, and the count
-  shows "10000+". The marks are part of the document, so the page's scripts
-  can see them; what was searched for they cannot.
+  space, characters that show nothing (soft hyphens, zero-width spaces) are
+  left out, and each block (a paragraph, a cell, a list item, a button)
+  stands apart, so no match runs from one into the next. Open shadow roots
+  are searched too; frames, text fields and PDFs are not. Matches are
+  marked in Chromium's colours. Past 10,000 matches no more are marked, and
+  the count shows "10000+". The marks are part of the document: the page's
+  scripts can read which text is marked, and so mostly what was searched
+  for. The search itself, a regular expression say, they never see.
 
 The bar stays while its page is on screen. It closes when the page is
 hidden (another tab, a peek over it), loads another document or closes.
@@ -395,6 +397,7 @@ Code: `crates/ui/web/src` (`AddressRow.tsx`, `SitePanel.tsx`,
 `app/screenshots.rs`, `capture.rs`), `crates/engine/src` (`site.rs`, `sitedata.rs`, `capture.rs`,
 `clipboard.rs` (Linux), `devdock.rs`, `device.rs`, `devtools_menu.js`, `devtools.rs`, `keys.rs`,
 `sitecode.rs`), `crates/ui/web/src/settings/SiteCodeSection.tsx`,
-`crates/ui/web/src/DeviceBar.tsx`. The order of cameras and microphones:
+`crates/ui/web/src/DeviceBar.tsx`. Find in page: `crates/engine/src/find.rs`,
+`crates/engine/src/find_page.js`, `crates/ui/web/src/FindBar.tsx`. The order of cameras and microphones:
 `crates/engine/src/device_order.rs`, `crates/ui/web/src/mediaDevices.ts`,
 `crates/ui/web/src/settings/DeviceOrder.tsx`.

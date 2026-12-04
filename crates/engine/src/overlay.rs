@@ -320,12 +320,20 @@ wrap_window_delegate! {
         }
         fn on_window_destroyed(&self, window: Option<&mut Window>) {
             let engine = Engine::global();
-            let mut inner = engine.lock();
-            let slot = self.slot.get(&mut inner);
-            if let (Some(w), Some(open)) = (window, slot.as_ref())
-                && View::from(open).is_same(Some(&mut View::from(&*w))) != 0
-            {
-                *slot = None;
+            let open = {
+                let mut inner = engine.lock();
+                let slot = self.slot.get(&mut inner);
+                let open = matches!((window, slot.as_ref()), (Some(w), Some(open))
+                    if View::from(open).is_same(Some(&mut View::from(&*w))) != 0);
+                if open {
+                    *slot = None;
+                }
+                open
+            };
+            // A find bar closed another way than `close_find` (Alt+F4, the
+            // window manager): its search ends with it.
+            if open && self.slot == Slot::Find {
+                engine.close_find(false);
             }
         }
         fn parent_window(

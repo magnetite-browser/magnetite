@@ -441,12 +441,23 @@ impl EngineDelegate for MagnetiteApp {
                     engine.content_print(c);
                 }
             }
+            // From the find bar, too: they act on the page it searches.
             EngineEvent::Shortcut {
-                shortcut: shortcut @ (Shortcut::Find | Shortcut::FindNext | Shortcut::FindPrevious),
+                shortcut:
+                    shortcut @ (Shortcut::Reload
+                    | Shortcut::HardReload
+                    | Shortcut::Back
+                    | Shortcut::Forward
+                    | Shortcut::ZoomIn
+                    | Shortcut::ZoomOut
+                    | Shortcut::ZoomReset
+                    | Shortcut::Find
+                    | Shortcut::FindNext
+                    | Shortcut::FindPrevious),
                 from,
             } => {
                 if let Some(c) = self.focused_content(from) {
-                    engine.content_find(c, shortcut);
+                    Self::page_command_on(engine, c, shortcut);
                 }
             }
             EngineEvent::Shortcut {

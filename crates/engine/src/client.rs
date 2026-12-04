@@ -832,7 +832,8 @@ wrap_command_handler! {
             }
             // A window Chromium opened itself (the DevTools of an extension
             // popup): its keys are its own, not commands for our tabs.
-            if self.kind == Kind::Stray { return 0; }
+            // Chromium's find bar in a mini window, run by us, is Chromium's.
+            if self.kind == Kind::Stray || crate::find::chromium_find_running() { return 0; }
             let shortcut = match keys::shortcut_for_chrome_command(command_id) {
                 keys::ChromeCommand::Pass => return 0,
                 keys::ChromeCommand::Drop => return 1,

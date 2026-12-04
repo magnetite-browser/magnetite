@@ -10,6 +10,9 @@
 //! other choice is searched by `find_page.js` in the page's main frame, in
 //! a world of its own. A page in a mini window keeps Chromium's find bar.
 
+use std::cell::Cell;
+use std::collections::HashSet;
+
 use cef::*;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -20,9 +23,7 @@ use crate::overlay::Slot;
 
 const URL: &str = "magnetite://ui/find";
 const WIDTH: i32 = 456;
-/// The bar's height; the notification panel moves this far down (and a
-/// margin) while the bar is open.
-pub(crate) const HEIGHT: i32 = 44;
+const HEIGHT: i32 = 44;
 /// Distance from the page's top and right edges.
 const MARGIN: i32 = 8;
 const SCRIPT: &str = include_str!("find_page.js");
@@ -72,13 +73,26 @@ pub(crate) struct FindState {
     query: FindQuery,
     /// The search that has the page's matches marked, if any.
     search: Option<Search>,
-    /// A request to the script is under way, and those to send once it is
-    /// answered, in order (at most one search, the latest).
-    busy: bool,
+    /// The pages with a request to the script under way, and the requests
+    /// to send to each once it is answered, in order (at most one new
+    /// search, the latest). A page that never answers holds up only itself.
+    busy: HashSet<ContentId>,
     queued: Vec<(ContentId, Value)>,
     /// Chromium's search went on to its first match by itself, after it
     /// found matches but none in front (`on_find_result`).
     stepped: bool,
+}
+
+thread_local! {
+    /// Chromium's find command runs for a mini window (`chromium_find_bar`):
+    /// it comes back through `on_chrome_command`, which lets it pass.
+    static CHROMIUM_FIND: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Whether the Chrome command under way is Chromium's find, run for a mini
+/// window: Chromium carries it out.
+pub(crate) fn chromium_find_running() -> bool {
+    CHROMIUM_FIND.get()
 }
 
 impl Engine {
@@ -121,7 +135,9 @@ impl Engine {
             self.content_browser_host(id),
             crate::keys::command_id_for(name),
         ) {
+            CHROMIUM_FIND.set(true);
             host.execute_chrome_command(command, WindowOpenDisposition::CURRENT_TAB);
+            CHROMIUM_FIND.set(false);
         }
     }
 
@@ -149,9 +165,11 @@ impl Engine {
             self.lock().find.page = Some((id, home));
             Some(self.create_overlay(bounds, URL, 10.0, true, true, Slot::Find, false))
         });
-        if made.flatten().is_some() {
+        if made.flatten() == Some(true) {
             // The notification panel makes room below it.
             self.place_notifications();
+        } else {
+            self.lock().find.page = None;
         }
     }
 
@@ -304,20 +322,21 @@ impl Engine {
         }
     }
 
-    /// Send `request` to the script in page `id`, after the one under way.
-    /// While another search waits, this one takes its place.
+    /// Send `request` to the script in page `id`, after the one under way
+    /// there. A new search, or the end of searching, takes the place of the
+    /// searches and steps still waiting; steps wait in line, each one counts.
     fn find_by_script(&self, id: ContentId, request: Value) {
         {
             let mut inner = self.lock();
             let find = &mut inner.find;
-            if find.busy {
-                if request["op"] == "find" {
-                    find.queued.retain(|(_, r)| r["op"] != "find");
+            if find.busy.contains(&id) {
+                if request["next"] != true {
+                    find.queued.retain(|(p, r)| *p != id || r["op"] != "find");
                 }
                 find.queued.push((id, request));
                 return;
             }
-            find.busy = true;
+            find.busy.insert(id);
         }
         let searched = request["op"] == "find";
         self.run_find_script(
@@ -325,10 +344,15 @@ impl Engine {
             &request,
             Box::new(move |result| {
                 let engine = Engine::global();
-                let queued = {
+                let queued: Vec<_> = {
                     let mut inner = engine.lock();
-                    inner.find.busy = false;
-                    std::mem::take(&mut inner.find.queued)
+                    let find = &mut inner.find;
+                    find.busy.remove(&id);
+                    let (mine, others) = std::mem::take(&mut find.queued)
+                        .into_iter()
+                        .partition(|(p, _)| *p == id);
+                    find.queued = others;
+                    mine
                 };
                 // A newer request answers instead.
                 let newer = !queued.is_empty();
@@ -422,7 +446,7 @@ impl Engine {
                 .flatten()?;
             if let Some(window) = &window {
                 window.set_bounds(Some(&bounds));
-                crate::floatbar::show_quietly(window);
+                show_above(window);
             }
             Some(())
         });
@@ -445,9 +469,18 @@ impl Engine {
             || (win.split.as_ref()).is_some_and(|t| t.pane_count() > 1 && t.contains(&id))
     }
 
-    /// Where the bar goes over page `id`: its top right corner.
+    /// Where the bar goes over page `id` in the current window: its top
+    /// right corner. Of the web panel, the panel's own, not that of its
+    /// window, which on Linux holds the grip beside it.
     fn find_bounds(&self, id: ContentId) -> Option<Rect> {
-        let page = self.content_bounds(id)?;
+        let panel = {
+            let inner = self.lock();
+            (inner.win.web_panel == Some(id)).then_some(inner.win.web_panel_width)
+        };
+        let page = match panel {
+            Some(width) => self.web_panel_place(width),
+            None => self.content_bounds(id)?,
+        };
         let width = WIDTH.min(page.width - 2 * MARGIN).max(200);
         Some(Rect {
             x: page.x + page.width - width - MARGIN,
@@ -457,10 +490,32 @@ impl Engine {
         })
     }
 
-    /// Whether the find bar is open (or opening) in the current window.
-    pub(crate) fn find_bar_here(&self) -> bool {
-        let inner = self.lock();
-        inner.find.page.is_some_and(|(_, w)| w == inner.current)
+    /// Where the find bar is, if it is open (or opening) in the current
+    /// window.
+    pub(crate) fn find_bar_here(&self) -> Option<Rect> {
+        let page = {
+            let inner = self.lock();
+            (inner.find.page)
+                .filter(|(_, w)| *w == inner.current)
+                .map(|(id, _)| id)
+        };
+        self.find_bounds(page?)
+    }
+}
+
+/// Show the bar above its page, without taking the keyboard from where it
+/// is. (Not `floatbar::show_quietly`: the bar is a new window each time it
+/// opens, and that one keeps a note of every window it shows on macOS.)
+fn show_above(window: &Window) {
+    #[cfg(target_os = "macos")]
+    crate::mac::without_taking_focus(|| {
+        window.show();
+        window.bring_to_top();
+    });
+    #[cfg(not(target_os = "macos"))]
+    {
+        window.show();
+        window.bring_to_top();
     }
 }
 

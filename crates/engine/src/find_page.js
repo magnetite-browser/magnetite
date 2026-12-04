@@ -1,8 +1,9 @@
 // Find in page with the options Chromium's own search lacks: whole word,
 // diacritics, regular expressions (`find.rs`). Runs in a world of its own in
-// the page's main frame, apart from the page's scripts, which therefore
-// never see what is searched for; they can see the highlights, which are
-// part of the document. Each call is `(<this function>)(request)`:
+// the page's main frame, apart from the page's scripts: they never see the
+// search or this script's state. The highlights are part of the document,
+// though: a page that reads them sees which text was found, and so mostly
+// what was searched for. Each call is `(<this function>)(request)`:
 //
 //   { op: "find", text, match_case, whole_word, diacritics, regex, forward, next }
 //       next: go to the next (forward) or previous match of the search on
@@ -13,8 +14,10 @@
 //       the page's selection, as Chromium does when its find bar closes.
 //
 // The page's text is read as it is shown: hidden text is left out, runs of
-// white space are one space, and blocks (paragraphs, cells, list items)
-// are lines apart, so no match runs from one block into the next.
+// white space are one space, characters that show nothing (soft hyphens,
+// zero-width spaces and joiners) are left out, and blocks (paragraphs,
+// cells, list items) are lines apart, so no match runs from one block
+// into the next.
 (request) => {
   const ALL = "magnetite-find";
   const ACTIVE = "magnetite-find-active";
@@ -32,6 +35,10 @@
   // Letters with a stroke, which Unicode does not take apart into a letter
   // and a mark.
   const STROKES = { "ł": "l", "Ł": "L", "ø": "o", "Ø": "O", "đ": "d", "Đ": "D", "ħ": "h", "Ħ": "H" };
+  // Characters that show nothing where they are: the soft hyphen in
+  // "Donau&shy;dampf&shy;schiff", zero-width spaces and joiners.
+  const UNSEEN = /[­​-‍⁠﻿]/g;
+  const isUnseen = (c) => c === 0xad || (c >= 0x200b && c <= 0x200d) || c === 0x2060 || c === 0xfeff;
   const WORD = "[\\p{L}\\p{N}\\p{M}_]";
 
   const state = (globalThis.__magnetiteFind ??= { key: "", ranges: [], active: -1, capped: false, sheet: null });
@@ -50,14 +57,13 @@
   const foldAll = (s) => Array.from(s, fold).join("");
   const isSpace = (c) => c === 32 || (c >= 9 && c <= 13) || c === 0xa0 || c === 0x202f || c === 0x3000 || (c >= 0x2000 && c <= 0x200a);
 
-  /** The text nodes on screen under `root`, in document order; `null` for a line break. */
+  /** The text nodes and line breaks (`<br>`) under `root`, in document order. */
   function textNodes(root, out) {
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
       acceptNode: (n) => (n.nodeType === 1 && SKIP.has(n.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     });
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (n.nodeType === 3) out.push(n);
-      else if (n.nodeName === "BR") out.push(null);
+      if (n.nodeType === 3 || n.nodeName === "BR") out.push(n);
       else if (n.shadowRoot) textNodes(n.shadowRoot, out);
     }
     return out;
@@ -115,8 +121,8 @@
       if (text && !text.endsWith("\n")) push("\n", node.at(-1), to.at(-1), to.at(-1));
     };
     for (const t of textNodes(document.body ?? document.documentElement, [])) {
-      if (t === null) {
-        breakLine();
+      if (t.nodeType === 1) {
+        if (isShown(t)) breakLine();
         continue;
       }
       const parent = t.parentElement ?? t.parentNode?.host;
@@ -133,6 +139,9 @@
         const width = c > 0xffff ? 2 : 1;
         if (isSpace(c)) {
           if (text && !text.endsWith(" ") && !text.endsWith("\n")) push(" ", n, i, i + 1);
+        } else if (isUnseen(c)) {
+          // Part of the character before it, as a lone accent is.
+          if (node.at(-1) === n) to[to.length - 1] = i + width;
         } else if (c < 0x80 || !withoutMarks) {
           push(data.slice(i, i + width), n, i, i + width);
         } else {
@@ -149,7 +158,9 @@
 
   /** The search as a regular expression, or a message why it is none. */
   function pattern(r) {
-    let source = r.regex ? r.text : r.text.replace(/\s+/g, " ").replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+    let source = r.regex
+      ? r.text
+      : r.text.replace(UNSEEN, "").replace(/\s+/g, " ").replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
     if (!r.diacritics) source = foldAll(source);
     if (r.whole_word) {
       // A match may not begin or end inside a word: where its first (last)
@@ -200,14 +211,20 @@
     if (typeof re === "string") return { error: re };
     const page = readPage(!r.diacritics);
     const ranges = state.ranges;
-    for (const m of page.text.matchAll(re)) {
-      if (!m[0]) continue;
+    const text = page.text;
+    for (let m = re.exec(text); m; m = re.exec(text)) {
+      const first = m.index;
+      // Empty, or running from one block into the next (`foo\s+bar`): on
+      // from the next character, where a match may still begin.
+      if (!m[0] || m[0].includes("\n")) {
+        re.lastIndex = first + (text.codePointAt(first) > 0xffff ? 2 : 1);
+        continue;
+      }
       if (ranges.length === MAX) {
         state.capped = true;
         break;
       }
-      const first = m.index;
-      const last = m.index + m[0].length - 1;
+      const last = first + m[0].length - 1;
       const range = document.createRange();
       range.setStart(page.nodes[page.node[first]], page.from[first]);
       range.setEnd(page.nodes[page.node[last]], page.to[last]);

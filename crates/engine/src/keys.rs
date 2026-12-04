@@ -338,6 +338,11 @@ pub fn shortcut_for_chrome_command(command_id: i32) -> ChromeCommand {
         ("IDC_SELECT_LAST_TAB", Shortcut::SelectTab(9)),
         ("IDC_COPY_URL", Shortcut::CopyLink),
         ("IDC_PRINT", Shortcut::Print),
+        // Chromium's find keys (F3, Shift+F3 outside macOS) open our find
+        // bar, not Chromium's (`find.rs`).
+        ("IDC_FIND", Shortcut::Find),
+        ("IDC_FIND_NEXT", Shortcut::FindNext),
+        ("IDC_FIND_PREVIOUS", Shortcut::FindPrevious),
         ("IDC_SHOW_HISTORY", Shortcut::History),
         // DevTools open through us, so they dock and get our menu items.
         ("IDC_DEV_TOOLS", Shortcut::ToggleDevTools),

@@ -54,13 +54,15 @@ export function FindBar() {
     void send({ cmd: "find", query: next, forward: true });
   };
   const step = (forward: boolean) => void send({ cmd: "find", query, forward, next: true });
+  // Enter and Esc that end a composition (Japanese, Chinese input) are the
+  // input method's.
   const onTextKey = (e: KeyboardEvent) => {
-    if (e.key !== "Enter") return;
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
     e.preventDefault();
     step(!e.shiftKey);
   };
   const onKey = (e: KeyboardEvent) => {
-    if (e.key !== "Escape") return;
+    if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
     e.preventDefault();
     void send({ cmd: "find_close" });
   };

@@ -717,6 +717,8 @@ impl Engine {
         // The outline follows the resized page.
         let focus = self.lock().win.focused_pane;
         self.update_focus_ring(focus);
+        // So does a find bar.
+        self.place_find();
     }
 
     /// Place the pages of `tree` in the content area.
@@ -923,6 +925,8 @@ impl Engine {
             self.raise_hidden_sidebar(true);
         }
         hide_before();
+        // Raised over by the panel: the find bar and the notifications.
+        self.place_floats();
         view.request_focus();
         self.raise_peek(true);
     }
@@ -1190,6 +1194,8 @@ impl Engine {
         // The button of the page behind the tabs moved with it.
         #[cfg(not(target_os = "macos"))]
         self.apply_drag_regions();
+        // A find bar over the panel, too.
+        self.place_find();
         if done {
             self.emit(EngineEvent::WebPanelResized { id, width });
             // A drag or double click on the strip, which took the keyboard
