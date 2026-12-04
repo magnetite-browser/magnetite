@@ -102,7 +102,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   the H.264, AAC and HEVC decoders and the H.264 encoder are on
   (`proprietary_codecs`, `ffmpeg_branding=Chrome`), and CEF carries
   Magnetite's changes to it: the commits on top of CEF's own in the
-  magnetite-cef commit the release names (in a release up to `156.0.31-17`,
+  magnetite-cef commit the release names (in a release up to `156.0.31-15`,
   that commit's `patches/` folder).
 - **Copyleft code inside the CEF library.** It contains code under the LGPL
   (FFmpeg and libusb, LGPL-2.1-or-later; Blink's WebKit-derived code,
