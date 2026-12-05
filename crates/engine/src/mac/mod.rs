@@ -11,6 +11,8 @@
 //! window without the keyboard, and helpers for the
 //! child modules:
 //!
+//! - `audio_decoder`: the system's AAC decoder, reachable inside a page's
+//!   sandbox;
 //! - `chrome`: our child windows over the page area (drag strip, peek
 //!   backdrop, the hidden sidebar's edge, split dividers);
 //! - `default_browser`: whether Magnetite opens links from other apps;
@@ -26,6 +28,7 @@
 //! screen rectangles have a top-left origin; `screen_rect` turns them into
 //! AppKit's, whose origin is the primary screen's bottom-left.
 
+pub(crate) mod audio_decoder;
 mod chrome;
 mod default_browser;
 mod drag;
