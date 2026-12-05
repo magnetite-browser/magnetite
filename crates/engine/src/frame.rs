@@ -226,8 +226,8 @@ impl Engine {
     /// Height of the developer bar (`magnetite://ui/devbar`).
     pub const DEV_BAR_HEIGHT: i32 = 36;
 
-    /// Keep the window-drag strip along the top of the page area, above the
-    /// page windows (see `mac::set_grab_strip`).
+    /// Keep the current window's drag strip along the top of its page area,
+    /// above the page windows (see `mac::set_grab_strip`).
     pub(crate) fn update_grab_strip(&self) {
         let Some(window) = self.frame_window() else {
             return;
@@ -238,7 +238,7 @@ impl Engine {
             ..panel
         };
         #[cfg(target_os = "macos")]
-        crate::mac::set_grab_strip(window.window_handle(), &strip);
+        crate::mac::set_grab_strip(self.current_window(), window.window_handle(), &strip);
         #[cfg(not(target_os = "macos"))]
         let _ = (window, strip);
         self.update_edge_zone();

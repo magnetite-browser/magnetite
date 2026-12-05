@@ -44,13 +44,15 @@ define_class!(
 );
 
 thread_local! {
-    static GRAB_STRIP: std::cell::RefCell<Option<Retained<objc2_app_kit::NSWindow>>> = const { std::cell::RefCell::new(None) };
+    /// The drag strip of each window.
+    static GRAB_STRIPS: std::cell::RefCell<std::collections::HashMap<WindowId, Retained<objc2_app_kit::NSWindow>>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
-/// Put the drag strip at `at` (CEF screen coordinates: top-left origin, DIP)
-/// and above the other child windows of the window whose content view is
-/// `frame_handle`.
-pub fn set_grab_strip(frame_handle: cef::sys::cef_window_handle_t, at: &cef::Rect) {
+/// Put window `win`'s drag strip at `at` (CEF screen coordinates: top-left
+/// origin, DIP) and above the other child windows of the window whose
+/// content view is `frame_handle`.
+pub fn set_grab_strip(win: WindowId, frame_handle: cef::sys::cef_window_handle_t, at: &cef::Rect) {
     use objc2_app_kit::NSView;
     let Some(mtm) = MainThreadMarker::new() else {
         return;
@@ -63,17 +65,20 @@ pub fn set_grab_strip(frame_handle: cef::sys::cef_window_handle_t, at: &cef::Rec
     let (Some(frame_window), Some(rect)) = (view.window(), screen_rect(mtm, at)) else {
         return;
     };
-    GRAB_STRIP.with(|g| {
-        let mut g = g.borrow_mut();
-        let strip = g.get_or_insert_with(|| {
-            let win = borderless_window(mtm, rect, false);
+    GRAB_STRIPS.with(|strips| {
+        let mut strips = strips.borrow_mut();
+        // The strips of frames that closed, or were left out as their frame
+        // went off screen, go: one is made again when needed.
+        strips.retain(|_, strip| strip.parentWindow().is_some());
+        let strip = strips.entry(win).or_insert_with(|| {
+            let strip = borderless_window(mtm, rect, false);
             // Catch clicks even though nothing is drawn.
-            win.setIgnoresMouseEvents(false);
+            strip.setIgnoresMouseEvents(false);
             // SAFETY: initWithFrame: is NSView's designated initialiser.
             let grab: Retained<MagnetiteGrabView> =
                 unsafe { msg_send![MagnetiteGrabView::alloc(mtm), initWithFrame: rect] };
-            win.setContentView(Some(&grab));
-            win
+            strip.setContentView(Some(&grab));
+            strip
         });
         strip.setFrame_display(rect, false);
         // Attaching orders the strip in; never show it without its frame.
