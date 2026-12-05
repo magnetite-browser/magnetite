@@ -423,7 +423,7 @@ impl EngineDelegate for MagnetiteApp {
                 from,
             } => {
                 let result = self.copy_link(engine, from, LinkVariant::Clean);
-                Self::ui_call(engine, "copied", &result);
+                self.show_copied(engine, &result);
             }
             EngineEvent::Shortcut {
                 shortcut: Shortcut::Capture,

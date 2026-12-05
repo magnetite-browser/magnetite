@@ -2,7 +2,6 @@
 //! one, pinning.
 
 use magnetite_engine::Engine;
-use serde_json::json;
 
 use super::MagnetiteApp;
 
@@ -18,11 +17,7 @@ impl MagnetiteApp {
     pub(super) fn open_extension(&self, engine: &Engine, id: &str) {
         match self.focused_content(None) {
             Some(c) => engine.open_extension(c, id),
-            None => Self::ui_call(
-                engine,
-                "notice",
-                &json!({ "text": magnetite_ui::t!("app.notices.extension_needs_page") }),
-            ),
+            None => self.notice(engine, magnetite_ui::t!("app.notices.extension_needs_page")),
         }
     }
 

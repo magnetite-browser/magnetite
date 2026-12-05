@@ -106,7 +106,7 @@ impl MagnetiteApp {
             | Shortcut::FindPrevious => Self::page_command_on(engine, id, shortcut),
             Shortcut::CopyLink => {
                 let result = self.copy_link(engine, Some(id), LinkVariant::Clean);
-                Self::ui_call(engine, "copied", &result);
+                self.show_copied(engine, &result);
             }
             Shortcut::Print => engine.content_print(id),
             Shortcut::ToggleDevTools => self.toggle_devtools(engine, Some(id)),

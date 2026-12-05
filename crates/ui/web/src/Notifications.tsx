@@ -1,7 +1,8 @@
 // The notification panel (magnetite://ui/notifications): a small window at
 // the top right of the page area that never takes the keyboard. It shows
 // what sites on screen ask permission for, a new Magnetite version, running
-// downloads and ones that just ended, sizes its window to fit, and closes it
+// downloads and ones that just ended, and the app's short messages while the
+// sidebar is hidden ("Link copied"). It sizes its window to fit and closes it
 // (height 0) when there is nothing left.
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import {
@@ -32,15 +33,18 @@ import {
 import {
   applyAppearance,
   onDownloads,
+  onPanelNote,
   onPrompts,
   onUpdate,
   send,
   type DownloadEntry,
+  type PanelNote,
   type PermissionPrompt,
   type PromptAnswer,
   type PromptKind,
   type UpdateStatus,
 } from "./bridge";
+import { statusText } from "./AddressRow";
 import { FileName, REVEAL, size } from "./DownloadsView";
 import { t } from "./i18n";
 
@@ -48,6 +52,8 @@ import { t } from "./i18n";
 const LINGER = 6;
 /** At most this many cards at once (newest first). */
 const MAX = 3;
+/** Milliseconds a short message stays after the pointer left it, as in the sidebar. */
+const NOTE_MS = 3000;
 
 export function Notifications() {
   const [items, setItems] = useState<DownloadEntry[]>([]);
@@ -68,6 +74,15 @@ export function Notifications() {
   const [updateClosed, setUpdateClosed] = useState<string | null>(null);
   const [prompts, setPrompts] = useState<PermissionPrompt[]>([]);
   useEffect(() => onPrompts(setPrompts), []);
+  // The app's short message while the sidebar is hidden; the pointer on it holds it.
+  const [note, setNote] = useState<PanelNote | null>(null);
+  const noteTimer = useRef(0);
+  const showNote = (n: PanelNote) => {
+    setNote(n);
+    window.clearTimeout(noteTimer.current);
+    noteTimer.current = window.setTimeout(() => setNote(null), n.ms);
+  };
+  useEffect(() => onPanelNote(showNote), []);
   useEffect(
     () =>
       onUpdate(({ status }) => {
@@ -123,7 +138,7 @@ export function Notifications() {
   // Measured on every render; 0 closes the window.
   useLayoutEffect(() => {
     if (!loaded) return;
-    const height = (prompts.length || shown.length || updateCard) && root.current ? Math.ceil(root.current.getBoundingClientRect().height) : 0;
+    const height = (prompts.length || shown.length || updateCard || note) && root.current ? Math.ceil(root.current.getBoundingClientRect().height) : 0;
     if (height !== reported.current) {
       reported.current = height;
       send({ cmd: "notifications_resize", height });
@@ -172,8 +187,24 @@ export function Notifications() {
       {shown.map((d) => (
         <DownloadCard key={d.id} d={d} layout={layout} onClose={() => close(d.id)} />
       ))}
+      {/* Last, so the cards with buttons that act never move for it. */}
+      {note && (
+        <div className="note short" role="status" onMouseEnter={() => window.clearTimeout(noteTimer.current)} onMouseLeave={() => showNote({ ...note, ms: NOTE_MS })}>
+          <span className="note-title">{noteText(note)}</span>
+          {"copied" in note && note.copied.copied && note.copied.variant === "clean" && !!note.copied.removed && (
+            <button className="link" onClick={async () => showNote({ copied: await send({ cmd: "copy_link", variant: "original" }), ms: NOTE_MS })}>{t("page.address.copy_original_short")}</button>
+          )}
+        </div>
+      )}
     </div>
   );
+}
+
+/** A short message in words. Away from the address row, a plain copy says what it copied. */
+function noteText(note: PanelNote): string {
+  if ("text" in note) return note.text;
+  const r = note.copied;
+  return r.copied && r.variant === "clean" && !r.removed ? t("app.notices.link_copied") : statusText(r);
 }
 
 /** What each kind of permission lets a site do, and its icon. */

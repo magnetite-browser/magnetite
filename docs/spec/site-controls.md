@@ -34,7 +34,10 @@ outline the row. The chip's tooltip lists every state.
   switches the removal off.
 - A status line under the row confirms for 3 seconds, longer while the
   pointer rests on it: "Copied", "Copied · 2 trackers removed" with a "Copy
-  original" button, or "Could not copy".
+  original" button, or "Could not copy". Where the row is not on screen (the
+  sidebar hidden without the top bar, or a peek's row in its place), the
+  notification panel at the top right of the page area says the same, a
+  plain copy as "Link copied".
 
 ## Site panel
 

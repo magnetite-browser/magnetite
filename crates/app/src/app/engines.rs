@@ -70,7 +70,7 @@ impl MagnetiteApp {
         engine.content_load_url(id, url);
         let name = Engine::system_engine_name().0;
         let text = magnetite_ui::t!("app.system_engine.moved", site = site, engine = name);
-        Self::ui_call(engine, "notice", &json!({ "text": text }));
+        self.notice(engine, &text);
     }
 
     /// Site panel: whether the system's engine shows the site of the page

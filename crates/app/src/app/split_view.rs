@@ -5,7 +5,6 @@ use std::collections::HashMap;
 
 use magnetite_core::split::{Side, SplitNode};
 use magnetite_engine::{ContentId, Engine};
-use serde_json::json;
 
 use crate::lock;
 
@@ -66,11 +65,7 @@ impl MagnetiteApp {
             self.close_peek(engine);
         }
         if !added && full {
-            Self::ui_call(
-                engine,
-                "notice",
-                &json!({ "text": magnetite_ui::t!("app.notices.split_full") }),
-            );
+            self.notice(engine, magnetite_ui::t!("app.notices.split_full"));
         }
         self.present(engine);
     }

@@ -806,8 +806,8 @@ pub(super) enum UiCommand {
         profile: String,
     },
     /// Copy the focused page's link: clean (trackers removed), original or
-    /// Markdown. `notify`: also tell the sidebar, for a caller that is gone
-    /// before the answer arrives (the command bar).
+    /// Markdown. `notify`: also show the result (`show_copied`), for a
+    /// caller that is gone before the answer arrives (the command bar).
     CopyLink {
         #[serde(default)]
         variant: LinkVariant,
@@ -1261,6 +1261,9 @@ pub(super) enum UiCommand {
     FindClose,
     /// The permission prompts the notification panel shows.
     PermissionPrompts,
+    /// The short message the notification panel shows now, if any
+    /// (`MagnetiteApp::panel_note`).
+    PanelNote,
     /// The answer to permission prompt `id` (notification panel only).
     AnswerPermission {
         id: String,
@@ -1740,7 +1743,7 @@ impl MagnetiteApp {
                     Ok(_) => t!("app.notices.copy_failed").to_string(),
                     Err(e) => e.to_string(),
                 };
-                Self::ui_call(engine, "notice", &json!({ "text": text }));
+                self.notice(engine, &text);
             }
             UiCommand::ReadShared { url } => {
                 return Ok(json!({ "folder": crate::state::read_shared(&url).ok() }));
@@ -1752,7 +1755,7 @@ impl MagnetiteApp {
                     Err(e) => e.to_string(),
                 };
                 self.push_state(engine);
-                Self::ui_call(engine, "notice", &json!({ "text": text }));
+                self.notice(engine, &text);
                 return Ok(json!({ "added": added.is_ok() }));
             }
             UiCommand::SetFolderIcon { id, icon } => {
@@ -2933,7 +2936,7 @@ impl MagnetiteApp {
                     .and_then(|f| downloads::open(&f, reveal).map_err(|_| ()));
                 if opened.is_err() {
                     let text = t!("app.notices.file_gone");
-                    Self::ui_call(engine, "notice", &json!({ "text": text }));
+                    self.notice(engine, text);
                     self.show_downloads(engine);
                 }
             }
@@ -2948,7 +2951,7 @@ impl MagnetiteApp {
                 } else {
                     t!("app.notices.copy_failed")
                 };
-                Self::ui_call(engine, "notice", &json!({ "text": text }));
+                self.notice(engine, text);
             }
             UiCommand::CopyDownload { id, what } => {
                 let file = self.with_state(|s| s.downloads.file(&id).map(Path::to_path_buf));
@@ -2966,7 +2969,7 @@ impl MagnetiteApp {
                     }
                     (Some(_), _) => t!("app.notices.copy_failed"),
                 };
-                Self::ui_call(engine, "notice", &json!({ "text": text }));
+                self.notice(engine, text);
             }
             UiCommand::ControlDownload { id, what } => {
                 let running = self.with_state(|s| {
@@ -2993,7 +2996,7 @@ impl MagnetiteApp {
                 let trashed = file.is_some_and(|f| magnetite_engine::move_to_trash(&f).is_ok());
                 if !trashed {
                     let text = t!("app.notices.trash_failed");
-                    Self::ui_call(engine, "notice", &json!({ "text": text }));
+                    self.notice(engine, text);
                 }
                 // The entry stays and shows the file as deleted.
                 self.show_downloads(engine);
@@ -3027,7 +3030,7 @@ impl MagnetiteApp {
                     });
                 } else {
                     let text = t!("app.notices.retry_failed");
-                    Self::ui_call(engine, "notice", &json!({ "text": text }));
+                    self.notice(engine, text);
                 }
                 self.show_downloads(engine);
             }
@@ -3064,7 +3067,7 @@ impl MagnetiteApp {
                 if saved.is_some() {
                     self.push_state(engine);
                 }
-                Self::ui_call(engine, "notice", &json!({ "text": text }));
+                self.notice(engine, &text);
                 return Ok(json!({ "saved": saved.is_some() }));
             }
             UiCommand::MoveToBookmarks { id } => {
@@ -3075,7 +3078,7 @@ impl MagnetiteApp {
                 });
                 let Some((moved, space)) = moved.filter(|(m, _)| !m.tabs.is_empty()) else {
                     let text = t!("app.notices.bookmark_not_moved");
-                    Self::ui_call(engine, "notice", &json!({ "text": text }));
+                    self.notice(engine, text);
                     return Ok(json!({ "moved": 0 }));
                 };
                 // Each leaves as "Remove from pinned tabs" takes it: it is
@@ -3096,7 +3099,7 @@ impl MagnetiteApp {
                 } else {
                     t!("app.notices.bookmark_moved", space = space)
                 };
-                Self::ui_call(engine, "notice", &json!({ "text": text }));
+                self.notice(engine, &text);
                 return Ok(json!({ "moved": moved.tabs.len() }));
             }
             UiCommand::OpenBookmark { id, background } => {
@@ -3143,6 +3146,7 @@ impl MagnetiteApp {
             } => engine.find(&query, forward, next),
             UiCommand::FindClose => engine.close_find(true),
             UiCommand::PermissionPrompts => return Ok(self.prompts_json()),
+            UiCommand::PanelNote => return Ok(json!({ "note": self.panel_note_now() })),
             UiCommand::AnswerPermission { id, answer } => {
                 let Ok(id) = id.parse::<u64>() else {
                     return Ok(json!({ "ok": false }));
@@ -3323,7 +3327,7 @@ impl MagnetiteApp {
             UiCommand::CopyLink { variant, notify } => {
                 let result = self.copy_link(engine, None, variant);
                 if notify {
-                    Self::ui_call(engine, "copied", &result);
+                    self.show_copied(engine, &result);
                 }
                 return Ok(result);
             }
@@ -3366,7 +3370,7 @@ impl MagnetiteApp {
                     } else {
                         t!("app.notices.no_capture")
                     };
-                    Self::ui_call(engine, "notice", &json!({ "text": text }));
+                    self.notice(engine, text);
                 }
                 return Ok(json!({ "copied": copied }));
             }
@@ -3485,7 +3489,7 @@ impl MagnetiteApp {
             UiCommand::DevRecordFile { reveal } => {
                 let text = self.record_file(engine, reveal);
                 if !text.is_empty() {
-                    Self::ui_call(engine, "notice", &json!({ "text": text }));
+                    self.notice(engine, text);
                 }
             }
             UiCommand::SetZoom { percent } => {

@@ -499,6 +499,11 @@ the sidebar is hidden, so the sidebar that slides out has them, in its title
 band. With the top bar on they stay in the top bar. The gap above the pages
 still drags the window.
 
+The sidebar's short messages ("Split view holds up to four pages", "Saved to
+the bookmarks of …") show in the notification panel at the top right of the
+page area while it is hidden: for 3 seconds, longer while the pointer rests
+on them.
+
 Dragging the sidebar's edge towards the pages sets its width (220 to 360 points, 264 by
 default; double-click resets). Settings → Appearance has the width too, plus
 text size (85 to 130 %), row density (compact, comfortable, spacious), the

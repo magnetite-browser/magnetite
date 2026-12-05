@@ -922,7 +922,7 @@ impl MagnetiteApp {
                         engine.forget_contexts(std::slice::from_ref(&moved.to.id));
                     }
                     let text = magnetite_ui::t!("app.notices.isolated_not_moved");
-                    Self::ui_call(engine, "notice", &serde_json::json!({ "text": text }));
+                    app.notice(engine, text);
                     return;
                 }
                 for c in app.with_state(|s| s.move_isolated(&moved)) {

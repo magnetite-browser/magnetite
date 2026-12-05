@@ -40,7 +40,8 @@ export function shownAddress(url: string): string {
 /** The copy menu's size as a window (three rows of `ContextMenu`). */
 const COPY_MENU = { width: 208, height: 8 + 3 * 28 };
 
-function statusText(r: CopyResult): string {
+/** What copying a link did, in words (the address row's status line, the notification panel). */
+export function statusText(r: CopyResult): string {
   if (!r.copied) return t("page.copy_status.failed");
   if (r.variant === "original") return t("page.copy_status.original");
   if (r.variant === "markdown") return t("page.copy_status.markdown");

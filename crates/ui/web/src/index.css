@@ -676,6 +676,10 @@ button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
 @keyframes note-slide { from { left: -30%; } to { left: 100%; } }
 .note-actions { display: flex; gap: 6px; margin-top: 8px; }
 .note-close { position: absolute; top: 10px; right: 10px; }
+/* A short message (`PanelNote`): its text, wrapped, and at most one link. */
+.note.short { align-items: center; padding: 12px 16px; }
+.note.short .note-title { flex: 1; white-space: normal; }
+.note.short .link { color: var(--fg); font-size: 12.5px; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .prompt .note-title { white-space: normal; overflow-wrap: anywhere; }
 .prompt .note-detail { color: var(--secondary); }
 

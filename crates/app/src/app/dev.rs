@@ -373,7 +373,7 @@ impl MagnetiteApp {
             }
             Some(Do::Full) => {
                 let text = magnetite_ui::t!("app.notices.split_full");
-                return Self::ui_call(engine, "notice", &json!({ "text": text }));
+                return self.notice(engine, text);
             }
             None => return,
         }

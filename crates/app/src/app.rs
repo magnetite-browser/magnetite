@@ -110,6 +110,9 @@ pub struct MagnetiteApp {
     /// The menu the menu window shows (`UiCommand::MenuWindow`), as the
     /// sidebar sent it.
     menu_window: Mutex<Value>,
+    /// The last short message for the notification panel and when it was
+    /// sent (`panel_note`).
+    panel_note: Mutex<Option<(Value, std::time::Instant)>>,
 }
 
 /// The cameras and microphones connected now, as Chromium names them, for
@@ -162,6 +165,9 @@ struct Prompts {
 /// expects (on its own content under the card) cannot have it grant itself
 /// a permission.
 const PROMPT_SETTLE: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// How long a short message shows, as in the sidebar.
+const NOTE_MS: u64 = 3000;
 
 /// The page of the first start: sync, import, a few keys (`Welcome.tsx`).
 const WELCOME_URL: &str = "magnetite://ui/welcome";
@@ -312,6 +318,7 @@ impl MagnetiteApp {
             selected_tabs: Mutex::default(),
             media_devices: Mutex::default(),
             menu_window: Mutex::default(),
+            panel_note: Mutex::default(),
         }
     }
 
@@ -544,6 +551,52 @@ impl MagnetiteApp {
         engine.ui_eval(&format!(
             "window.__magnetite && window.__magnetite.{method}({arg})"
         ));
+    }
+
+    /// Show the user short message `text` ("Split view holds up to four
+    /// pages"): in the sidebar while it is on screen, else in the
+    /// notification panel over the page.
+    fn notice(&self, engine: &Engine, text: &str) {
+        if engine.sidebar_visible() || engine.float_sidebar_shown() {
+            Self::ui_call(engine, "notice", &json!({ "text": text }));
+        } else {
+            self.panel_note(engine, json!({ "text": text }));
+        }
+    }
+
+    /// Show what copying a page's link did (`copy_link`): in the address
+    /// row while one is on screen (the top bar's, else the sidebar's; a
+    /// peek's controls take its place), else in the notification panel.
+    fn show_copied(&self, engine: &Engine, result: &Value) {
+        let row =
+            engine.top_bar_visible() || engine.sidebar_visible() || engine.float_sidebar_shown();
+        if row && self.with_state(|s| s.peek().is_none()) {
+            Self::ui_call(engine, "copied", result);
+        } else {
+            self.panel_note(engine, json!({ "copied": result }));
+        }
+    }
+
+    /// Show `note` in the notification panel for `NOTE_MS`. A panel that
+    /// opens for it asks for it once its page is up (`panel_note_now`).
+    fn panel_note(&self, engine: &Engine, note: Value) {
+        *lock(&self.panel_note) = Some((note, std::time::Instant::now()));
+        engine.ensure_notifications();
+        if let Some(note) = self.panel_note_now() {
+            engine.notifications_eval(&format!(
+                "window.__magnetite && window.__magnetite.panelNote({note})"
+            ));
+        }
+    }
+
+    /// The short message the notification panel shows now, with the
+    /// milliseconds it has left (`ms`); `None` once its time is up.
+    fn panel_note_now(&self) -> Option<Value> {
+        let (mut note, at) = lock(&self.panel_note).clone()?;
+        let shown = u64::try_from(at.elapsed().as_millis()).unwrap_or(u64::MAX);
+        let ms = NOTE_MS.checked_sub(shown).filter(|ms| *ms > 0)?;
+        note["ms"] = json!(ms);
+        Some(note)
     }
 
     /// The page a command acts on: the page window a key came from, else the

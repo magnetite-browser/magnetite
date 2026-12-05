@@ -242,7 +242,7 @@ impl MagnetiteApp {
             Shortcut::DevReset => self.dev_reset(engine, None),
             Shortcut::CopyLink => {
                 let result = self.copy_link(engine, None, LinkVariant::Clean);
-                Self::ui_call(engine, "copied", &result);
+                self.show_copied(engine, &result);
             }
             Shortcut::Capture => self.capture_start(engine, None),
             Shortcut::NewSplit => {
