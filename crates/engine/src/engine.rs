@@ -299,9 +299,10 @@ pub(crate) struct Inner {
     /// How long the pointer rests in the hidden sidebar's hover zone before
     /// the floating sidebar slides out, in milliseconds (`set_hover_delay`).
     pub hover_delay_ms: u32,
-    /// Since when the pointer rests in the hover zone, while the floating
-    /// sidebar waits for the hover delay (`pointer_at_edge`).
-    pub edge_arrived: Option<std::time::Instant>,
+    /// In which window's hover zone the pointer rests and since when, while
+    /// that window's floating sidebar waits for the hover delay
+    /// (`pointer_at_edge`).
+    pub edge_arrived: Option<(WindowId, std::time::Instant)>,
     /// Installed extensions per profile (`extensions.rs`).
     pub extensions: crate::extensions::ExtensionCache,
     /// The sites whose pages the system's engine shows (`system.rs`).

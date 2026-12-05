@@ -218,9 +218,10 @@ fn watch(win: WindowId, frame: &Window, zone: Option<&Rect>) {
 
 /// One look at the pointer; again in `EVERY_MS` while a zone is watched.
 /// Only the zone of the window the user works in (the current one) counts,
-/// as on the other systems, which have one zone: another window of ours may
-/// lie over this one's edge. And only while one of our windows is active:
-/// another program's window may lie over it (`ours_active`).
+/// as on Windows: another window of ours may lie over this one's edge (on
+/// macOS each zone is a window of its own, which such a window covers). And
+/// only while one of our windows is active: another program's window may
+/// lie over it (`ours_active`).
 fn look() {
     let engine = Engine::global();
     let current = engine.current_window();

@@ -6,7 +6,7 @@
 //! between split pages.
 
 use super::{attach_above, borderless_window, fade, plain_box, screen_rect};
-use crate::engine::Engine;
+use crate::engine::{Engine, WindowId};
 use crate::events::EngineEvent;
 use objc2::{
     DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, rc::Retained,
@@ -395,24 +395,24 @@ pub fn set_panel_close(
 }
 
 define_class!(
-    /// The window's edge on the sidebar's side while the sidebar is hidden:
-    /// the pointer resting there slides the sidebar out
+    /// A window's edge on the sidebar's side while its sidebar is hidden:
+    /// the pointer resting there slides that window's sidebar out
     /// (`Engine::pointer_at_edge`); pressing drags the window, as the gap
-    /// did before.
+    /// did before. Its ivar is the window.
     #[unsafe(super(objc2_app_kit::NSView))]
     #[thread_kind = MainThreadOnly]
+    #[ivars = WindowId]
     struct MagnetiteEdgeView;
 
     impl MagnetiteEdgeView {
         #[unsafe(method(mouseEntered:))]
         fn mouse_entered(&self, _event: &NSEvent) {
-            // Not from inside an AppKit callback: windows may be created.
-            Engine::post(Box::new(|| Engine::global().pointer_at_edge(true)));
+            self.report(true);
         }
 
         #[unsafe(method(mouseExited:))]
         fn mouse_exited(&self, _event: &NSEvent) {
-            Engine::post(Box::new(|| Engine::global().pointer_at_edge(false)));
+            self.report(false);
         }
 
         #[unsafe(method(mouseDown:))]
@@ -429,71 +429,96 @@ define_class!(
     }
 );
 
-thread_local! {
-    static EDGE_ZONE: std::cell::RefCell<Option<Retained<objc2_app_kit::NSWindow>>> = const { std::cell::RefCell::new(None) };
+impl MagnetiteEdgeView {
+    fn new(
+        mtm: MainThreadMarker,
+        frame: objc2_foundation::NSRect,
+        win: WindowId,
+    ) -> Retained<Self> {
+        use objc2::AnyThread as _;
+        use objc2_app_kit::{NSTrackingArea, NSTrackingAreaOptions};
+        use objc2_foundation::NSRect;
+        let this = Self::alloc(mtm).set_ivars(win);
+        // SAFETY: NSView's designated initialiser on our subclass.
+        let this: Retained<Self> = unsafe { msg_send![super(this), initWithFrame: frame] };
+        let options = NSTrackingAreaOptions::MouseEnteredAndExited
+            | NSTrackingAreaOptions::ActiveAlways
+            | NSTrackingAreaOptions::InVisibleRect;
+        // SAFETY: the view owns its tracking area and outlives it.
+        let area = unsafe {
+            NSTrackingArea::initWithRect_options_owner_userInfo(
+                NSTrackingArea::alloc(),
+                NSRect::ZERO,
+                options,
+                Some(&this),
+                None,
+            )
+        };
+        this.addTrackingArea(&area);
+        this
+    }
+
+    /// The pointer came into this window's zone (`true`) or left it.
+    fn report(&self, inside: bool) {
+        let win = *self.ivars();
+        // Not from inside an AppKit callback: windows may be created.
+        Engine::post(Box::new(move || {
+            let engine = Engine::global();
+            engine.in_window(win, || engine.pointer_at_edge(inside));
+        }));
+    }
 }
 
-/// Put the sidebar's hover zone at `at` (CEF screen coordinates, DIP) as a
-/// child of the window whose content view is `frame_handle`, or remove it
-/// (`None`).
-pub fn set_edge_zone(frame_handle: cef::sys::cef_window_handle_t, at: Option<&cef::Rect>) {
-    use objc2::AnyThread as _;
-    use objc2_app_kit::{NSTrackingArea, NSTrackingAreaOptions, NSView};
-    use objc2_foundation::NSRect;
+thread_local! {
+    /// The hover zone of each window whose sidebar is hidden.
+    static EDGE_ZONES: std::cell::RefCell<std::collections::HashMap<WindowId, Retained<objc2_app_kit::NSWindow>>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+
+/// Put window `win`'s sidebar hover zone at `at` (CEF screen coordinates,
+/// DIP) as a child of the window whose content view is `frame_handle`, or
+/// remove it (`None`).
+pub fn set_edge_zone(
+    win: WindowId,
+    frame_handle: cef::sys::cef_window_handle_t,
+    at: Option<&cef::Rect>,
+) {
+    use objc2_app_kit::NSView;
     let Some(mtm) = MainThreadMarker::new() else {
         return;
     };
-    let Some(at) = at else {
-        EDGE_ZONE.with(|z| {
-            if let Some(win) = z.borrow().as_ref() {
-                if let Some(parent) = win.parentWindow() {
-                    parent.removeChildWindow(win);
+    EDGE_ZONES.with(|zones| {
+        let mut zones = zones.borrow_mut();
+        // The zones of frames that closed, or were left out as their frame
+        // went off screen, go: one is made again when needed.
+        zones.retain(|_, zone| zone.parentWindow().is_some());
+        let rect = at.and_then(|at| screen_rect(mtm, at));
+        let frame_window = (!frame_handle.is_null())
+            // SAFETY: CEF hands us the frame's live content NSView; main thread.
+            .then(|| unsafe { &*frame_handle.cast::<NSView>() })
+            .and_then(NSView::window);
+        let (Some(rect), Some(frame_window)) = (rect, frame_window) else {
+            if let Some(zone) = zones.remove(&win) {
+                if let Some(parent) = zone.parentWindow() {
+                    parent.removeChildWindow(&zone);
                 }
-                win.orderOut(None);
+                zone.orderOut(None);
             }
+            return;
+        };
+        let zone = zones.entry(win).or_insert_with(|| {
+            let zone = borderless_window(mtm, rect, false);
+            zone.setIgnoresMouseEvents(false);
+            zone.setContentView(Some(&MagnetiteEdgeView::new(mtm, rect, win)));
+            zone
         });
-        return;
-    };
-    if frame_handle.is_null() {
-        return;
-    }
-    // SAFETY: CEF hands us the frame's live content NSView; main thread.
-    let view: &NSView = unsafe { &*frame_handle.cast::<NSView>() };
-    let (Some(frame_window), Some(rect)) = (view.window(), screen_rect(mtm, at)) else {
-        return;
-    };
-    EDGE_ZONE.with(|z| {
-        let mut z = z.borrow_mut();
-        let win = z.get_or_insert_with(|| {
-            let win = borderless_window(mtm, rect, false);
-            win.setIgnoresMouseEvents(false);
-            // SAFETY: initWithFrame: is NSView's designated initialiser.
-            let edge: Retained<MagnetiteEdgeView> =
-                unsafe { msg_send![MagnetiteEdgeView::alloc(mtm), initWithFrame: rect] };
-            let options = NSTrackingAreaOptions::MouseEnteredAndExited
-                | NSTrackingAreaOptions::ActiveAlways
-                | NSTrackingAreaOptions::InVisibleRect;
-            // SAFETY: the view owns its tracking area and outlives it.
-            let area = unsafe {
-                NSTrackingArea::initWithRect_options_owner_userInfo(
-                    NSTrackingArea::alloc(),
-                    NSRect::ZERO,
-                    options,
-                    Some(&edge),
-                    None,
-                )
-            };
-            edge.addTrackingArea(&area);
-            win.setContentView(Some(&edge));
-            win
-        });
-        win.setFrame_display(rect, false);
+        zone.setFrame_display(rect, false);
         if !frame_window.isVisible() || frame_window.isMiniaturized() {
-            frame_window.removeChildWindow(win);
-            win.orderOut(None);
+            frame_window.removeChildWindow(zone);
+            zone.orderOut(None);
             return;
         }
-        attach_above(&frame_window, win);
+        attach_above(&frame_window, zone);
     });
 }
 

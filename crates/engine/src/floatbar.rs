@@ -92,34 +92,38 @@ impl Engine {
 
     /// The pointer arrived in the current window's hover zone (`true`) or
     /// left it, as each system's zone reports it (`mac::set_edge_zone`,
-    /// `win::set_edge_zone`, `edge.rs`). The floating sidebar slides out
-    /// once the pointer has rested there for the hover delay, so a pointer
-    /// passing on to a window or screen beside this one leaves it hidden.
-    /// An arrival while the pointer already waits there changes nothing.
+    /// `win::set_edge_zone`, `edge.rs`; every window has its own). The
+    /// floating sidebar slides out once the pointer has rested there for the
+    /// hover delay, so a pointer passing on to a window or screen beside
+    /// this one leaves it hidden. An arrival while the pointer already waits
+    /// there changes nothing; one in another window's zone ends the wait
+    /// there, whichever of the two zones reports first.
     pub fn pointer_at_edge(&self, inside: bool) {
+        let win = self.current_window();
         let (arrived, delay) = {
             let mut inner = self.lock();
+            let here = |&(at, _): &(WindowId, std::time::Instant)| at == win;
             if !inside {
-                inner.edge_arrived = None;
+                inner.edge_arrived.take_if(|arrived| here(arrived));
                 return;
             }
-            if inner.edge_arrived.is_some() {
+            if inner.edge_arrived.as_ref().is_some_and(here) {
                 return;
             }
             let delay = inner.hover_delay_ms;
-            let now = std::time::Instant::now();
-            ((delay > 0).then(|| *inner.edge_arrived.insert(now)), delay)
+            inner.edge_arrived = (delay > 0).then(|| (win, std::time::Instant::now()));
+            (inner.edge_arrived, delay)
         };
         let Some(arrived) = arrived else {
             self.show_float_sidebar(true);
             return;
         };
-        let win = self.current_window();
         Engine::post_delayed(
             Box::new(move || {
                 let engine = Engine::global();
                 // Not when the pointer left meanwhile, or left and came back
-                // (a later wait of its own).
+                // (a later wait of its own), or went on to another window's
+                // zone.
                 let rested = {
                     let mut inner = engine.lock();
                     let rested = inner.edge_arrived == Some(arrived);
@@ -134,7 +138,7 @@ impl Engine {
                         // X11) see it leave only at their next look: once
                         // more now, for a delay shorter than their pace.
                         #[cfg(target_os = "windows")]
-                        let still = crate::win::pointer_in_edge_zone();
+                        let still = crate::win::pointer_in_edge_zone(win);
                         #[cfg(target_os = "linux")]
                         let still = engine.pointer_in_edge_zone();
                         #[cfg(target_os = "macos")]
@@ -230,14 +234,15 @@ impl Engine {
         self.keyboard_to_page(None);
     }
 
-    /// The hover zone exists exactly while the docked sidebar is hidden, at
-    /// the edge of the sidebar's side.
+    /// The current window's hover zone exists exactly while its docked
+    /// sidebar is hidden, at the edge of the sidebar's side.
     pub(crate) fn update_edge_zone(&self) {
         let (frame, hidden) = (self.frame_window(), !self.sidebar_visible());
         // No zone, no wait in it (`pointer_at_edge`): it may not see the
         // pointer leave any more.
         if !hidden {
-            self.lock().edge_arrived = None;
+            let win = self.current_window();
+            self.lock().edge_arrived.take_if(|&mut (at, _)| at == win);
         }
         let Some(frame) = frame else { return };
         let side = self.sidebar_side();
@@ -259,12 +264,16 @@ impl Engine {
             height: (b.height - top).max(1),
         };
         #[cfg(target_os = "macos")]
-        crate::mac::set_edge_zone(frame.window_handle(), hidden.then_some(&zone));
+        crate::mac::set_edge_zone(
+            self.current_window(),
+            frame.window_handle(),
+            hidden.then_some(&zone),
+        );
         #[cfg(target_os = "windows")]
         {
             let _ = zone;
             let at = hidden.then_some((width, top, side));
-            crate::win::set_edge_zone(frame.window_handle(), at);
+            crate::win::set_edge_zone(self.current_window(), frame.window_handle(), at);
         }
         #[cfg(target_os = "linux")]
         self.set_edge_zone(&frame, hidden.then_some(&zone));

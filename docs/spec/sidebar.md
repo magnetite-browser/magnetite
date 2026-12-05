@@ -486,7 +486,9 @@ page's own edge, its scrollbar on the right, stays in reach. With a hover
 delay (Settings → Appearance, 0 to 1000 ms in steps of 50, 0 by default) the
 pointer has to rest in that strip for that long first: a pointer passing
 over the edge to a window or screen beside this one does not bring the
-sidebar out. The sidebar that slid out leaves when the pointer does, or on
+sidebar out. Every window has this edge for its own sidebar; on Windows
+and Linux only the window in use reacts, as another Magnetite window may lie
+over that edge. The sidebar that slid out leaves when the pointer does, or on
 Esc; its sidebar button or `Cmd+S` docks it again. On Linux under Wayland a
 press on that edge slides it out at once, and so does a finger, which also
 gives it the keyboard; it then leaves when a page takes the keyboard back: a
