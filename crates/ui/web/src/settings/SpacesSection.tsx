@@ -359,9 +359,9 @@ function SpaceList({ info, reload, open }: { info: Info; reload: () => Promise<u
         })}
         {note && <p className="set-row set-hint" role="alert" style={{ marginTop: 0 }}>{note}</p>}
         <Field label={t("spaces.list.new.label")} hint={t("spaces.list.new.hint")} help={t("spaces.list.new.hint_help")}>
-          <div className="flex flex-wrap gap-2">
+          <div className="set-new">
             {/* The name gives way to the profile, which shows its choice whole. */}
-            <input className="field" style={{ flex: "1 1 160px", maxWidth: 280 }} value={name} placeholder={t("spaces.list.new.name")} maxLength={80} aria-label={t("spaces.list.new.name_label")} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+            <input className="field max-w-[280px] flex-[1_1_160px]" value={name} placeholder={t("spaces.list.new.name")} maxLength={80} aria-label={t("spaces.list.new.name_label")} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
             <PickList options={profileOptions(info, "space")} chosen={[chosen]} label={t("spaces.list.new.profile_label")} width={190} onChoose={([to]) => to && setSpaceProfile(to)} />
             <button className="btn" disabled={!name.trim()} onClick={add}>{t("spaces.list.new.add")}</button>
           </div>
@@ -581,8 +581,8 @@ function ProfileList({ info, reload, open }: { info: Info; reload: () => Promise
         })}
         {note && <p className="set-row set-hint" role="alert" style={{ marginTop: 0 }}>{note}</p>}
         <Field label={t("spaces.profiles.new.label")} hint={t("spaces.profiles.new.hint")} help={t("spaces.profiles.new.hint_help")}>
-          <div className="flex gap-2">
-            <input className="field" style={{ maxWidth: 280 }} placeholder={t("spaces.profiles.new.name")} aria-label={t("spaces.profiles.new.name_label")} value={profile} onChange={(e) => setProfile(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addProfile()} />
+          <div className="set-new">
+            <input className="field max-w-[280px] flex-[1_1_160px]" placeholder={t("spaces.profiles.new.name")} aria-label={t("spaces.profiles.new.name_label")} value={profile} onChange={(e) => setProfile(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addProfile()} />
             <button className="btn" disabled={!profile.trim()} onClick={addProfile}>{t("spaces.profiles.new.add")}</button>
           </div>
         </Field>
@@ -823,7 +823,7 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
         <div className="set-row set-fav-cols" aria-hidden="true">
           <span className="set-fav-cols-lead" />
           <span className="set-space-name">{t("spaces.favorites.columns.name")}</span>
-          <span className="min-w-0 flex-1">{t("spaces.favorites.columns.address")}</span>
+          <span className="set-fav-address min-w-0 flex-1 truncate">{t("spaces.favorites.columns.address")}</span>
           {named && <span className="set-fav-profile">{t("spaces.favorites.columns.profile")}</span>}
           {/* As wide as what ends a row, so the heads stand over their columns. */}
           <span className="set-row-delete" />
@@ -882,7 +882,7 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
             />
             {/* The rest of the row is its address, as much of it as fits, and opens the favorite's page; the keyboard has the arrow for that. */}
             <button className="set-space-open flex items-center gap-2" tabIndex={-1} aria-hidden="true" onClick={() => open("favorites", f.id)} title={t("spaces.everything_about", { name })}>
-              <span className="set-hint min-w-0 flex-1 truncate" style={{ marginTop: 0 }}>
+              <span className="set-fav-address set-hint min-w-0 flex-1 truncate" style={{ marginTop: 0 }}>
                 {shortAddress(address)}
                 {only.length > 0 && ` · ${t("spaces.favorites.only_in", { spaces: only.join(", ") })}`}
               </span>
@@ -898,9 +898,9 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
         );
       })}
       <Field label={t("spaces.favorites.new.label")} hint={t("spaces.favorites.new.hint")} help={t("spaces.favorites.new.hint_help")}>
-        <div className="flex flex-wrap gap-2">
-          <input className="field" style={{ flex: "1 1 120px", maxWidth: 200 }} placeholder={t("spaces.favorites.new.name")} maxLength={80} aria-label={t("spaces.favorites.new.name_label")} value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void add()} />
-          <input className="field" style={{ flex: "1 1 200px", maxWidth: 360 }} placeholder="example.com" aria-label={t("spaces.favorites.new.address_label")} value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void add()} />
+        <div className="set-new">
+          <input className="field max-w-[200px] flex-[1_1_120px]" placeholder={t("spaces.favorites.new.name")} maxLength={80} aria-label={t("spaces.favorites.new.name_label")} value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void add()} />
+          <input className="field max-w-[360px] flex-[1_1_200px]" placeholder="example.com" aria-label={t("spaces.favorites.new.address_label")} value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void add()} />
           <PickList options={profileOptions(info, "favorite")} chosen={[chosen]} label={t("spaces.favorites.new.profile_label")} width={190} onChoose={([to]) => to && setNewProfile(to)} />
           <button className="btn" disabled={!url.trim() || adding} onClick={() => void add()}>{t("spaces.favorites.new.add")}</button>
         </div>

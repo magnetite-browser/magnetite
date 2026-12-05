@@ -1005,9 +1005,9 @@ html[data-sorting], html[data-sorting] * { cursor: grabbing !important; user-sel
 .set-fav-cols { display: flex; gap: 10px; padding-top: 10px; padding-bottom: 2px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
 .set-fav-cols-lead { flex: none; width: 54px; }
 .set-fav-cols > .set-space-name { padding-left: 9px; }
-.set-fav-cols > .flex-1 { padding-left: 4px; }
-/* The profile of a favorite: a column of its own, under its head. */
-.set-fav-profile { flex: none; width: 112px; min-width: 0; display: flex; }
+.set-fav-cols > .set-fav-address { padding-left: 4px; }
+/* The profile of a favorite: a column of its own, under its head, at the end also where the address gives way. */
+.set-fav-profile { flex: none; width: 112px; min-width: 0; display: flex; margin-left: auto; }
 .set-fav-profile > .set-tag { max-width: 100%; }
 /* The head over it, in line with the tags' words; what stands for a row's end adds no height. */
 .set-fav-cols > .set-fav-profile { position: relative; left: -4px; }
@@ -1044,8 +1044,30 @@ html[data-sorting], html[data-sorting] * { cursor: grabbing !important; user-sel
 .set-grip:hover:not([aria-disabled]), .set-space:hover .set-grip:not([aria-disabled]), .set-device:hover .set-grip:not([aria-disabled]) { color: var(--fg); }
 .set-grip[aria-disabled] { opacity: 0.25; cursor: default; }
 /* A space's name, to change in place; what is known of it beside, which opens its page as the arrow does. */
-.set-space-name { flex: 0 1 220px; min-width: 120px; }
+.set-space-name { flex: 0 1 220px; min-width: 0; }
 .set-space-open { flex: 1; min-width: 0; align-self: stretch; padding: 6px 4px; text-align: left; }
+/* A favorite's profile stays whole: its address gives way first. */
+.set-space-open:has(.set-fav-profile) { min-width: 128px; }
+/* The form under a list of spaces, profiles or favorites: its fields in a line, the button whole. */
+.set-new { display: flex; flex-wrap: wrap; gap: 8px; }
+.set-new > .btn { flex: none; }
+/* Those lists go by the width of their own card, not the page's: a small
+   window, a page of a split view, a large text size, or the sections at
+   the side leave less of it. */
+.set-group-body:has(.set-space, .set-new) { container: set-items / inline-size; }
+/* Short of room for both, a favorite's address gives way to its profile, and so does the head. */
+@container set-items (width < 600px) {
+  .set-fav-address:has(+ .set-fav-profile) { display: none; }
+}
+/* Too narrow for columns: a row is its handle, icon, name, bin and arrow,
+   the name as wide as there is room (an armed bin grows over its end); the
+   rest of the row is on the page the arrow opens, and the heads go. The
+   form's fields take a line each. */
+@container set-items (width < 480px) {
+  .set-space-open, .set-fav-cols { display: none; }
+  .set-space-name { flex: 1 1 0; }
+  .set-new > :not(.btn) { flex: 1 1 100%; max-width: none; }
+}
 .set-space-go { display: grid; place-items: center; flex: none; width: 30px; height: 30px; margin-right: -8px; border-radius: 8px; color: var(--muted); }
 .set-space-go:hover, .set-space-go:focus-visible { background: rgba(255,255,255,0.1); color: var(--fg); }
 /* Deleting a row (`RowDelete`): a bin the size of the arrow. Armed, it grows to the left into "Delete" over

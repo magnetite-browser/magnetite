@@ -112,8 +112,7 @@ Four sections of the group Organization:
   space or in the spaces ticked (below), to give a profile, and to remove with the bin in its row (its page
   is in the archive afterwards, unless it ran in a private profile: then
   nothing of it is kept, and its profile goes once nothing else uses it). The columns are headed "Name",
-  "Address" and, with more than one profile to tell apart, "Profile"; a narrow page has no room for columns, and none of
-  the heads. "A new favorite" adds one by its address (`sidebar.md`), last
+  "Address" and, with more than one profile to tell apart, "Profile" ("A narrow list", below). "A new favorite" adds one by its address (`sidebar.md`), last
   of all, with the name typed before the address (none: its site's), in
   the profile chosen beside the address (the choices of "Choosing a
   profile" in `spaces.md`; a new profile is named after the site); the
@@ -143,6 +142,15 @@ Four sections of the group Organization:
   screen reader hears "Delete" and the item's name, and once asked,
   "Click again to delete" for a space or "Confirm deletion" for a profile
   or a favorite.
+- **A narrow list** (Spaces, Profiles, Favorites): the lists go by the
+  width of their own card, not the window's. Narrower than 600 points, a
+  favorite's address gives way to its profile, in the rows and in the
+  heads. Narrower than 480, a row is its handle, its icon, its name, the
+  bin and the arrow, the name as wide as there is room; the rest of the
+  row is on the page the arrow opens, and the column heads go. Asked for
+  the second click, "Delete" then grows over the end of the name. The
+  fields of "A new space", "A new profile" and "A new favorite" then take
+  a line each.
 - **A list of spaces to choose from** (Bookmarks, a favorite's "Shows
   in", the export, the sites of Links) names each space's profile beside
   it once the spaces use more than one, as "Move to space" in the sidebar
