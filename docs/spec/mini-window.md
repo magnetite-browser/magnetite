@@ -69,7 +69,8 @@ A row above the page holds, from left to right:
   to the page, and so does `Esc`, which leaves the page where it is and
   the field showing its address again.
 - The copied link is the one Copy Link gives: without tracking parameters
-  while Settings → "Remove trackers from copied links" is on.
+  while Settings → "Remove trackers from copied links" is on. Copied by key or
+  from the menu bar, the link button shows the tick too.
 - The page runs in the profile of the space in front of the main window
   when it opens, like a peek opened by a link from another app.
 - A link in the page navigates it. A link that asks for a new tab or window

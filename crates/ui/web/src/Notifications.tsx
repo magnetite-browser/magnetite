@@ -77,12 +77,20 @@ export function Notifications() {
   // The app's short message while the sidebar is hidden; the pointer on it holds it.
   const [note, setNote] = useState<PanelNote | null>(null);
   const noteTimer = useRef(0);
+  const onNote = useRef(false);
   const showNote = (n: PanelNote) => {
     setNote(n);
     window.clearTimeout(noteTimer.current);
-    noteTimer.current = window.setTimeout(() => setNote(null), n.ms);
+    if (!onNote.current) noteTimer.current = window.setTimeout(() => setNote(null), n.ms);
   };
-  useEffect(() => onPanelNote(showNote), []);
+  useEffect(() => {
+    const off = onPanelNote(showNote);
+    return () => {
+      off();
+      window.clearTimeout(noteTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(
     () =>
       onUpdate(({ status }) => {
@@ -189,10 +197,16 @@ export function Notifications() {
       ))}
       {/* Last, so the cards with buttons that act never move for it. */}
       {note && (
-        <div className="note short" role="status" onMouseEnter={() => window.clearTimeout(noteTimer.current)} onMouseLeave={() => showNote({ ...note, ms: NOTE_MS })}>
+        <div className="note short" role="status" onMouseEnter={() => {
+            onNote.current = true;
+            window.clearTimeout(noteTimer.current);
+          }} onMouseLeave={() => {
+            onNote.current = false;
+            showNote({ ...note, ms: NOTE_MS });
+          }}>
           <span className="note-title">{noteText(note)}</span>
           {"copied" in note && note.copied.copied && note.copied.variant === "clean" && !!note.copied.removed && (
-            <button className="link" onClick={async () => showNote({ copied: await send({ cmd: "copy_link", variant: "original" }), ms: NOTE_MS })}>{t("page.address.copy_original_short")}</button>
+            <button className="link" onClick={async () => showNote({ copied: await send({ cmd: "copy_link", variant: "original", from: note.copied.from }), ms: NOTE_MS })}>{t("page.address.copy_original_short")}</button>
           )}
         </div>
       )}

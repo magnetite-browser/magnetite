@@ -808,11 +808,14 @@ pub(super) enum UiCommand {
     /// Copy the focused page's link: clean (trackers removed), original or
     /// Markdown. `notify`: also show the result (`show_copied`), for a
     /// caller that is gone before the answer arrives (the command bar).
+    /// `from`: the page an earlier copy named ("Copy original").
     CopyLink {
         #[serde(default)]
         variant: LinkVariant,
         #[serde(default)]
         notify: bool,
+        #[serde(default)]
+        from: Option<magnetite_engine::ContentId>,
     },
     /// Toggle DevTools for the focused page.
     ToggleDevtools,
@@ -3324,8 +3327,12 @@ impl MagnetiteApp {
                 });
             }
             UiCommand::Shortcut { shortcut } => self.handle_shortcut(engine, shortcut),
-            UiCommand::CopyLink { variant, notify } => {
-                let result = self.copy_link(engine, None, variant);
+            UiCommand::CopyLink {
+                variant,
+                notify,
+                from,
+            } => {
+                let result = self.copy_link(engine, from, variant);
                 if notify {
                     self.show_copied(engine, &result);
                 }

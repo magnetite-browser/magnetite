@@ -226,7 +226,8 @@ export interface CaptureInfo { width: number; height: number; thumb: string; cut
 
 /** `moved`: the page had left the confirmed site, so nothing was removed. */
 export interface ClearReport { domain: string; cookies: number | null; origins: string[]; failed_origins: string[]; moved: boolean }
-export interface CopyResult { copied: boolean; removed?: number; variant?: LinkVariant }
+/** `from`: the page copied from, when it was not the focused one (a split pane); "Copy original" sends it back. */
+export interface CopyResult { copied: boolean; removed?: number; variant?: LinkVariant; from?: number | null }
 /**
  * A short message for the notification panel, which shows it while the
  * sidebar (or, for a copy, the address row) is not on screen: a notice's
@@ -632,7 +633,7 @@ export type Command =
   /** The system's share menu at (`x`, `y`) on the screen (`screenX`, `screenY`). */
   | { cmd: "share"; id: Id; x: number; y: number }
   /** `notify`: the sidebar shows the result too (for a sender that closes at once). */
-  | { cmd: "copy_link"; variant: LinkVariant; notify?: boolean }
+  | { cmd: "copy_link"; variant: LinkVariant; notify?: boolean; from?: number | null }
   | { cmd: "set_zoom"; percent: number }
   | { cmd: "capture_start" }
   | { cmd: "capture_frame" }

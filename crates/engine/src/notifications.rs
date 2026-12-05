@@ -31,6 +31,23 @@ impl Engine {
         self.create_overlay(bounds, URL, 12.0, true, false, Slot::Notifications, false);
     }
 
+    /// Open the panel in the current window, for a short message the user
+    /// should see where they are: a panel open in another window that cannot
+    /// move here (`notifications_follow`) closes and opens again here; its
+    /// page asks for what it shows anew.
+    pub fn ensure_notifications_here(&self) {
+        let elsewhere = {
+            let inner = self.lock();
+            inner.notifications.is_some() && inner.notifications_win != inner.current
+        };
+        if elsewhere && self.can_move_pages() {
+            self.notifications_follow();
+        } else if elsewhere {
+            self.set_notifications_height(0);
+        }
+        self.ensure_notifications();
+    }
+
     /// The panel's page needs `height` points; 0 closes the panel.
     pub fn set_notifications_height(&self, height: i32) {
         if height <= 0 {

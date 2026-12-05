@@ -131,7 +131,8 @@ impl MagnetiteApp {
         }
     }
 
-    /// Copy the link of the focused page (see `focused_content`).
+    /// Copy the link of the focused page (see `focused_content`). A result
+    /// for page `from` names it, so "Copy original" copies the same page.
     pub(super) fn copy_link(
         &self,
         engine: &Engine,
@@ -166,7 +167,7 @@ impl MagnetiteApp {
             ),
         };
         let copied = engine.copy_text(&text);
-        json!({"copied": copied, "removed": removed, "variant": variant})
+        json!({"copied": copied, "removed": removed, "variant": variant, "from": from})
     }
 }
 

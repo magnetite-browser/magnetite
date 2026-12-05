@@ -104,9 +104,11 @@ impl MagnetiteApp {
             | Shortcut::Find
             | Shortcut::FindNext
             | Shortcut::FindPrevious => Self::page_command_on(engine, id, shortcut),
+            // Its copy button answers with a tick, in the window the user is in.
             Shortcut::CopyLink => {
-                let result = self.copy_link(engine, Some(id), LinkVariant::Clean);
-                self.show_copied(engine, &result);
+                if self.copy_link(engine, Some(id), LinkVariant::Clean)["copied"] == true {
+                    engine.mini_copied(id);
+                }
             }
             Shortcut::Print => engine.content_print(id),
             Shortcut::ToggleDevTools => self.toggle_devtools(engine, Some(id)),

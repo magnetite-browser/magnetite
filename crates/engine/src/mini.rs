@@ -381,7 +381,7 @@ impl Engine {
     }
 
     /// Mini window `id`'s copy button shows a tick for a moment.
-    fn mini_copied(&self, id: ContentId) {
+    pub fn mini_copied(&self, id: ContentId) {
         self.set_mini_copy_icon(id, Glyph::Check);
         Self::post_delayed(
             Box::new(move || Engine::global().set_mini_copy_icon(id, Glyph::Link)),
@@ -611,10 +611,9 @@ wrap_button_delegate! {
                 Action::Back => engine.content_go_back(id),
                 Action::Forward => engine.content_go_forward(id),
                 Action::Reload => engine.content_reload(id),
-                // As the key does; the button answers with a tick.
+                // As the key does, which answers with a tick.
                 Action::Copy => {
                     engine.emit(EngineEvent::Shortcut { from: Some(id), shortcut: crate::Shortcut::CopyLink });
-                    engine.mini_copied(id);
                 }
                 Action::Open => engine.emit(EngineEvent::MiniToTab { id, space: None }),
                 // Not from inside the window's own button.

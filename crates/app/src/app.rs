@@ -581,7 +581,7 @@ impl MagnetiteApp {
     /// opens for it asks for it once its page is up (`panel_note_now`).
     fn panel_note(&self, engine: &Engine, note: Value) {
         *lock(&self.panel_note) = Some((note, std::time::Instant::now()));
-        engine.ensure_notifications();
+        engine.ensure_notifications_here();
         if let Some(note) = self.panel_note_now() {
             engine.notifications_eval(&format!(
                 "window.__magnetite && window.__magnetite.panelNote({note})"
