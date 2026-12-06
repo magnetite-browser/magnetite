@@ -135,6 +135,20 @@ pub fn run(config: EngineConfig, delegate: Arc<dyn EngineDelegate>) -> i32 {
 pub fn run_helper() -> i32 {
     let args = Args::new();
 
+    // Before the sandbox: inside it, the system's AAC decoder is out of
+    // reach of a process that has not used it yet.
+    #[cfg(target_os = "macos")]
+    if std::env::args().any(|arg| arg == "--type=renderer") {
+        crate::mac::audio_decoder::warm_up_aac();
+    }
+
+    // Linux: the same for the system's libavcodec, in the process that pages
+    // are forked from.
+    #[cfg(target_os = "linux")]
+    if std::env::args().any(|arg| arg == "--type=zygote") {
+        crate::system_aac::preload();
+    }
+
     #[cfg(all(target_os = "macos", feature = "sandbox"))]
     let _sandbox = {
         let mut sandbox = cef::sandbox::Sandbox::new();
