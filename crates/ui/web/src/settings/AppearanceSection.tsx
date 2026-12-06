@@ -203,6 +203,12 @@ const PAGE_FRAMES = [
   [t("settings.appearance.frame.always"), "always"], [t("settings.appearance.frame.windowed"), "windowed"], [t("settings.appearance.frame.never"), "never"],
 ] as const satisfies readonly (readonly [string, Appearance["page_frame"]])[];
 
+/** The corners the notification panel can sit in. */
+const NOTIFICATION_CORNERS = [
+  [t("settings.appearance.notifications.top_left"), "top_left"], [t("settings.appearance.notifications.top_right"), "top_right"],
+  [t("settings.appearance.notifications.bottom_left"), "bottom_left"], [t("settings.appearance.notifications.bottom_right"), "bottom_right"],
+] as const satisfies readonly (readonly [string, Appearance["notifications_corner"]])[];
+
 /** The choices for the size of the slim sidebar's icons. */
 const SLIM_ICON_SIZES = [
   [t("settings.appearance.slim_icons.very_small"), "very_small"], [t("settings.appearance.slim_icons.small"), "small"], [t("settings.appearance.slim_icons.medium"), "medium"], [t("settings.appearance.slim_icons.large"), "large"],
@@ -213,7 +219,7 @@ const DENSITIES = [
   [t("settings.appearance.density.compact"), "compact"], [t("settings.appearance.density.comfortable"), "comfortable"], [t("settings.appearance.density.spacious"), "spacious"],
 ] as const satisfies readonly (readonly [string, Appearance["density"]])[];
 
-/** Layout, the frame around the page, text size, page zoom, density, sidebar width and hover delay. */
+/** Layout, the frame around the page, the notifications' corner, text size, page zoom, density, sidebar width and hover delay. */
 export function AppearanceSection({ info, update, open }: { info: Info; update: (patch: SettingsPatch) => void; open: (section: string) => void }) {
   const { draft, set, preview } = useAppearance(info, update);
   return (
@@ -245,6 +251,13 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
         <div className="seg">
           {PAGE_FRAMES.map(([label, frame]) => (
             <button key={frame} data-on={draft.page_frame === frame || undefined} aria-pressed={draft.page_frame === frame} onClick={() => set({ page_frame: frame }, true)}>{label}</button>
+          ))}
+        </div>
+      </Field>
+      <Field side label={t("settings.appearance.notifications.label")} hint={t("settings.appearance.notifications.hint")}>
+        <div className="seg">
+          {NOTIFICATION_CORNERS.map(([label, corner]) => (
+            <button key={corner} data-on={draft.notifications_corner === corner || undefined} aria-pressed={draft.notifications_corner === corner} onClick={() => set({ notifications_corner: corner }, true)}>{label}</button>
           ))}
         </div>
       </Field>

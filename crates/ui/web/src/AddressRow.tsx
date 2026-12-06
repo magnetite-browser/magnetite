@@ -1,12 +1,13 @@
 // Address row: site chip, address (edits in place via the command bar) and
-// copy button, plus the copy status line and the site panel.
+// copy button, plus the site panel. What a copy did shows in the
+// notification panel, as every message does.
 import { useEffect, useRef, useState } from "react";
 import type { MenuItem } from "./ContextMenu";
 import { Check, LinkIcon, LockAlert, SiteIcon, SpeakerOff } from "./Icons";
 import { SitePanel } from "./SitePanel";
 import { t } from "./i18n";
 import { keysHint } from "./settings/shortcutKeys";
-import { hostOf, onCopied, onOpenSitePanel, send, type CopyResult, type LinkVariant, type TabItem, type TabRuntime, type UiState } from "./bridge";
+import { hostOf, onOpenSitePanel, send, type LinkVariant, type TabItem, type TabRuntime, type UiState } from "./bridge";
 
 /** Every non-default state of a page, most important first. */
 export function siteStates(rt: TabRuntime | undefined): { key: string; label: string }[] {
@@ -40,15 +41,6 @@ export function shownAddress(url: string): string {
 /** The copy menu's size as a window (three rows of `ContextMenu`). */
 const COPY_MENU = { width: 208, height: 8 + 3 * 28 };
 
-/** What copying a link did, in words (the address row's status line, the notification panel). */
-export function statusText(r: CopyResult): string {
-  if (!r.copied) return t("page.copy_status.failed");
-  if (r.variant === "original") return t("page.copy_status.original");
-  if (r.variant === "markdown") return t("page.copy_status.markdown");
-  if (r.removed) return t("page.copy_status.removed", { count: r.removed });
-  return t("common.copied");
-}
-
 /** The site panel's width as a window below the top bar. */
 const SITE_POPUP_WIDTH = 320;
 
@@ -62,17 +54,18 @@ export function AddressRow({ state, item, rt, onEdit, openMenu, popups = false }
    * it, which its short page cannot hold. */
   popups?: boolean;
 }) {
-  const [status, setStatus] = useState<CopyResult | null>(null);
   const [panel, setPanel] = useState(false);
   const chip = useRef<HTMLButtonElement>(null);
+  // A copy from here ticks the button for 3 s, beside the pointer; the
+  // message itself shows in the notification panel.
+  const [ticked, setTicked] = useState(false);
   const timer = useRef(0);
-  const show = (r: CopyResult) => {
-    setStatus(r);
+  const copy = async (variant: LinkVariant) => {
+    if (!(await send({ cmd: "copy_link", variant, notify: true })).copied) return;
+    setTicked(true);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setStatus(null), 3000);
+    timer.current = window.setTimeout(() => setTicked(false), 3000);
   };
-  const copy = async (variant: LinkVariant, from?: number | null) => show(await send({ cmd: "copy_link", variant, from }));
-  useEffect(() => onCopied(show), []);
   // The panel belongs to a page. With none it neither opens (its shortcut) nor stays
   // asked for, or it would appear by itself with the next tab.
   const hasPage = item !== null;
@@ -135,17 +128,9 @@ export function AddressRow({ state, item, rt, onEdit, openMenu, popups = false }
             ]);
           }}
         >
-          {status?.copied ? <Check width={15} height={15} /> : <LinkIcon width={15} height={15} />}
+          {ticked ? <Check width={15} height={15} /> : <LinkIcon width={15} height={15} />}
         </button>
       </div>
-      {status && (
-        <div className="addr-status" role="status" aria-live="polite" onMouseEnter={() => window.clearTimeout(timer.current)} onMouseLeave={() => show(status)}>
-          <span className="truncate">{statusText(status)}</span>
-          {status.copied && status.variant === "clean" && !!status.removed && (
-            <button className="link" onClick={() => copy("original", status.from)}>{t("page.address.copy_original_short")}</button>
-          )}
-        </div>
-      )}
       {panel && <SitePanel state={state} item={item} rt={rt} onClose={() => { setPanel(false); chip.current?.focus(); }} />}
     </div>
   );

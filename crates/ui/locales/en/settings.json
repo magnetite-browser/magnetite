@@ -599,6 +599,14 @@
       "windowed": "Not in full screen",
       "never": "Never"
     },
+    "notifications": {
+      "label": "Notifications",
+      "hint": "The corner of the page area where messages, downloads and permission requests show.",
+      "top_left": "Top left",
+      "top_right": "Top right",
+      "bottom_left": "Bottom left",
+      "bottom_right": "Bottom right"
+    },
     "text_size": {
       "label": "Text size",
       "hint": "The sidebar, the command bar and these pages. Web pages zoom on their own with {zoom_in} and {zoom_out}."

@@ -2,26 +2,16 @@
 // tab from the sidebar's list: the same entries with room and a search.
 import { useEffect, useState } from "react";
 import { CLEAR_TITLE, DownloadList } from "./DownloadsView";
-import { applyAppearance, onDownloads, onNotice, send, type DownloadEntry } from "./bridge";
+import { applyAppearance, onDownloads, send, type DownloadEntry } from "./bridge";
 import { t } from "./i18n";
 
 export function DownloadsPage() {
   const [items, setItems] = useState<DownloadEntry[] | null>(null);
   const [query, setQuery] = useState("");
-  // What a copy did: the app's short notices show here as in the sidebar.
-  const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
     document.title = t("library.downloads.title");
     void send({ cmd: "get_state" }).then((s) => s.settings && applyAppearance(s.settings.appearance));
     return onDownloads(setItems);
-  }, []);
-  useEffect(() => {
-    let timer = 0;
-    return onNotice((text) => {
-      setNotice(text);
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setNotice(null), 3000);
-    });
   }, []);
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -41,7 +31,6 @@ export function DownloadsPage() {
           {items && shown.length === 0 && <div className="px-2 py-6 text-[var(--muted)]">{items.length === 0 ? t("library.downloads.empty") : t("library.downloads.no_match")}</div>}
         </div>
       </main>
-      {notice && <div className="notice" role="status" style={{ left: "auto", right: 24, bottom: 24 }}>{notice}</div>}
     </div>
   );
 }

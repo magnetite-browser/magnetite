@@ -17,7 +17,7 @@ import { openMenuWindow } from "./menuWindow";
 import { ExtensionBar, PinnedExtensions } from "./PinnedExtensions";
 import { DeviceTabRow, FavoriteLists, NodeList, RenameInput, SplitRow, TabRow, countFolders, countTabs, dropAmongPinned, movedUnder, ProfileBadge, type RowContext } from "./Rows";
 import { windowBackground } from "./backgrounds";
-import { IS_LINUX, IS_MAC, SLIM_ICON_PX, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, findTab, findTabInSpace, hostOf, onNotice, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
+import { IS_LINUX, IS_MAC, SLIM_ICON_PX, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, findTab, findTabInSpace, hostOf, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
 import { IconPicker, SpaceIcon } from "./Glyphs";
 import { SpaceSwitcher } from "./SpaceSwitcher";
 import { dragging, dropTab, endDrag, indexAfterTaking, movedIds } from "./dnd";
@@ -81,16 +81,6 @@ export function App() {
   useEffect(() => onOpenBookmarks(() => setPanel("bookmarks")), []);
   useEffect(() => onOpenHistory(() => setPanel("history")), []);
   useEffect(() => onRecord(() => void record()), []);
-  const [notice, setNotice] = useState<string | null>(null);
-  useEffect(() => {
-    // Three seconds from the last notice: the same text sent again stays its full time.
-    let timer = 0;
-    return onNotice((text) => {
-      setNotice(text);
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => setNotice(null), 3000);
-    });
-  }, []);
   useEffect(() => {
     // The floating sidebar is a second view of the same state: no start-up.
     if (FLOAT) send({ cmd: "get_state" }).then((s) => window.__magnetite?.setState(s));
@@ -231,8 +221,6 @@ export function App() {
     ],
   ];
 
-  // Shown over the library views too: "That file was moved or deleted" answers a click in Downloads.
-  const noticeBox = notice && <div className="notice" role="status">{notice}</div>;
   // The pages cover the window's own buttons while the sidebar is hidden; the top bar keeps them.
   const windowButtons = FLOAT && IS_MAC && !state.settings.appearance.top_bar && <WindowButtons />;
   // A library view leaves its top band empty: the window buttons lie over it, where the sidebar's own band has them.
@@ -240,7 +228,6 @@ export function App() {
     <div className="relative h-full" style={spaceVars}>
       {view}
       {windowButtons && <div className="absolute left-2 top-[15px]">{windowButtons}</div>}
-      {noticeBox}
     </div>
   );
   if (panel === "archive") return library(<ArchiveView count={state.archive_count} onClose={closePanel} />);
@@ -380,7 +367,6 @@ export function App() {
       </div>
 
       <CaptureToast />
-      {noticeBox}
 
       {/* Footer: archive and downloads left (one button), spaces centred, new right; the slim sidebar stacks them, with only the space in front */}
       <div className="footer flex h-12 shrink-0 items-center gap-1 px-2">

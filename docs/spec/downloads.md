@@ -18,9 +18,10 @@ The downloads list every file a page downloads, except the package of an
 extension being installed from the Chrome Web Store: that is part of the
 install, as in Chrome, and Chromium deletes it once the extension is in.
 
-A download also shows as a card in the notification panel at the top right
-of the page: while it runs, and for six seconds after it ended or failed. At
-most three show, the newest first. The pointer on the panel holds the cards
+A download also shows as a card in the notification panel (top right of
+the page area unless Settings → Appearance puts it in another corner):
+while it runs, and for six seconds after it ended or failed. At most three
+show, the newest nearest the corner. The pointer on the panel holds the cards
 that are there, and they stay two more seconds after it has left. A card
 that is gone does not come back: when the panel opens for something else (a
 new version, a permission a page asks for), the pointer on it brings no

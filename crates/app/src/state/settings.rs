@@ -466,6 +466,9 @@ pub struct Appearance {
     /// When the frame shows around the pages; without it they reach the
     /// window's edges.
     pub page_frame: magnetite_engine::PageFrame,
+    /// The corner of the page area the notification panel sits in, with
+    /// every message, download and permission request.
+    pub notifications_corner: magnetite_engine::NotificationsCorner,
     /// How long the pointer rests at the window's edge before the hidden
     /// sidebar slides out, in milliseconds, 0 to `MAX_HOVER_DELAY`. A delay
     /// lets the pointer pass on to a window or screen beside this one.
@@ -514,6 +517,7 @@ impl Default for Appearance {
             slim_sidebar: false,
             slim_icons: SlimIcons::Medium,
             page_frame: magnetite_engine::PageFrame::Always,
+            notifications_corner: magnetite_engine::NotificationsCorner::TopRight,
             hover_delay: 0,
             looks: BTreeMap::new(),
         }

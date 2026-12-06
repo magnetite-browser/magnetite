@@ -32,12 +32,11 @@ outline the row. The chip's tooltip lists every state.
   encoding, repeated parameters and the fragment stay as they were.
   Settings → Links → "Remove trackers from copied links" (on by default)
   switches the removal off.
-- A status line under the row confirms for 3 seconds, longer while the
-  pointer rests on it: "Copied", "Copied · 2 trackers removed" with a "Copy
-  original" button, or "Could not copy". Where the row is not on screen (the
-  sidebar hidden without the top bar, or a peek's row in its place), the
-  notification panel at the top right of the page area says the same, a
-  plain copy as "Link copied".
+- The notification panel (`sidebar.md`, "Notifications") confirms for 3
+  seconds, longer while the pointer rests on it: "Link copied", "Copied · 2
+  trackers removed" with a "Copy original" button, or "Could not copy",
+  however the copy was made. A click on the copy button also shows a tick
+  on the button for as long.
 
 ## Site panel
 
@@ -82,7 +81,7 @@ gets its own row, marked "via host". With no rows the panel says "This site
 has not asked for any permissions." Each row offers Allow, Ask and Block
 (pop-ups: Allow and Block). "Ask" returns to Chromium's default. A choice
 applies at once, and Chromium saves it as a site setting in the page's
-profile. The request itself is a card at the top right of the page area.
+profile. The request itself is a card in the notification panel.
 
 **Clear cookies and site storage.** A site is the registrable domain from
 the Public Suffix List, private suffixes included: `shop.example.org` belongs

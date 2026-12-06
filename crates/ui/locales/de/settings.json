@@ -599,6 +599,14 @@
       "windowed": "Nicht im Vollbild",
       "never": "Nie"
     },
+    "notifications": {
+      "label": "Mitteilungen",
+      "hint": "Die Ecke des Seitenbereichs, in der Meldungen, Downloads und Berechtigungsanfragen erscheinen.",
+      "top_left": "Oben links",
+      "top_right": "Oben rechts",
+      "bottom_left": "Unten links",
+      "bottom_right": "Unten rechts"
+    },
     "text_size": {
       "label": "Textgröße",
       "hint": "Gilt für die Seitenleiste, die Befehlsleiste und diese Seiten. Webseiten zoomst du separat mit {zoom_in} und {zoom_out}."

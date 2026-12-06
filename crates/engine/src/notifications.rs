@@ -1,10 +1,12 @@
-//! The notification panel: a small window at the top right of the page area
-//! with our UI at `magnetite://ui/notifications` (downloads, updates). It
-//! never takes the keyboard. The app opens it when there is news; its page
-//! decides what to show, sizes the window to fit and closes it (height 0)
-//! when nothing is left.
+//! The notification panel: a small window in a corner of the page area (the
+//! top right unless the user chose another, `NotificationsCorner`) with our
+//! UI at `magnetite://ui/notifications` (downloads, updates, permission
+//! prompts, the app's short messages). It never takes the keyboard. The app
+//! opens it when there is news; its page decides what to show, sizes the
+//! window to fit and closes it (height 0) when nothing is left.
 
 use cef::*;
+use serde::{Deserialize, Serialize};
 
 use crate::engine::Engine;
 use crate::overlay::Slot;
@@ -15,6 +17,28 @@ const WIDTH: i32 = 360;
 const MARGIN: i32 = 8;
 /// Height until the page has measured itself: one running download.
 const FIRST_HEIGHT: i32 = 84;
+
+/// The corner of the page area the notification panel sits in. Inside the
+/// page area it never covers the sidebar or the top bar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NotificationsCorner {
+    TopLeft,
+    #[default]
+    TopRight,
+    BottomLeft,
+    BottomRight,
+}
+
+impl NotificationsCorner {
+    fn left(self) -> bool {
+        matches!(self, Self::TopLeft | Self::BottomLeft)
+    }
+
+    fn bottom(self) -> bool {
+        matches!(self, Self::BottomLeft | Self::BottomRight)
+    }
+}
 
 impl Engine {
     /// Open the panel if it is closed; its page then shows the news.
@@ -28,7 +52,33 @@ impl Engine {
             inner.notifications_win = inner.current;
         }
         let bounds = self.notifications_bounds(FIRST_HEIGHT);
-        self.create_overlay(bounds, URL, 12.0, true, false, Slot::Notifications, false);
+        // In a bottom corner the page stacks its cards upwards (`?bottom`).
+        let url = if self.lock().notifications_corner.bottom() {
+            format!("{URL}?bottom")
+        } else {
+            URL.to_owned()
+        };
+        self.create_overlay(bounds, &url, 12.0, true, false, Slot::Notifications, false);
+    }
+
+    /// Put the panel in `corner` from now on. An open panel moves there; one
+    /// that changes between top and bottom opens anew, as its page stacks
+    /// its cards the other way, and asks for what it shows again.
+    pub fn set_notifications_corner(&self, corner: NotificationsCorner) {
+        let (was, open) = {
+            let mut inner = self.lock();
+            let was = std::mem::replace(&mut inner.notifications_corner, corner);
+            (was, inner.notifications.is_some())
+        };
+        if was == corner || !open {
+            return;
+        }
+        if was.bottom() == corner.bottom() {
+            self.place_notifications();
+        } else {
+            self.set_notifications_height(0);
+            self.ensure_notifications();
+        }
     }
 
     /// Open the panel in the current window, for a short message the user
@@ -98,7 +148,7 @@ impl Engine {
         self.place_notifications();
     }
 
-    /// Keep the panel at the page area's top right of its window, below an
+    /// Keep the panel in its corner of its window's page area, below an
     /// open find bar it would cover, and above the pages.
     pub(crate) fn place_notifications(&self) {
         let win = self.lock().notifications_win;
@@ -115,11 +165,23 @@ impl Engine {
     }
 
     fn notifications_bounds(&self, height: i32) -> Rect {
-        let mut area = self.content_rect();
+        let corner = self.lock().notifications_corner;
+        corner.place(self.content_rect(), self.find_bar_here(), height)
+    }
+}
+
+impl NotificationsCorner {
+    /// Where a panel `height` tall sits in the page area `area`: in this
+    /// corner, at the top below the find bar `find` where it would cover it.
+    fn place(self, mut area: Rect, find: Option<Rect>, height: i32) -> Rect {
         let width = WIDTH.min(area.width - 2 * MARGIN).max(200);
-        let x = area.x + area.width - width - MARGIN;
-        // Below a find bar it would cover.
-        if let Some(bar) = self.find_bar_here()
+        let x = if self.left() {
+            area.x + MARGIN
+        } else {
+            area.x + area.width - width - MARGIN
+        };
+        if !self.bottom()
+            && let Some(bar) = find
             && bar.x < x + width
             && x < bar.x + bar.width
         {
@@ -127,11 +189,57 @@ impl Engine {
             area.y += below;
             area.height -= below;
         }
+        let height = height.clamp(1, (area.height - 2 * MARGIN).max(1));
         Rect {
             x,
-            y: area.y + MARGIN,
+            y: if self.bottom() {
+                area.y + area.height - MARGIN - height
+            } else {
+                area.y + MARGIN
+            },
             width,
-            height: height.clamp(1, (area.height - 2 * MARGIN).max(1)),
+            height,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const AREA: Rect = Rect {
+        x: 300,
+        y: 50,
+        width: 1000,
+        height: 700,
+    };
+    /// A find bar at the page area's top right.
+    const FIND: Rect = Rect {
+        x: 900,
+        y: 58,
+        width: 392,
+        height: 40,
+    };
+
+    #[test]
+    fn sits_in_its_corner() {
+        let rect = |corner: NotificationsCorner| {
+            let r = corner.place(AREA, None, 100);
+            (r.x, r.y, r.width, r.height)
+        };
+        assert_eq!(rect(NotificationsCorner::TopRight), (932, 58, 360, 100));
+        assert_eq!(rect(NotificationsCorner::TopLeft), (308, 58, 360, 100));
+        // Its bottom edge stays put as it grows.
+        assert_eq!(rect(NotificationsCorner::BottomRight), (932, 642, 360, 100));
+        assert_eq!(rect(NotificationsCorner::BottomLeft), (308, 642, 360, 100));
+    }
+
+    #[test]
+    fn gives_way_to_the_find_bar_only_at_the_top() {
+        let y = |corner: NotificationsCorner| corner.place(AREA, Some(FIND), 100).y;
+        assert_eq!(y(NotificationsCorner::TopRight), 106);
+        assert_eq!(y(NotificationsCorner::BottomRight), 642);
+        // Not under it: no reason to move.
+        assert_eq!(y(NotificationsCorner::TopLeft), 58);
     }
 }

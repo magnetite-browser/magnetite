@@ -499,16 +499,11 @@ the sidebar is hidden, so the sidebar that slides out has them, in its title
 band. With the top bar on they stay in the top bar. The gap above the pages
 still drags the window.
 
-The sidebar's short messages ("Split view holds up to four pages", "Saved to
-the bookmarks of …") show in the notification panel at the top right of the
-page area while it is hidden: for 3 seconds, longer while the pointer rests
-on them.
-
 Dragging the sidebar's edge towards the pages sets its width (220 to 360 points, 264 by
 default; double-click resets). Settings → Appearance has the width too, plus
 text size (85 to 130 %), row density (compact, comfortable, spacious), the
-hover delay (above), the layout, the slim sidebar and the frame around the
-page (all below).
+hover delay (above), the layout, the slim sidebar, the frame around the
+page and the corner for notifications (all below).
 
 ## Top bar
 
@@ -588,6 +583,20 @@ the window follows the window's round corner. The pages of a split keep the
 gap between them, where they are resized. A peek keeps its round corners,
 and so does a web panel that lies over the pages. It switches at once,
 without a restart, and is the same in every window.
+
+## Notifications
+
+Every message shows in one place, the notification panel over the pages:
+permission requests, a new version, downloads, the app's short messages
+("Split view holds up to four pages", "Saved to the bookmarks of …") and
+what copying a link did, whether the sidebar or the top bar is on screen or
+not. A short message stays 3 seconds, longer while the pointer rests on it.
+
+Settings → Appearance → **Notifications** chooses the panel's corner of the
+page area: top left, top right (the default), bottom left or bottom right.
+Inside the page area it never covers the sidebar or the top bar. In a
+bottom corner the cards stack upwards from the edge. It moves at once and
+is the same in every window.
 
 ## Keyboard
 

@@ -166,7 +166,7 @@ struct Prompts {
 /// a permission.
 const PROMPT_SETTLE: std::time::Duration = std::time::Duration::from_secs(1);
 
-/// How long a short message shows, as in the sidebar.
+/// How long a short message shows in the notification panel.
 const NOTE_MS: u64 = 3000;
 
 /// The page of the first start: sync, import, a few keys (`Welcome.tsx`).
@@ -554,27 +554,16 @@ impl MagnetiteApp {
     }
 
     /// Show the user short message `text` ("Split view holds up to four
-    /// pages"): in the sidebar while it is on screen, else in the
-    /// notification panel over the page.
+    /// pages") in the notification panel: one place for every message,
+    /// whatever is on screen (#535).
     fn notice(&self, engine: &Engine, text: &str) {
-        if engine.sidebar_visible() || engine.float_sidebar_shown() {
-            Self::ui_call(engine, "notice", &json!({ "text": text }));
-        } else {
-            self.panel_note(engine, json!({ "text": text }));
-        }
+        self.panel_note(engine, json!({ "text": text }));
     }
 
-    /// Show what copying a page's link did (`copy_link`): in the address
-    /// row while one is on screen (the top bar's, else the sidebar's; a
-    /// peek's controls take its place), else in the notification panel.
+    /// Show what copying a page's link did (`copy_link`) in the
+    /// notification panel, as `notice` does.
     fn show_copied(&self, engine: &Engine, result: &Value) {
-        let row =
-            engine.top_bar_visible() || engine.sidebar_visible() || engine.float_sidebar_shown();
-        if row && self.with_state(|s| s.peek().is_none()) {
-            Self::ui_call(engine, "copied", result);
-        } else {
-            self.panel_note(engine, json!({ "copied": result }));
-        }
+        self.panel_note(engine, json!({ "copied": result }));
     }
 
     /// Show `note` in the notification panel for `NOTE_MS`. A panel that

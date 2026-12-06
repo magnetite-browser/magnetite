@@ -806,8 +806,8 @@ pub(super) enum UiCommand {
         profile: String,
     },
     /// Copy the focused page's link: clean (trackers removed), original or
-    /// Markdown. `notify`: also show the result (`show_copied`), for a
-    /// caller that is gone before the answer arrives (the command bar).
+    /// Markdown. `notify`: also show the result in the notification panel
+    /// (`show_copied`).
     /// `from`: the page an earlier copy named ("Copy original").
     CopyLink {
         #[serde(default)]
@@ -2659,6 +2659,7 @@ impl MagnetiteApp {
                 })?;
                 Self::apply_layout(engine, &settings.appearance);
                 engine.set_page_frame(settings.appearance.page_frame);
+                engine.set_notifications_corner(settings.appearance.notifications_corner);
                 engine.set_hover_delay(settings.appearance.hover_delay);
                 engine
                     .set_chrome_toolbar(settings.chrome_toolbar || engine.config().chrome_toolbar);

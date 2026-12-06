@@ -247,14 +247,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .addr-text [data-empty] { color: var(--muted); padding-left: 8px; }
 .chip-dot { position: absolute; right: -3px; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
 .chip-dot[data-state="capture"] { background: #f05d5d; }
-.addr-status { position: absolute; z-index: 30; left: 0; right: 0; top: 40px; display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 10px; border-radius: 8px; background: var(--surface-2); font-size: 12.5px; color: var(--secondary); box-shadow: 0 6px 16px rgba(0,0,0,0.3); }
 /* The top bar (TopBar.tsx): one row the window's width; the address takes
-   the middle. Its copy status sits inside the address, the bar is too short
-   to show it below. */
+   the middle. */
 .topbar { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 0 0 0; }
 .topbar-address { flex: 1; min-width: 0; max-width: 1100px; margin: 0 auto; }
 .topbar-address .addr, .topbar-address .urlbar { height: 32px; }
-.topbar .addr-status { top: 3px; left: auto; right: 34px; max-width: 60%; height: 26px; box-shadow: none; }
 .topbar .window-close:hover:not(:disabled) { background: rgba(232, 17, 35, 0.9); color: #fff; }
 
 /* A top bar pop-up fills its window (TopBarPopup.tsx). */
@@ -262,7 +259,6 @@ html[data-window] body { background: var(--surface); }
 html[data-window] .site-panel { position: static; max-height: none; border: 0; border-radius: 0; box-shadow: none; }
 html[data-window] .menu { position: static; width: auto; max-width: none; max-height: none; border: 0; border-radius: 0; box-shadow: none; }
 
-.addr-status .link { margin-left: auto; color: var(--fg); text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 
 /* site panel */
 .site-panel { position: absolute; z-index: 45; left: 0; right: 0; top: 40px; max-height: 70vh; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,0.5); outline: none; }
@@ -364,7 +360,6 @@ button.panel-row:disabled { opacity: 0.45; }
 /* a tab row previewing the split it would become */
 .row[data-split-preview] { gap: 2px; padding: 2px; }
 .row[data-split-preview], .row[data-split-preview]:hover { background: rgba(255,255,255,0.05); }
-.notice { position: absolute; z-index: 30; left: 8px; right: 8px; bottom: 52px; padding: 8px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(0,0,0,0.45); font-size: 13px; color: var(--secondary); }
 
 /* Space name above the lists. It stays put while they scroll, so it sits beside them, not in them;
    0.5rem matches their px-2. */
@@ -657,10 +652,14 @@ button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
 .find .ib[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .find-sep { flex: none; width: 1px; height: 16px; margin: 0 4px; background: var(--line); }
 
-/* Notification panel (top right of the page area): one card per item. */
+/* Notification panel (a corner of the page area): one card per item. */
 .notifications { background: var(--surface); }
 .note { position: relative; display: flex; gap: 12px; padding: 16px 40px 16px 16px; }
 .note + .note { border-top: 1px solid var(--line); }
+/* In a bottom corner the cards stack upwards from the window's bottom edge,
+   which stays put while the window grows (`BOTTOM` in Notifications.tsx). */
+.notifications[data-bottom] { position: fixed; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column-reverse; }
+.notifications[data-bottom] .note + .note { border-top: 0; border-bottom: 1px solid var(--line); }
 .note-icon { width: 34px; height: 34px; flex: none; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
 .note[data-failed] .note-icon { background: rgba(255,90,90,0.14); color: #f3a0a0; }
 .note-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
