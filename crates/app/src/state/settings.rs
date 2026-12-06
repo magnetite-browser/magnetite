@@ -437,6 +437,9 @@ const SLIM_AROUND_ICONS: u32 = 32;
 /// The longest hover delay (`Appearance::hover_delay`), in milliseconds.
 const MAX_HOVER_DELAY: u32 = 1000;
 
+/// The widest hover zone (`Appearance::hover_distance`), in points.
+const MAX_HOVER_DISTANCE: u32 = 50;
+
 /// How the sidebar and Magnetite's own pages look (Settings → Appearance).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
@@ -473,6 +476,10 @@ pub struct Appearance {
     /// sidebar slides out, in milliseconds, 0 to `MAX_HOVER_DELAY`. A delay
     /// lets the pointer pass on to a window or screen beside this one.
     pub hover_delay: u32,
+    /// How close to the window's edge the pointer has to come before the
+    /// hidden sidebar slides out, in points, 1 to `MAX_HOVER_DISTANCE`; 0
+    /// leaves it to the window (8, or 3 where a page reaches the edge).
+    pub hover_distance: u32,
     /// How each space looks beyond its colour, by space id. A space without
     /// an entry has the default look. Kept on this device.
     pub looks: BTreeMap<String, SpaceLook>,
@@ -519,6 +526,7 @@ impl Default for Appearance {
             page_frame: magnetite_engine::PageFrame::Always,
             notifications_corner: magnetite_engine::NotificationsCorner::TopRight,
             hover_delay: 0,
+            hover_distance: 0,
             looks: BTreeMap::new(),
         }
     }
@@ -558,6 +566,7 @@ impl Appearance {
         self.text_scale = self.text_scale.clamp(85, 130);
         self.sidebar_width = Self::sidebar_width(self.sidebar_width);
         self.hover_delay = self.hover_delay.min(MAX_HOVER_DELAY);
+        self.hover_distance = self.hover_distance.min(MAX_HOVER_DISTANCE);
         for look in self.looks.values_mut() {
             look.tint = look.tint.min(30);
         }

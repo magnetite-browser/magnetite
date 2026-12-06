@@ -630,6 +630,13 @@
       "label": "Verzögerung der Seitenleiste",
       "hint": "Wie lange der Mauszeiger am Fensterrand verweilen muss, bis die ausgeblendete Seitenleiste hereingleitet. Mit Verzögerung kannst du den Mauszeiger darüber hinweg zu einem Fenster oder Bildschirm daneben bewegen."
     },
+    "hover_distance": {
+      "label": "Auslösebereich der Seitenleiste",
+      "hint": "Wie nah der Mauszeiger dem Fensterrand kommen muss, bis die ausgeblendete Seitenleiste hereingleitet.",
+      "hint_help": "Automatisch sind es 8 Punkte und 3, wo eine Seite bis an den Fensterrand reicht, damit der Rand der Seite erreichbar bleibt. Unter Linux mit Wayland bemerkt eine Seite den Mauszeiger innerhalb dieses Streifens nicht, und mit dem Rahmen um die Seite ändern die äußeren 4 Punkte die Fenstergröße: Dort ist der Streifen mindestens 5 Punkte breit.",
+      "automatic": "Auto",
+      "sample": "Der Streifen in Originalgröße"
+    },
     "colours_link": {
       "label": "Farben und Hintergründe",
       "hint": "Jeder Space hat eine eigene Farbe und einen eigenen Hintergrund. Du findest sie beim jeweiligen Space unter Einstellungen → Spaces.",

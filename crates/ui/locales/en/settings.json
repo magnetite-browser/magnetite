@@ -630,6 +630,13 @@
       "label": "Sidebar hover delay",
       "hint": "How long the pointer rests at the window's edge before the hidden sidebar slides out. With a delay, the pointer can pass over it to a window or screen beside this one."
     },
+    "hover_distance": {
+      "label": "Sidebar hover distance",
+      "hint": "How close to the window's edge the pointer has to come before the hidden sidebar slides out.",
+      "hint_help": "Automatic is 8 points, and 3 where a page reaches the window's edge, so the page's own edge stays in reach. On Linux under Wayland a page does not notice the pointer inside this strip, and with the frame around the page the window's outer 4 points resize it: the strip there is at least 5 points wide.",
+      "automatic": "Auto",
+      "sample": "The strip at its real size"
+    },
     "colours_link": {
       "label": "Colors and backgrounds",
       "hint": "Each space has a color and a background of its own. They are with the space, in Settings → Spaces.",

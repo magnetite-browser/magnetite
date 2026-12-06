@@ -301,6 +301,9 @@ pub(crate) struct Inner {
     /// How long the pointer rests in the hidden sidebar's hover zone before
     /// the floating sidebar slides out, in milliseconds (`set_hover_delay`).
     pub hover_delay_ms: u32,
+    /// The hover zone's width in points, 0 for the window's own
+    /// (`set_hover_distance`).
+    pub hover_distance: u32,
     /// In which window's hover zone the pointer rests and since when, while
     /// that window's floating sidebar waits for the hover delay
     /// (`pointer_at_edge`).
@@ -423,6 +426,7 @@ impl Engine {
                 sidebar_width: config.sidebar_width,
                 sidebar_side: crate::SidebarSide::default(),
                 hover_delay_ms: 0,
+                hover_distance: 0,
                 edge_arrived: None,
                 extensions: crate::extensions::ExtensionCache::default(),
                 system_sites: Vec::new(),

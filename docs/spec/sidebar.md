@@ -482,7 +482,22 @@ hidden, moving the pointer to the window's edge on the sidebar's side slides
 the sidebar out over the pages, along the window's whole height, without
 taking the keyboard from the page. Where a page reaches that edge (no frame
 around the page) the strip that reacts is 3 points wide instead of 8, so the
-page's own edge, its scrollbar on the right, stays in reach. With a hover
+page's own edge, its scrollbar on the right, stays in reach. Settings →
+Appearance → **Sidebar hover distance** sets the strip's width instead, 1 to
+50 points, the same with and without the frame; "Auto", the default and what
+Reset goes back to, leaves it at 8 and 3. While the slider moves, the docked
+sidebar shows the strip over itself, at the window's edge and at its real
+size, and for a moment after; while the sidebar is hidden, a piece of the
+window's edge below the slider shows it instead. The strip never reaches
+past the far edge of the sidebar that slides out (a slim one can be narrower
+than 50 points), so the pointer that brought it out is over it. Nothing lies
+over the strip on macOS, Windows and X11, where Magnetite looks where the
+pointer is: a page under it keeps the pointer and its clicks. Under Wayland
+the strip is a window of its own, and a page does not notice the pointer
+inside it; with the frame around the page, the outer 4 points of a window
+that is neither maximized nor full screen resize it and stay free, so there
+the strip is at least 5 points wide, and the slider's strip shows that
+width. With a hover
 delay (Settings → Appearance, 0 to 1000 ms in steps of 50, 0 by default) the
 pointer has to rest in that strip for that long first: a pointer passing
 over the edge to a window or screen beside this one does not bring the
@@ -500,10 +515,13 @@ band. With the top bar on they stay in the top bar. The gap above the pages
 still drags the window.
 
 Dragging the sidebar's edge towards the pages sets its width (220 to 360 points, 264 by
-default; double-click resets). Settings → Appearance has the width too, plus
+default; double-click resets). Settings → Appearance has the width too: the
+sidebar takes it when the slider is let go (following it would move the
+Settings page under the pointer), and an open Settings page shows a width
+set at the edge once the edge is let go. Settings also have
 text size (85 to 130 %), row density (compact, comfortable, spacious), the
-hover delay (above), the layout, the slim sidebar, the frame around the
-page and the corner for notifications (all below).
+hover delay and the hover distance (above), the layout, the slim sidebar, the
+frame around the page and the corner for notifications (all below).
 
 ## Top bar
 

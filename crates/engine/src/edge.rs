@@ -61,10 +61,7 @@ impl Engine {
             watch(self.current_window(), frame, zone);
             return;
         }
-        // Over a page (no frame around the pages) the page covers the
-        // border anyway.
-        let border =
-            self.content_inset() > 0 && frame.is_maximized() == 0 && frame.is_fullscreen() == 0;
+        let border = self.resize_border(frame) > 0;
         let zone = zone.map(|zone| {
             if border {
                 clear_of_border(zone, &frame.bounds())
@@ -75,15 +72,29 @@ impl Engine {
         self.place_edge_window(zone.as_ref());
     }
 
+    /// How many of `frame`'s outer points the hover zone leaves to the
+    /// frame's resize border: `RESIZE_BORDER` under Wayland while the window
+    /// is neither maximized nor full screen, else none. Over a page (no
+    /// frame around the pages) the page covers the border anyway, and under
+    /// X11 nothing lies over it.
+    pub(crate) fn resize_border(&self, frame: &Window) -> i32 {
+        let free = !crate::cef_app::runs_on_x11()
+            && self.content_inset() > 0
+            && frame.is_maximized() == 0
+            && frame.is_fullscreen() == 0;
+        if free { RESIZE_BORDER } else { 0 }
+    }
+
     /// Pages or a web panel were raised (`show_content`, `show_split`,
     /// `show_web_panel`): what the hidden sidebar has over them goes back
     /// above them. Under Wayland that is the zone's window where it lies
-    /// over the pages (no frame around them); and the floating sidebar while
+    /// over the pages (no frame around them, or a zone wider than the gap
+    /// beside them); and the floating sidebar while
     /// it is out, unless a finger brought it out: a page shown now takes the
     /// keyboard, which sends that one away anyway (`page_took_keyboard`).
     /// `reshown`: as for `panel_stack::keep_above`.
     pub(crate) fn raise_hidden_sidebar(&self, reshown: bool) {
-        if reshown && !crate::cef_app::runs_on_x11() && self.content_inset() == 0 {
+        if reshown && !crate::cef_app::runs_on_x11() && self.edge_width() > self.content_inset() {
             let edge = (self.lock().win.edge.as_ref()).and_then(|e| e.window.clone());
             if let Some(window) = edge.filter(|w| w.is_visible() != 0) {
                 crate::panel_stack::keep_above(&window, None, true);
@@ -144,17 +155,23 @@ impl Engine {
     /// Under Wayland: the zone's window at `zone`, or hidden (`None`).
     fn place_edge_window(&self, zone: Option<&Rect>) {
         let existing = (self.lock().win.edge.as_mut()).map(|edge| {
-            edge.zone = zone.cloned();
-            edge.window.clone()
+            let before = std::mem::replace(&mut edge.zone, zone.cloned());
+            (edge.window.clone(), before.map_or(0, |b| b.width))
         });
         match (existing, zone) {
-            (Some(Some(window)), Some(zone)) => {
+            (Some((Some(window), before)), Some(zone)) => {
                 window.set_bounds(Some(zone));
+                // Grown over the pages (a wider hover distance): shown
+                // again, above them, as `raise_hidden_sidebar` does when a
+                // page is shown; a page above it would keep the pointer.
+                let over_pages = zone.width > before && self.edge_width() > self.content_inset();
                 if window.is_visible() == 0 {
                     window.show();
+                } else if over_pages {
+                    crate::panel_stack::keep_above(&window, None, true);
                 }
             }
-            (Some(Some(window)), None) => window.hide(),
+            (Some((Some(window), _)), None) => window.hide(),
             (None, Some(zone)) => self.create_edge_window(zone),
             // Still being made (it shows itself when ready if `zone` still
             // says so), or nothing to hide.
@@ -278,7 +295,8 @@ fn in_zone(at: (i32, i32), width: u32, frame: &Rect, zone: &Rect) -> bool {
 }
 
 /// `zone` without the frame's resize border (`RESIZE_BORDER`), for a frame
-/// whose bounds are `frame`. Both in screen DIP.
+/// whose bounds are `frame`. Both in screen DIP. The zone is wider than the
+/// border (`Engine::hover_zone_width`), so some of it is always left.
 fn clear_of_border(zone: &Rect, frame: &Rect) -> Rect {
     let left = zone.x.max(frame.x + RESIZE_BORDER);
     let right = (zone.x + zone.width).min(frame.x + frame.width - RESIZE_BORDER);

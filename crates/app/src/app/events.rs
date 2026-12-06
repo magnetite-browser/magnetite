@@ -67,6 +67,9 @@ impl EngineDelegate for MagnetiteApp {
                 engine.set_hover_delay(
                     self.with_state(|s| s.settings.appearance.clone().clamped().hover_delay),
                 );
+                engine.set_hover_distance(
+                    self.with_state(|s| s.settings.appearance.clone().clamped().hover_distance),
+                );
                 if toolbar {
                     engine.set_chrome_toolbar(true);
                 }

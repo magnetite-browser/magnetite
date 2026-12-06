@@ -12,9 +12,10 @@
 //! child modules:
 //!
 //! - `chrome`: our child windows over the page area (drag strip, peek
-//!   backdrop, the hidden sidebar's edge, split dividers);
+//!   backdrop, split dividers);
 //! - `default_browser`: whether Magnetite opens links from other apps;
 //! - `drag`: a file dragged out of a page, a file moved to the Trash;
+//! - `edge`: the hidden sidebar's hover zone at the window's edge;
 //! - `hotkey`: the system-wide quick search key;
 //! - `pill`: the link-hover status pill;
 //! - `pressure`: the system's memory pressure signal;
@@ -29,6 +30,7 @@
 mod chrome;
 mod default_browser;
 mod drag;
+mod edge;
 mod hotkey;
 mod pill;
 mod pressure;
@@ -37,11 +39,12 @@ mod share;
 pub(crate) mod webkit;
 
 pub use chrome::{
-    DividerKey, hide_peek_backdrop, set_dividers, set_edge_zone, set_grab_strip, set_panel_close,
+    DividerKey, hide_peek_backdrop, set_dividers, set_grab_strip, set_panel_close,
     show_peek_backdrop,
 };
 pub use default_browser::{handles, set_handler};
 pub use drag::{drag_file, trash};
+pub use edge::{pointer_in_edge_zone, set_edge_zone};
 pub use hotkey::set_quick_search_hotkey;
 pub use pill::{hide_status_pill, set_status_pill};
 pub use pressure::watch_memory_pressure;

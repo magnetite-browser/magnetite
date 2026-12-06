@@ -154,9 +154,13 @@ export function Switch({ id, label, checked, disabled, onChange }: { id?: string
  * A range with a reset button, named `label` for screen readers (the row
  * around it shows the name). `onChange` gets every value the
  * thumb passes with `now` false, and the value it is let go at (a key step
- * and the reset count as that too) with `now` true.
+ * and the reset count as that too) with `now` true. `rest`: for a `reset`
+ * outside the range, where the thumb stands while the value is `reset`,
+ * and what stands in the number's place then.
  */
-export function Slider({ label, value, min, max, step, unit, reset, onChange }: { label: string; value: number; min: number; max: number; step: number; unit: string; reset: number; onChange: (v: number, now: boolean) => void }) {
+export function Slider({ label, value, min, max, step, unit, reset, rest, onChange }: { label: string; value: number; min: number; max: number; step: number; unit: string; reset: number; rest?: { at: number; text: string }; onChange: (v: number, now: boolean) => void }) {
+  const resting = rest !== undefined && value === reset;
+  const at = resting ? rest.at : value;
   const input = useRef<HTMLInputElement>(null);
   const latest = useRef(onChange);
   latest.current = onChange;
@@ -170,8 +174,8 @@ export function Slider({ label, value, min, max, step, unit, reset, onChange }: 
   }, []);
   return (
     <div className="flex max-w-[460px] items-center gap-3">
-      <input ref={input} className="range flex-1" type="range" aria-label={label} min={min} max={max} step={step} value={value} style={{ ["--fill" as string]: `${((value - min) / (max - min)) * 100}%` }} onChange={(e) => onChange(Number(e.target.value), false)} />
-      <span className="w-14 text-right tabular-nums text-[var(--secondary)]">{value}{unit}</span>
+      <input ref={input} className="range flex-1" type="range" aria-label={label} aria-valuetext={resting ? rest.text : undefined} min={min} max={max} step={step} value={at} style={{ ["--fill" as string]: `${((at - min) / (max - min)) * 100}%` }} onChange={(e) => onChange(Number(e.target.value), false)} />
+      <span className="w-14 text-right tabular-nums text-[var(--secondary)]">{resting ? rest.text : `${value}${unit}`}</span>
       <button type="button" className="btn sm" disabled={value === reset} onClick={() => onChange(reset, true)}>{t("common.reset")}</button>
     </div>
   );

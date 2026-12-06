@@ -829,6 +829,15 @@ textarea.field.code { display: block; width: 100%; height: auto; min-height: 96p
 /* The window's edge that slides the hidden sidebar out under Wayland
    (Edge.tsx): nothing to see, the whole page reacts. */
 .edge-zone { position: fixed; inset: 0; }
+/* The strip along the window's edge that brings the hidden sidebar out, at its real size: the docked sidebar shows it over itself while Settings' slider for it moves (App.tsx), then it fades. */
+.edge-shown { position: fixed; z-index: 40; top: 0; bottom: 0; left: 0; pointer-events: none; background: color-mix(in srgb, var(--accent) 45%, transparent); box-shadow: 1px 0 0 var(--accent); opacity: 0; transition: opacity 400ms; }
+.edge-shown[data-side="right"] { left: auto; right: 0; box-shadow: -1px 0 0 var(--accent); }
+.edge-shown[data-on] { opacity: 1; transition-duration: 80ms; }
+/* Settings → Appearance: the same strip on a piece of the window's edge, while the sidebar is hidden and cannot show it (AppearanceSection.tsx). It fades out towards the window's middle. */
+.edge-sample { position: relative; display: flex; align-items: center; height: 44px; margin-top: 10px; max-width: 320px; overflow: hidden; border: 1px solid rgba(255,255,255,0.16); border-right: 0; border-radius: 10px 0 0 10px; background: rgba(255,255,255,0.04); mask-image: linear-gradient(to right, #000 55%, transparent); }
+.edge-sample[data-side="right"] { justify-content: flex-end; border: 1px solid rgba(255,255,255,0.16); border-left: 0; border-radius: 0 10px 10px 0; mask-image: linear-gradient(to left, #000 55%, transparent); }
+.edge-sample-strip { position: absolute; top: 0; bottom: 0; left: 0; background: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 1px 0 0 var(--accent); }
+.edge-sample[data-side="right"] .edge-sample-strip { left: auto; right: 0; box-shadow: -1px 0 0 var(--accent); }
 .sidebar-resizer:hover, .sidebar-resizer:active { background: linear-gradient(to left, var(--space-soft, rgba(255,255,255,0.08)) 2px, transparent 2px); }
 .sidebar-resizer[data-side="right"]:hover, .sidebar-resizer[data-side="right"]:active { background: linear-gradient(to right, var(--space-soft, rgba(255,255,255,0.08)) 2px, transparent 2px); }
 

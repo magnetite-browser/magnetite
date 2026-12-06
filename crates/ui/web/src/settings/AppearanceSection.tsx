@@ -4,7 +4,7 @@
 // the rest of the space: both change the same stored appearance.
 import { useRef, useState, useEffect } from "react";
 import { storeImage, userImageUrl, type ImageSlot } from "../backgrounds";
-import { DEFAULT_ACCENT, LAYOUTS, accentCss, keyLabel, layoutOf, lookOf, send, type Appearance, type Color, type Layout, type SpaceLook } from "../bridge";
+import { DEFAULT_ACCENT, LAYOUTS, accentCss, dockedSide, keyLabel, layoutOf, lookOf, pageZoom, send, type Appearance, type Color, type Layout, type SpaceLook } from "../bridge";
 import { t } from "../i18n";
 import { Field, Group, Slider, Toggle } from "./fields";
 import type { Info, SettingsPatch } from "./types";
@@ -193,6 +193,29 @@ function TextSample({ from, to }: { from: number; to: number }) {
   );
 }
 
+/** Where the hover distance's slider stands for Auto: the strip beside framed pages, in points (`floatbar.rs`, `EDGE`). */
+const OWN_HOVER_DISTANCE = 8;
+/** The widest hover distance, in points (`settings.rs`, `MAX_HOVER_DISTANCE`). */
+const MAX_HOVER_DISTANCE = 50;
+
+/**
+ * The strip along the window's edge that brings the hidden sidebar out, at
+ * its real size: a piece of the window with its edge on the sidebar's side
+ * and the strip `points` wide on it. Only while the sidebar is hidden: the
+ * docked one shows the strip over itself, at the window's own edge
+ * (`hover_distance`). The page grows with the text size, a window
+ * point does not, hence the division.
+ */
+function EdgeSample({ points, side }: { points: number; side: "left" | "right" }) {
+  const zoom = pageZoom();
+  return (
+    <div className="edge-sample" data-side={side} aria-hidden>
+      <div className="edge-sample-strip" style={{ width: points / zoom }} />
+      <span className="set-hint" style={{ [side === "left" ? "marginLeft" : "marginRight"]: MAX_HOVER_DISTANCE / zoom + 10 }}>{t("settings.appearance.hover_distance.sample")}</span>
+    </div>
+  );
+}
+
 /** The choices for the layout (`LAYOUTS`). */
 const LAYOUT_CHOICES = [
   [t("settings.appearance.layout.sidebar"), "sidebar"], [t("settings.appearance.layout.top_bar"), "top_bar"], [t("settings.appearance.layout.top_bar_right"), "top_bar_right"],
@@ -219,9 +242,21 @@ const DENSITIES = [
   [t("settings.appearance.density.compact"), "compact"], [t("settings.appearance.density.comfortable"), "comfortable"], [t("settings.appearance.density.spacious"), "spacious"],
 ] as const satisfies readonly (readonly [string, Appearance["density"]])[];
 
-/** Layout, the frame around the page, the notifications' corner, text size, page zoom, density, sidebar width and hover delay. */
+/** Layout, the frame around the page, the notifications' corner, text size, page zoom, density, sidebar width, hover delay and hover distance. */
 export function AppearanceSection({ info, update, open }: { info: Info; update: (patch: SettingsPatch) => void; open: (section: string) => void }) {
-  const { draft, set, preview } = useAppearance(info, update);
+  const { saved, draft, set, preview } = useAppearance(info, update);
+  // The strip this window takes for the hover distance (the app resolves Auto, the frame and the sidebar's width), and whether the docked sidebar is on screen to show it as the slider moves; else a sample here does.
+  const [zone, setZone] = useState({ width: 0, shown: true });
+  const askZone = (points: number, show: boolean) => send({ cmd: "hover_distance", points, show }).then(setZone);
+  // Again after every saved change: the frame around the page and the sidebar's width change the strip too.
+  useEffect(() => {
+    void askZone(draft.hover_distance, false);
+  }, [saved]);
+  const hoverDistance = (v: number, now: boolean) => {
+    if (now) set({ hover_distance: v }, true);
+    else preview({ hover_distance: v });
+    void askZone(v, true);
+  };
   return (
     <>
       <Group title={t("settings.appearance.window.title")} hint={t("settings.appearance.window.hint")}>
@@ -277,6 +312,7 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
           ))}
         </div>
       </Field>
+      {/* The sidebar takes the width when the slider is let go: following it would move this page, and the slider with it, under the pointer. */}
       {!(draft.top_bar && draft.slim_sidebar) && (
         <Field side label={t("settings.appearance.sidebar_width.label")} hint={t("settings.appearance.sidebar_width.hint")}>
           <Slider label={t("settings.appearance.sidebar_width.label")} value={draft.sidebar_width} min={220} max={360} step={4} unit=" pt" reset={264} onChange={(v, now) => (now ? set({ sidebar_width: v }, true) : preview({ sidebar_width: v }))} />
@@ -284,6 +320,10 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
       )}
       <Field side label={t("settings.appearance.hover_delay.label")} hint={t("settings.appearance.hover_delay.hint")}>
         <Slider label={t("settings.appearance.hover_delay.label")} value={draft.hover_delay} min={0} max={1000} step={50} unit=" ms" reset={0} onChange={(v, now) => (now ? set({ hover_delay: v }, true) : preview({ hover_delay: v }))} />
+      </Field>
+      <Field side label={t("settings.appearance.hover_distance.label")} hint={t("settings.appearance.hover_distance.hint")} help={t("settings.appearance.hover_distance.hint_help")}>
+        <Slider label={t("settings.appearance.hover_distance.label")} value={draft.hover_distance} min={1} max={MAX_HOVER_DISTANCE} step={1} unit=" pt" reset={0} rest={{ at: OWN_HOVER_DISTANCE, text: t("settings.appearance.hover_distance.automatic") }} onChange={hoverDistance} />
+        {!zone.shown && zone.width > 0 && <EdgeSample points={zone.width} side={dockedSide(draft)} />}
       </Field>
       </Group>
       <Group>

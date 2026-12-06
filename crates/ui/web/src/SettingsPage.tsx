@@ -184,11 +184,12 @@ export function SettingsPage() {
     document.title = t("common.settings");
     void reload();
   }, [reload]);
-  // The app does not tell this page what changes elsewhere (the sidebar's
-  // edge its width, a closed tab the archive, the Web Store the extensions),
-  // and a change here is saved on top of this page's copy: ask again
-  // whenever the page comes back. The one change the app does tell about is
-  // a setting changed on one of Chromium's own pages (`SETTINGS_CHANGED`).
+  // The app does not tell this page what changes elsewhere (a closed tab
+  // the archive, the Web Store the extensions), and a change here is saved
+  // on top of this page's copy: ask again whenever the page comes back.
+  // The changes the app does tell about (`SETTINGS_CHANGED`): a setting
+  // changed on one of Chromium's own pages, and the sidebar's width once
+  // its edge is let go, which shows beside this page.
   useEffect(() => {
     const back = () => {
       if (document.visibilityState === "visible") void reload();

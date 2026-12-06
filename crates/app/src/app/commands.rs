@@ -1118,6 +1118,17 @@ pub(super) enum UiCommand {
     SidebarEdge {
         inside: bool,
     },
+    /// Settings' slider for the hover distance stands at `points` (0:
+    /// Auto). The answer has the width the current window's hover zone
+    /// takes for it (`width`, in points) and whether the docked sidebar is
+    /// on screen (`shown`). With `show` the docked sidebar shows a strip
+    /// that wide along the window's edge for a moment, where the pointer
+    /// would bring it out were it hidden.
+    HoverDistance {
+        points: u32,
+        #[serde(default)]
+        show: bool,
+    },
     /// The welcome page is done. The browsers chosen there (`import`, keys
     /// of `ImportSources`) are read again now, so what comes in is as new
     /// as it can be; then the page closes. `spaces` has what was chosen
@@ -2661,6 +2672,7 @@ impl MagnetiteApp {
                 engine.set_page_frame(settings.appearance.page_frame);
                 engine.set_notifications_corner(settings.appearance.notifications_corner);
                 engine.set_hover_delay(settings.appearance.hover_delay);
+                engine.set_hover_distance(settings.appearance.hover_distance);
                 engine
                     .set_chrome_toolbar(settings.chrome_toolbar || engine.config().chrome_toolbar);
                 Self::apply_devtools_dock(engine, settings.devtools_dock);
@@ -2829,6 +2841,13 @@ impl MagnetiteApp {
                 engine.sidebar_pressed();
             }
             UiCommand::SidebarEdge { inside } => engine.pointer_at_edge(inside),
+            UiCommand::HoverDistance { points, show } => {
+                let (width, shown) = (engine.hover_zone_width(points), engine.sidebar_visible());
+                if show && shown {
+                    Self::ui_call(engine, "hoverDistance", &json!({ "points": width }));
+                }
+                return Ok(json!({ "width": width, "shown": shown }));
+            }
             UiCommand::FloatSidebar { show, touch } => {
                 let had_focus = engine.float_sidebar_shown() && !show;
                 if show && touch {
@@ -3182,6 +3201,8 @@ impl MagnetiteApp {
                 if done {
                     self.with_state(|s| s.settings.appearance.sidebar_width = width);
                     self.push_state(engine);
+                    // An open Settings page shows the width.
+                    self.tell_settings_pages(engine);
                 }
             }
             // Kept through `EngineEvent::WebPanelResized`.
