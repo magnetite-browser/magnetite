@@ -19,7 +19,7 @@ const MARGIN: i32 = 8;
 const FIRST_HEIGHT: i32 = 84;
 
 /// The corner of the page area the notification panel sits in. Inside the
-/// page area it never covers the sidebar or the top bar.
+/// page area it never covers the docked sidebar or the top bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum NotificationsCorner {
@@ -61,24 +61,21 @@ impl Engine {
         self.create_overlay(bounds, &url, 12.0, true, false, Slot::Notifications, false);
     }
 
-    /// Put the panel in `corner` from now on. An open panel moves there; one
-    /// that changes between top and bottom opens anew, as its page stacks
-    /// its cards the other way, and asks for what it shows again.
+    /// Put the panel in `corner` from now on. An open panel moves there and,
+    /// between top and bottom, its page stacks its cards the other way in
+    /// place (`panelBottom`), so cards the user closed stay closed.
     pub fn set_notifications_corner(&self, corner: NotificationsCorner) {
-        let (was, open) = {
-            let mut inner = self.lock();
-            let was = std::mem::replace(&mut inner.notifications_corner, corner);
-            (was, inner.notifications.is_some())
-        };
-        if was == corner || !open {
+        let was = std::mem::replace(&mut self.lock().notifications_corner, corner);
+        if was == corner {
             return;
         }
-        if was.bottom() == corner.bottom() {
-            self.place_notifications();
-        } else {
-            self.set_notifications_height(0);
-            self.ensure_notifications();
+        if was.bottom() != corner.bottom() {
+            self.notifications_eval(&format!(
+                "window.__magnetite && window.__magnetite.panelBottom({})",
+                corner.bottom()
+            ));
         }
+        self.place_notifications();
     }
 
     /// Open the panel in the current window, for a short message the user
@@ -173,8 +170,10 @@ impl Engine {
 impl NotificationsCorner {
     /// Where a panel `height` tall sits in the page area `area`: in this
     /// corner, at the top below the find bar `find` where it would cover it.
+    /// A page area narrower than the panel makes it narrower, so it never
+    /// reaches into the sidebar beside it.
     fn place(self, mut area: Rect, find: Option<Rect>, height: i32) -> Rect {
-        let width = WIDTH.min(area.width - 2 * MARGIN).max(200);
+        let width = (area.width - 2 * MARGIN).clamp(1, WIDTH);
         let x = if self.left() {
             area.x + MARGIN
         } else {
@@ -241,5 +240,17 @@ mod tests {
         assert_eq!(y(NotificationsCorner::BottomRight), 642);
         // Not under it: no reason to move.
         assert_eq!(y(NotificationsCorner::TopLeft), 58);
+    }
+
+    #[test]
+    fn stays_inside_a_narrow_page_area() {
+        // A wide sidebar left 184 points for the pages.
+        for corner in [
+            NotificationsCorner::TopLeft,
+            NotificationsCorner::BottomRight,
+        ] {
+            let r = corner.place(Rect { width: 184, ..AREA }, None, 100);
+            assert_eq!((r.x, r.width), (308, 168));
+        }
     }
 }

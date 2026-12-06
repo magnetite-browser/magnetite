@@ -33,6 +33,7 @@ import {
 import {
   applyAppearance,
   onDownloads,
+  onPanelBottom,
   onPanelNote,
   onPrompts,
   onUpdate,
@@ -55,11 +56,12 @@ const MAX = 3;
 /** Milliseconds a short message stays after the pointer left it. */
 const NOTE_MS = 3000;
 /**
- * In a bottom corner (`?bottom`) the window grows upwards, so the cards
- * stack upwards too: the first sits at the panel's edge, as it does at the
- * top, and a card that comes or goes moves only the ones after it.
+ * In a bottom corner (`?bottom` when the panel opened, `onPanelBottom` when
+ * it moves while open) the window grows upwards, so the cards stack upwards
+ * too: the first sits at the panel's edge, as it does at the top, and a card
+ * that comes or goes moves only the ones after it.
  */
-const BOTTOM = new URLSearchParams(location.search).has("bottom");
+const OPENED_BOTTOM = new URLSearchParams(location.search).has("bottom");
 
 export function Notifications() {
   const [items, setItems] = useState<DownloadEntry[]>([]);
@@ -80,6 +82,8 @@ export function Notifications() {
   const [updateClosed, setUpdateClosed] = useState<string | null>(null);
   const [prompts, setPrompts] = useState<PermissionPrompt[]>([]);
   useEffect(() => onPrompts(setPrompts), []);
+  const [bottom, setBottom] = useState(OPENED_BOTTOM);
+  useEffect(() => onPanelBottom(setBottom), []);
   // The app's short message; the pointer on it holds it.
   const [note, setNote] = useState<PanelNote | null>(null);
   const noteTimer = useRef(0);
@@ -161,7 +165,9 @@ export function Notifications() {
 
   const close = (id: string) => setClosed((c) => new Set(c).add(id));
   // The cards in order: when it changes, buttons that act move or appear.
+  // Turning the stack over moves them too.
   const layout = [
+    bottom ? "bottom" : "top",
     ...prompts.map((p) => p.id),
     updateCard ? "update" : "",
     ...shown.map((d) => `${d.id}:${d.status}:${d.missing}`),
@@ -170,7 +176,7 @@ export function Notifications() {
     <div
       ref={root}
       className="notifications"
-      data-bottom={BOTTOM || undefined}
+      data-bottom={bottom || undefined}
       onMouseEnter={() => {
         // Held from here on are the cards that show now, taken before the
         // clock moves: one whose time ran out since the last tick is still

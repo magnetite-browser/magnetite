@@ -36,7 +36,7 @@ outline the row. The chip's tooltip lists every state.
   seconds, longer while the pointer rests on it: "Link copied", "Copied · 2
   trackers removed" with a "Copy original" button, or "Could not copy",
   however the copy was made. A click on the copy button also shows a tick
-  on the button for as long.
+  on the button for 3 seconds after a successful copy.
 
 ## Site panel
 

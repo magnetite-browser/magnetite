@@ -1103,6 +1103,8 @@ declare global {
       prompts: (p: { items: PermissionPrompt[] }) => void;
       update: (u: UpdateInfo) => void;
       panelNote: (n: PanelNote) => void;
+      /** The notification panel moved between a top and a bottom corner while open. */
+      panelBottom: (bottom: boolean) => void;
       captureReady: (r: CaptureInfo) => void;
       captureFailed: (r: { error: string }) => void;
       captureBusy: (r: { what: string }) => void;
@@ -1309,6 +1311,7 @@ const downloads = cached(() => send({ cmd: "downloads" }).then((r) => r.items ??
 const prompts = cached(() => send({ cmd: "permission_prompts" }).then((r) => r.items ?? []));
 const updates = cached(() => send({ cmd: "update_status" }).then((u) => (u.status ? u : undefined)));
 const panelNotes = cached(() => send({ cmd: "panel_note" }).then((r) => r.note ?? undefined));
+const panelBottoms = signal<boolean>();
 const captures = signal<CaptureEvent>();
 const records = signal();
 const pageCards = cached<PageCards>();
@@ -1361,6 +1364,7 @@ window.__magnetite = {
   downloads: ({ items }) => downloads.emit(items),
   prompts: ({ items }) => prompts.emit(items),
   panelNote: panelNotes.emit,
+  panelBottom: panelBottoms.emit,
   captureReady: (info) => captures.emit({ kind: "ready", info }),
   captureFailed: ({ error }) => captures.emit({ kind: "failed", error }),
   captureBusy: ({ what }) => captures.emit({ kind: "busy", what }),
@@ -1413,6 +1417,7 @@ export const onRecord = records.on;
 /** Short messages from the app ("Split view holds up to four pages"). */
 /** The notification panel's short message, now (fetched on first use) and each new one. */
 export const onPanelNote = panelNotes.on;
+export const onPanelBottom = panelBottoms.on;
 /** The download list, now and on every change (fetched on first use). */
 export const onDownloads = downloads.on;
 /** The permission prompts to show, now and on every change (fetched on first use). */

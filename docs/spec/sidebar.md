@@ -594,9 +594,11 @@ not. A short message stays 3 seconds, longer while the pointer rests on it.
 
 Settings → Appearance → **Notifications** chooses the panel's corner of the
 page area: top left, top right (the default), bottom left or bottom right.
-Inside the page area it never covers the sidebar or the top bar. In a
-bottom corner the cards stack upwards from the edge. It moves at once and
-is the same in every window.
+Inside the page area it never covers the docked sidebar or the top bar; a
+hidden sidebar that slides out lies over the pages and can meet a panel on
+its side. A page area narrower than the panel makes the panel narrower. In
+a bottom corner the cards stack upwards from the edge. It moves at once,
+with the cards it shows, and is the same in every window.
 
 ## Keyboard
 
