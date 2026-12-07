@@ -26,6 +26,9 @@ outline the row. The chip's tooltip lists every state.
   parameters. A right-click also offers "Copy original link" (the exact URL)
   and "Copy as Markdown" (`[title](url)`, cleaned URL); the command bar has
   all three. Pressed in a page, also a peek, the key copies that page's link.
+- A link's own menu on a page has "Copy Link Text" below "Copy Link
+  Address": it copies the link's text as the page shows it. An image's link
+  has no such item.
 - Tracking parameters are a fixed list in `crates/core/src/links.rs`
   (`fbclid`, `gclid`, `msclkid`, Matomo's `pk_campaign` and the like, …
   and every name starting with `utm_` or `mtm_`). It ships with the app and is never fetched. Order,

@@ -1093,10 +1093,12 @@ fn add_open_link_isolated(m: &MenuModel) {
     );
 }
 
-/// Put "Copy Link Text" below "Copy Link Address" in the menu `m` of a page,
-/// made with `params`. Chromium has the command (it copies the link's text
-/// as the page shows it) but lists it only in menus opened by touch. An
-/// image's link goes without, as there.
+/// Put "Copy Link Text" below "Copy Link Address" ("Copy Email Address" for a
+/// `mailto:` link, the same command) in the menu `m` of a page, made with
+/// `params`. Chromium has the command (it copies the link's text as the page
+/// shows it) but lists it only in menus opened by touch. An image's link goes
+/// without, as there. A link without text gets it too: CEF does not pass the
+/// text, so it cannot be told apart here, and the item copies an empty text.
 fn add_copy_link_text(m: &MenuModel, params: Option<&ContextMenuParams>) {
     let (Some(address), Some(text)) = (
         keys::command_id_for("IDC_CONTENT_CONTEXT_COPYLINKLOCATION"),
@@ -1167,8 +1169,8 @@ wrap_context_menu_handler! {
         /// items (`keep_text_editing`). Pages lose "Open Link in Incognito
         /// Window", which opens nothing here (`on_open_urlfrom_tab`), and gain
         /// "Open Link in Peek" and "Open Link in Isolated Tab". Their search item, and that of a page's popup
-        /// window, names the search engine of Settings; both get "Copy Link
-        /// Text" for a link.
+        /// window, names the search engine of Settings. Pages and popup
+        /// windows both get "Copy Link Text" for a link.
         fn on_before_context_menu(
             &self,
             browser: Option<&mut Browser>,
