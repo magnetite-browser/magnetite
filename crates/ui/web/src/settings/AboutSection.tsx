@@ -11,15 +11,29 @@ import type { Info, SettingsPatch } from "./types";
 
 const WEBSITE = "https://magnetitebrowser.org";
 
-/** Version and updates, project links, licences. */
+/**
+ * Version and updates, project links, licences. The version line can be
+ * selected and copied, and "Report a problem" opens the bug form with the
+ * version filled in.
+ */
 export function About({ info, update }: { info: Info; update: (patch: SettingsPatch) => void }) {
   const repo = info.repository.replace(/\/$/, "") || null;
   const open = (url: string) => send({ cmd: "new_tab", url });
+  const version = info.commit ? `${info.version} (${info.commit.slice(0, 7)})` : info.version;
+  const engines = `Chromium ${info.engine.chromium} · CEF ${info.engine.cef}`;
+  const [copied, setCopied] = useState(false);
+  const copyVersion = () =>
+    navigator.clipboard?.writeText(`Magnetite ${version} · ${engines}`).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  // The field of `.github/ISSUE_TEMPLATE/bug_report.yml` with the id `version`.
+  const report = repo && `${repo}/issues/new?template=bug_report.yml&version=${encodeURIComponent(version)}`;
   const links: { label: string; url: string | null; Icon: IconComponent }[] = [
     { label: t("about.links.website"), url: WEBSITE, Icon: GlobeIcon },
     { label: t("about.links.source"), url: repo, Icon: CodeIcon },
     { label: t("about.links.release_notes"), url: repo && `${repo}/releases`, Icon: NotesIcon },
-    { label: t("about.links.report"), url: repo && `${repo}/issues/new/choose`, Icon: BugIcon },
+    { label: t("about.links.report"), url: report, Icon: BugIcon },
     { label: t("about.links.security"), url: repo && `${repo}/security/policy`, Icon: PrivacyIcon },
   ];
   return (
@@ -28,11 +42,11 @@ export function About({ info, update }: { info: Info; update: (patch: SettingsPa
         <img src={appIcon} width={64} height={64} alt="" className="shrink-0" />
         <div className="min-w-0 flex-1">
           <div className="text-[18px] font-semibold">Magnetite</div>
-          <div className="set-hint">
-            {t("about.version", { version: info.version })}
-            {info.commit && <> ({info.commit.slice(0, 7)})</>} · Chromium {info.engine.chromium} · CEF {info.engine.cef}
+          <div className="set-hint cursor-text select-text">
+            {t("about.version", { version })} · {engines}
           </div>
         </div>
+        <button className="btn sm ghost shrink-0" onClick={copyVersion}>{copied ? t("common.copied") : t("common.copy")}</button>
       </div>
 
       <Updates checkUpdates={info.settings.check_updates} update={update} />
