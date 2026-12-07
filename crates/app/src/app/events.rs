@@ -810,7 +810,8 @@ impl Ask {
     /// unless a rule names a space for its site: then it is a tab there. A
     /// page locked to its site, or one that asks
     /// for a new window, gets a peek, unless it is the peek itself or the
-    /// link opens in the background. Everything else becomes a tab.
+    /// link opens in the background. Everything else becomes a tab, and so
+    /// does every file dropped on a page, a locked one too: one tab per file.
     fn target(&self, external_links: &str) -> Target {
         if self.own_window {
             return Target::Mini;
@@ -822,7 +823,8 @@ impl Ask {
                 _ => {}
             }
         }
-        if (self.locked || self.new_window) && !self.from_peek && !self.background {
+        let locked = self.locked && self.source != url_policy::Source::Drop;
+        if (locked || self.new_window) && !self.from_peek && !self.background {
             Target::Peek
         } else {
             Target::Tab
@@ -831,14 +833,15 @@ impl Ask {
 
     /// How a tab for this link opens: `Switch` in front, else behind the
     /// current tab, its page loading at once with `Load`. A page's link
-    /// opened in a new tab (Open Link in New Tab, ⌘-click, middle click)
-    /// does what Settings → Links say (`new_tab_links`); any other link
+    /// opened in a new tab (Open Link in New Tab, ⌘-click, middle click),
+    /// and a file dropped on a page after the first, does what Settings →
+    /// Links say (`new_tab_links`); any other link
     /// keeps what it asked for. Only the tab's opening: such a link from a
     /// pinned tab is still no peek (`target`).
     fn opens(&self, new_tab_links: NewTabLinks) -> NewTabLinks {
         match (self.background, self.source) {
             (false, _) => NewTabLinks::Switch,
-            (true, url_policy::Source::Page) => new_tab_links,
+            (true, url_policy::Source::Page | url_policy::Source::Drop) => new_tab_links,
             (true, _) => NewTabLinks::Inactive,
         }
     }
@@ -914,18 +917,34 @@ mod tests {
         assert_eq!(locked_background.target("tab"), Target::Tab);
     }
 
+    /// Several files dropped on a locked page: the first asks for the front,
+    /// the others for the background, and each gets a tab.
+    #[test]
+    fn every_file_dropped_on_a_locked_page_gets_a_tab() {
+        for background in [false, true] {
+            let dropped = Ask {
+                locked: true,
+                background,
+                ..ask(Source::Drop)
+            };
+            assert_eq!(dropped.target("tab"), Target::Tab);
+        }
+    }
+
     #[test]
     fn a_pages_links_opened_in_a_new_tab_open_as_the_setting_says() {
-        let link = Ask {
-            background: true,
-            ..ask(Source::Page)
-        };
-        for setting in [
-            NewTabLinks::Inactive,
-            NewTabLinks::Load,
-            NewTabLinks::Switch,
-        ] {
-            assert_eq!(link.opens(setting), setting);
+        for source in [Source::Page, Source::Drop] {
+            let link = Ask {
+                background: true,
+                ..ask(source)
+            };
+            for setting in [
+                NewTabLinks::Inactive,
+                NewTabLinks::Load,
+                NewTabLinks::Switch,
+            ] {
+                assert_eq!(link.opens(setting), setting);
+            }
         }
         // What Magnetite's own UI opens in the background stays there, and a
         // link that asks for the front gets it.
