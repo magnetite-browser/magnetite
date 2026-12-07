@@ -72,6 +72,13 @@ static FRAME_COLOR: AtomicU32 = AtomicU32::new(colorref(0xFF1B_1B1E));
 /// The line a floating window gets, for the frame's colour.
 static FLOATING_BORDER: AtomicU32 = AtomicU32::new(FLOATING_BORDER_DARK);
 
+/// The frame around the pages is light (Settings → Appearance → Color
+/// mode): what is drawn on it is dark.
+pub(crate) fn frame_is_light() -> bool {
+    // The swap of red and blue undoes itself.
+    crate::color_mode::is_light(colorref(FRAME_COLOR.load(Ordering::Relaxed)))
+}
+
 /// `0xAARRGGBB` as the `0x00BBGGRR` Windows wants.
 const fn colorref(argb: u32) -> u32 {
     ((argb & 0xFF) << 16) | (argb & 0xFF00) | ((argb >> 16) & 0xFF)

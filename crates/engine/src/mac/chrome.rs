@@ -587,10 +587,13 @@ impl MagnetiteDividerView {
         let iv = self.ivars();
         let (dragging, visible) = (iv.dragging.get(), iv.dragging.get() || iv.hovering.get());
         iv.grip.setHidden(!visible);
+        // Brass while dragged; under the pointer the text colour at 35 %,
+        // white on the dark window and black on the light one (the app's
+        // appearance follows Color mode, `mac::set_appearance`).
         let colour = if dragging {
             objc2_app_kit::NSColor::colorWithSRGBRed_green_blue_alpha(0.84, 0.65, 0.40, 1.0)
         } else {
-            objc2_app_kit::NSColor::colorWithWhite_alpha(1.0, 0.35)
+            objc2_app_kit::NSColor::labelColor().colorWithAlphaComponent(0.35)
         };
         iv.grip.setFillColor(&colour);
         let b = self.bounds();

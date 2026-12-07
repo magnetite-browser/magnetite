@@ -28,6 +28,13 @@
   --close-bg-active: #38383b;
   --close-bg-hover: #3a3a3e;
   --menu-bg: #131315;
+  /* Fine noise under a space's background effect (`backgrounds.ts`): white
+     on the dark window, black and fainter on the light one. An SVG of
+     fractal noise, 160 px square, repeated. */
+  --grain: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'160'%20height%3D'160'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.9'%20numOctaves%3D'2'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%201%20%200%200%200%200%201%20%200%200%200%200%201%20%200.7%200%200%200%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url(%23n)'%20opacity%3D'0.22'%2F%3E%3C%2Fsvg%3E");
+  /* Labels floating over a page (capture, split drop). */
+  --hud: rgba(27, 27, 30, 0.92);
+  --hud-deep: rgba(19, 19, 21, 0.92);
   /* A switch that is off: its track, and the edge of its knob. */
   --switch-off: rgb(var(--ink) / 0.15);
   --switch-knob-edge: none;
@@ -59,6 +66,9 @@
     --close-bg-active: #efeeeb;
     --close-bg-hover: #dcdbd7;
     --menu-bg: #ffffff;
+    --grain: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'160'%20height%3D'160'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.9'%20numOctaves%3D'2'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%200%20%200%200%200%200%200%20%200%200%200%200%200%20%200.7%200%200%200%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'100%25'%20height%3D'100%25'%20filter%3D'url(%23n)'%20opacity%3D'0.12'%2F%3E%3C%2Fsvg%3E");
+    --hud: rgb(255 255 255 / 0.92);
+    --hud-deep: rgb(255 255 255 / 0.92);
     /* A white knob on a light track needs an edge to show. */
     --switch-off: rgb(0 0 0 / 0.22);
     --switch-knob-edge: 0 1px 2px rgb(0 0 0 / 0.25), 0 0 0 0.5px rgb(0 0 0 / 0.12);
@@ -372,7 +382,7 @@ button.panel-row:disabled { opacity: 0.45; }
 .capture-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: 0.88; }
 .capture-selection { position: absolute; pointer-events: none; border: 2px solid var(--accent); border-radius: 3px; box-shadow: 0 0 0 99999px rgb(0 0 0 / calc(0.4 * var(--shade))); }
 .capture-size { position: absolute; left: 0; top: -24px; padding: 1px 6px; border-radius: 5px; background: var(--accent); color: var(--on-accent); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
-.capture-hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: 10px; background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--secondary); font-size: 12.5px; white-space: nowrap; box-shadow: 0 8px 24px rgb(0 0 0 / calc(0.5 * var(--shade))); cursor: default; }
+.capture-hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 6px 12px; border-radius: 10px; background: var(--hud); color: var(--secondary); font-size: 12.5px; white-space: nowrap; box-shadow: 0 8px 24px rgb(0 0 0 / calc(0.5 * var(--shade))); cursor: default; }
 .capture-hint button { color: var(--fg); }
 .capture-hint kbd { padding: 0 4px; border-radius: 4px; background: rgb(var(--ink) / 0.12); font: inherit; font-size: 11px; }
 
@@ -382,8 +392,8 @@ button.panel-row:disabled { opacity: 0.45; }
 .splitdrop-pane { position: absolute; overflow: hidden; border-radius: 10px; background: #fff; }
 .splitdrop-pane img { width: 100%; height: 100%; object-fit: cover; object-position: top left; opacity: 0.55; }
 .splitdrop-target { position: absolute; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--accent) 28%, transparent); box-shadow: inset 0 0 0 2px var(--accent); transition: all 120ms cubic-bezier(0.2, 0.8, 0.2, 1); pointer-events: none; }
-.splitdrop-target span { padding: 6px 12px; border-radius: 8px; background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--fg); font-weight: 500; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.splitdrop-note { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--secondary); }
+.splitdrop-target span { padding: 6px 12px; border-radius: 8px; background: var(--hud-deep); color: var(--fg); font-weight: 500; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.splitdrop-note { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; background: var(--hud-deep); color: var(--secondary); }
 
 /* split view card in the sidebar lists */
 /* split view: one row, its pages side by side. On screen the row is lit and
@@ -500,7 +510,7 @@ button.panel-row:disabled { opacity: 0.45; }
 .cmdbar { max-height: 490px; display: flex; flex-direction: column; background: var(--surface); overflow: hidden; }
 .cmdbar input { flex: 1; min-width: 0; height: 56px; background: none; border: 0; outline: 0; color: var(--fg); font: inherit; font-size: 17px; padding: 0 18px; }
 /* The site a keyword search goes to ("GitHub"), before the query. */
-.cmdbar .site-chip { flex: none; margin-left: 14px; margin-right: -10px; padding: 3px 8px; border-radius: 6px; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.cmdbar .site-chip { flex: none; margin-left: 14px; margin-right: -10px; padding: 3px 8px; border-radius: 6px; background: var(--accent); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .cmdbar .results { flex: 1; min-height: 0; max-height: 404px; padding: 4px; border-top: 1px solid var(--line); }
 .cmdbar .result { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px; border-radius: 6px; }
 .cmdbar .result[data-selected] { background: rgb(var(--ink) / 0.1); }
@@ -917,12 +927,12 @@ textarea.field.code { display: block; width: 100%; height: auto; min-height: 96p
 .dev-btn { position: relative; flex: none; height: 24px; min-width: 26px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; border-radius: 6px; color: var(--muted); }
 .dev-btn:hover, .dev-btn[aria-expanded="true"] { background: rgb(var(--ink) / 0.08); color: var(--fg); }
 .dev-btn[data-on] { color: var(--accent); }
-.dev-btn[data-errors] { color: #f08c8c; }
+.dev-btn[data-errors] { color: var(--danger); }
 .dev-count { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .dev-pulse { flex: none; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: var(--warn); animation: dev-pulse 1.2s ease-in-out infinite; }
 @keyframes dev-pulse { 50% { opacity: 0.25; } }
 @media (prefers-reduced-motion: reduce) { .dev-pulse { animation: none; } }
-.row .dev-errors { flex: none; min-width: 16px; height: 16px; padding: 0 4px 1px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border-radius: 8px; background: rgba(240,93,93,0.18); color: #f08c8c; font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.row .dev-errors { flex: none; min-width: 16px; height: 16px; padding: 0 4px 1px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border-radius: 8px; background: rgba(240,93,93,0.18); color: var(--danger); font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* A site's unread count, read from its page title: a red bubble at the end of its row, split cell or switcher entry, on the corner of a favorite's icon. */
 .unread-count, .fav-unread { min-width: 14px; height: 14px; padding: 0 3.5px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; border-radius: 7px; background: #e5484d; color: #fff; font-size: 9.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .unread-count { flex: none; }
@@ -1206,4 +1216,5 @@ html[data-sorting], html[data-sorting] * { cursor: grabbing !important; user-sel
   .seg { background: rgb(0 0 0 / 0.045); border-color: transparent; }
   .seg button[data-on], .wel-sk-row[data-now] { background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 0 0 0.5px rgb(0 0 0 / 0.08); }
   :is(.row, .split-cell)[data-active]:not([data-selected]) { box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.05); }
+  .dev-btn[data-recording] { color: var(--danger); }
 }

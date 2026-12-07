@@ -409,7 +409,6 @@ impl Engine {
         }
     }
 
-    /// Mini window `id`'s copy button shows `glyph`.
     /// Mini window `id`'s row, `row`, in the colours of the window behind
     /// the pages now: its background, and its buttons' text and icons in
     /// the matching ink.
@@ -433,6 +432,7 @@ impl Engine {
         }
     }
 
+    /// Mini window `id`'s copy button shows `glyph`.
     fn set_mini_copy_icon(&self, id: ContentId, glyph: Glyph) {
         let (copy, background) = {
             let inner = self.lock();

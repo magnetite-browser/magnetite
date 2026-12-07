@@ -264,13 +264,18 @@ fn grip_pixels(pixels: &mut [u8], size: (i32, i32), key: &DividerKey, look: Look
     let (left, top) = ((size.0 - width) / 2, (size.1 - height) / 2);
     let stripe = scaled(STRIPE);
     // White at 35 % under the pointer, brass while dragged. A handle is
-    // there all the time at 55 %, and at 85 % under the pointer.
-    let colour = match (look, handle) {
-        (Look::Hidden, _) => [0, 0, 0, 1],
-        (Look::Faint, _) => [140, 140, 140, 140],
-        (Look::Hover, true) => [217, 217, 217, 217],
-        (Look::Hover, false) => [89, 89, 89, 89],
-        (Look::Dragging, _) => [102, 166, 214, 255],
+    // there all the time at 55 %, and at 85 % under the pointer. On a light
+    // frame black instead, a little fainter: 30 %, 35 % and 55 %.
+    let light = super::frame_is_light();
+    let colour = match (look, handle, light) {
+        (Look::Hidden, _, _) => [0, 0, 0, 1],
+        (Look::Faint, _, false) => [140, 140, 140, 140],
+        (Look::Faint, _, true) => [0, 0, 0, 89],
+        (Look::Hover, true, false) => [217, 217, 217, 217],
+        (Look::Hover, true, true) => [0, 0, 0, 140],
+        (Look::Hover, false, false) => [89, 89, 89, 89],
+        (Look::Hover, false, true) => [0, 0, 0, 77],
+        (Look::Dragging, _, _) => [102, 166, 214, 255],
     };
     // The panel's shadow fades out along its round corners.
     let fade = scaled(2 * Engine::PAGE_RADIUS);
