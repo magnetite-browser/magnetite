@@ -38,6 +38,12 @@ fn page_asks_for_app(kind: Kind, frame: Option<&Frame>, url: Option<&CefString>)
     asks
 }
 
+/// Whether `url` is a `file:` address.
+fn is_local_file(url: &str) -> bool {
+    url.get(..5)
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("file:"))
+}
+
 /// Our own UI asks with the app's trust; everything else is a page.
 fn url_source(kind: Kind) -> UrlSource {
     if matches!(kind, Kind::Sidebar | Kind::TopBar | Kind::Overlay) {
@@ -765,6 +771,17 @@ wrap_request_handler! {
             if target_disposition == WindowOpenDisposition::OFF_THE_RECORD {
                 return 1;
             }
+            let url = target_url.map(CefString::to_string).unwrap_or_default();
+            // A file dropped on a page: Chromium asks for a new tab for it,
+            // one per file. A page hands over only addresses its process may
+            // load (Chromium turns any other into `about:blank#blocked`
+            // first), and a web page's process may load a local file only
+            // once the user dropped it there. A local page may load other
+            // local files, as in Chrome.
+            let source = match url_source(self.kind) {
+                UrlSource::Page if is_local_file(&url) => UrlSource::Drop,
+                source => source,
+            };
             // A new window asked for here is a Shift+click on a link (on
             // macOS that is a popup request instead): it asks for a new
             // window as a page does and so gets a peek. "Open Link in New
@@ -772,8 +789,8 @@ wrap_request_handler! {
             // command opens its mini window itself (`on_context_menu_command`).
             Engine::global().request_open(
                 browser.as_deref(),
-                target_url.map(CefString::to_string).unwrap_or_default(),
-                url_source(self.kind),
+                url,
+                source,
                 target_disposition == WindowOpenDisposition::NEW_BACKGROUND_TAB,
                 target_disposition == WindowOpenDisposition::NEW_WINDOW,
                 false,

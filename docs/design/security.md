@@ -46,7 +46,13 @@ name.
 | Web pages (new-tab links, links that leave a pinned tab's site) | web, `about:blank`, `blob:` |
 | Windows Chromium opens itself (extensions) | web, `about:blank`, `chrome://`, `chrome-extension://` |
 | Other apps (default browser) | web, `about:blank`, `file://` |
+| Files dropped on a page (one tab each), a local page's links to local files | web, `about:blank`, `file://` |
 | Sync, imports, smart-folder results | web, `about:blank` |
+
+A page can hand over a `file://` address only if its process may load it,
+and a web page's process may load a local file only once the user dropped
+it there: Chromium turns any other into `about:blank#blocked` before
+Magnetite sees it (`on_open_urlfrom_tab`).
 
 A page's popup window (`window.open` with window features) is not routed
 through this policy: Chromium opens it as its own window in the page's

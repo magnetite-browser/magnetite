@@ -288,6 +288,7 @@ impl EngineDelegate for MagnetiteApp {
                     UrlSource::Ui => url_policy::Source::User,
                     UrlSource::OtherApp => url_policy::Source::OtherApp,
                     UrlSource::Chromium => url_policy::Source::Chromium,
+                    UrlSource::Drop => url_policy::Source::Drop,
                 };
                 if source == url_policy::Source::OtherApp {
                     self.leave_private_space(engine);

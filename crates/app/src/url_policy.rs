@@ -19,12 +19,14 @@ pub enum Source {
     OtherApp,
     /// Data from elsewhere: sync, an import, smart-folder results.
     Stored,
+    /// A local file dropped on a page, or one a local page links to.
+    Drop,
 }
 
 /// Whether Magnetite opens `url` coming from `source`.
 #[allow(clippy::match_same_arms)] // one arm per scheme reads as the table
 pub fn allowed(url: &str, source: Source) -> bool {
-    use Source::{Chromium, OtherApp, Page, Stored, User};
+    use Source::{Chromium, Drop, OtherApp, Page, Stored, User};
     let Some((scheme, rest)) = url.split_once(':') else {
         return false;
     };
@@ -44,9 +46,9 @@ pub fn allowed(url: &str, source: Source) -> bool {
         ("blob", User | Page) => true,
         ("magnetite", User) => rest.starts_with("//ui/"),
         ("chrome" | "chrome-extension", User | Chromium) => rest.starts_with("//"),
-        ("file", User | OtherApp) => rest.starts_with("//"),
+        ("file", User | OtherApp | Drop) => rest.starts_with("//"),
         ("view-source", User) => true,
-        (_, User | Page | Chromium | OtherApp | Stored) => false,
+        (_, User | Page | Chromium | OtherApp | Stored | Drop) => false,
     }
 }
 
@@ -65,7 +67,7 @@ pub fn is_website(url: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::Source::{Chromium, OtherApp, Page, Stored, User};
+    use super::Source::{Chromium, Drop, OtherApp, Page, Stored, User};
     use super::{allowed, is_website};
 
     #[test]
@@ -96,7 +98,7 @@ mod tests {
 
     #[test]
     fn web_addresses_open_from_anywhere_script_and_data_from_nowhere() {
-        for source in [User, Page, Chromium, OtherApp, Stored] {
+        for source in [User, Page, Chromium, OtherApp, Stored, Drop] {
             assert!(allowed("https://example.org/a", source));
             assert!(allowed("HTTP://example.org", source));
             assert!(allowed("about:blank", source));
@@ -119,6 +121,10 @@ mod tests {
         assert!(allowed("file:///Users/me/a.html", OtherApp));
         assert!(!allowed("file:///etc/passwd", Page));
         assert!(!allowed("file:///etc/passwd", Stored));
+        assert!(allowed("file:///Users/me/a.pdf", Drop));
+        assert!(!allowed("magnetite://ui/settings", Drop));
+        assert!(!allowed("chrome://settings", Drop));
+        assert!(!allowed("view-source:file:///Users/me/a.html", Drop));
         assert!(allowed("blob:https://example.org/uuid", Page));
         assert!(!allowed("blob:https://example.org/uuid", Stored));
     }

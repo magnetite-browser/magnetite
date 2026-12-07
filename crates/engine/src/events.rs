@@ -186,6 +186,9 @@ pub enum UrlSource {
     OtherApp,
     /// A window Chromium opened itself, such as an extension's new tab.
     Chromium,
+    /// A local file a page asks to open in a new tab: one the user dropped
+    /// on it, or one a local page links to (`MagnetiteClient::on_open_urlfrom_tab`).
+    Drop,
 }
 
 /// A choice from the menu bar's Extensions menu (`EngineEvent::ExtensionMenu`).
