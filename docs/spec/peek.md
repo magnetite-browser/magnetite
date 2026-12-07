@@ -54,8 +54,8 @@ it as a tab, or put it beside the current tab in split view.
   the menu bar's commands), zoom, Copy Link, the capture tool, developer
   tools and extension popups act on the peeked page. `Cmd+W` closes the
   peek; the tab behind it stays open. `Cmd+D` and `Cmd+Shift+B` do nothing
-  while a peek is in front. The sidebar's back and forward buttons are lit by the peek's
-  own history.
+  while a peek is in front. The sidebar's back and forward buttons are lit
+  by the peek's own history.
 - A new address for the tab (`Cmd+L`) and adding a page to a split close
   the peek.
 

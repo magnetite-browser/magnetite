@@ -122,6 +122,7 @@
     "retry_failed": "Der Download konnte nicht erneut gestartet werden.",
     "bookmark_saved": "In den Lesezeichen von {space} gespeichert",
     "bookmark_not_saved": "Nicht gespeichert: Die Seite ist schon ein Lesezeichen, oder es gibt keine Seite zum Speichern",
+    "bookmark_private": "Der private Space speichert keine Lesezeichen",
     "bookmark_moved": "In die Lesezeichen von {space} verschoben",
     "bookmarks_moved_some": "In die Lesezeichen von {space} verschoben. Was kein Lesezeichen sein kann, bleibt angeheftet",
     "bookmark_not_moved": "Nicht verschoben: Es gibt keine Seite, die ein Lesezeichen sein kann",

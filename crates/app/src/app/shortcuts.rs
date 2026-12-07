@@ -224,9 +224,10 @@ impl MagnetiteApp {
                 };
                 Self::ui_call(engine, view, &json!({}));
             }
-            // A peek is in front: the key is not for the tab behind it.
+            // A peek in front, or the keyboard in the web panel: the page
+            // the key is for is not the active tab.
             Shortcut::BookmarkPage => {
-                if self.with_state(|s| s.peek().is_none()) {
+                if self.with_state(|s| s.peek().is_none()) && !engine.web_panel_focused() {
                     self.add_bookmark(engine, None);
                 }
             }

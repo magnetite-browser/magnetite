@@ -44,7 +44,9 @@ The command bar finds bookmarks too (`command-bar.md`).
   Page in the menu bar or `Cmd+Shift+B` (the active tab) save a tab's page
   to the bookmarks of the tab's space, at the top. A favorite belongs to no
   space: the space in front takes it. The sidebar says where it went. The
-  key does nothing while a peek or a mini window is in front.
+  key does nothing while a peek or a mini window is in front, or while the
+  keyboard is in a web panel. The private space keeps no bookmarks: in it,
+  the command and the key only say so.
 - **Add to bookmarks** in a pinned folder's menu saves the folder as a
   bookmark folder of its space, at the top, with the folders and tabs it
   holds, each tab at its pinned page. The folder stays pinned. Left out

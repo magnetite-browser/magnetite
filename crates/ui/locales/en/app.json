@@ -122,6 +122,7 @@
     "retry_failed": "Could not start that download again.",
     "bookmark_saved": "Saved to the bookmarks of {space}",
     "bookmark_not_saved": "Not saved: it is a bookmark already, or there is no page to keep",
+    "bookmark_private": "The private space keeps no bookmarks",
     "bookmark_moved": "Moved to the bookmarks of {space}",
     "bookmarks_moved_some": "Moved to the bookmarks of {space}. What cannot be a bookmark stays pinned",
     "bookmark_not_moved": "Not moved: there is no page that can be a bookmark",

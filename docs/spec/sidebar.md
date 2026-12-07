@@ -640,9 +640,9 @@ with the cards it shows, and is the same in every window.
 
 These are the keys until the user changes them (`shortcuts.md`); the digits,
 back, forward and both reloads are fixed. "Show or hide the sidebar", "Pin or
-unpin the active tab", history, bookmarks, the archive, print and find go to
-the page first, which may use the key itself. The six shortcuts above "Pin or unpin" are taken before the
-page sees the key.
+unpin the active tab", bookmarking the page, history, bookmarks, the archive,
+print and find go to the page first, which may use the key itself. The six
+shortcuts above "Pin or unpin" are taken before the page sees the key.
 
 On Linux under Wayland the page keeps the keyboard for its own keys (space
 to play a video): a click on a top bar button leaves it with the page, and

@@ -943,32 +943,34 @@ impl MagnetiteApp {
     /// Save tab `id`'s page to the bookmarks of its space, or the active
     /// tab's without `id` ("Add to bookmarks", "Bookmark this page", its
     /// keys). A pinned folder `id` is saved as a bookmark folder with what
-    /// it holds, and stays pinned. A notice says what happened; returns
-    /// whether anything was saved.
+    /// it holds, and stays pinned. A notice says what happened, or why
+    /// not; returns whether anything was saved.
     pub(super) fn add_bookmark(&self, engine: &Engine, id: Option<String>) -> bool {
-        let saved = self.with_state(|s| {
-            let tab = id.or_else(|| s.active_tab_id().map(str::to_owned))?;
+        // The space the page was saved to, or why it was not.
+        let saved: Result<String, &str> = self.with_state(|s| {
+            let not_saved = magnetite_ui::t!("app.notices.bookmark_not_saved");
+            let tab = (id.or_else(|| s.active_tab_id().map(str::to_owned))).ok_or(not_saved)?;
             // The private space's bookmarks would go with it.
             if s.in_private_space(&tab) {
-                return None;
+                return Err(magnetite_ui::t!("app.notices.bookmark_private"));
             }
             if s.folder_mut(&tab).is_some() {
-                let copied = s.pinned_item_to_bookmarks(&tab)?;
-                let space = s.space(&copied.space)?.title.clone();
-                return (copied.added > 0).then_some(space);
+                let copied = s.pinned_item_to_bookmarks(&tab).ok_or(not_saved)?;
+                let space = s.space(&copied.space).ok_or(not_saved)?.title.clone();
+                return (copied.added > 0).then_some(space).ok_or(not_saved);
             }
-            let bookmark = s.add_bookmark(&tab)?;
-            s.bookmark(&bookmark).map(|(space, _)| space.title.clone())
+            let bookmark = s.add_bookmark(&tab).ok_or(not_saved)?;
+            (s.bookmark(&bookmark).map(|(space, _)| space.title.clone())).ok_or(not_saved)
         });
         let text = match &saved {
-            Some(space) => magnetite_ui::t!("app.notices.bookmark_saved", space = space),
-            None => magnetite_ui::t!("app.notices.bookmark_not_saved").to_string(),
+            Ok(space) => magnetite_ui::t!("app.notices.bookmark_saved", space = space),
+            Err(why) => (*why).to_string(),
         };
-        if saved.is_some() {
+        if saved.is_ok() {
             self.push_state(engine);
         }
         self.notice(engine, &text);
-        saved.is_some()
+        saved.is_ok()
     }
 
     /// Open bookmark `id` as a new Today tab of the space it belongs to,
