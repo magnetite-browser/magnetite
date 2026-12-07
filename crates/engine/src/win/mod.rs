@@ -85,14 +85,18 @@ const fn colorref(argb: u32) -> u32 {
 }
 
 /// The frame around the pages changed its colour to `argb`: the page
-/// windows `pages`, the floating windows `floating` and those made from now
-/// on follow.
+/// windows `pages`, the floating windows `floating`, the dividers' grips
+/// and the windows made from now on follow.
 pub fn set_frame_color(
     argb: u32,
     pages: impl IntoIterator<Item = cef::sys::cef_window_handle_t>,
     floating: impl IntoIterator<Item = cef::sys::cef_window_handle_t>,
 ) {
+    let flipped = frame_is_light() != crate::color_mode::is_light(argb);
     FRAME_COLOR.store(colorref(argb), Ordering::Relaxed);
+    if flipped {
+        dividers::repaint();
+    }
     let border = if crate::color_mode::is_light(argb) {
         FLOATING_BORDER_LIGHT
     } else {

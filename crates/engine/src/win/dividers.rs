@@ -314,6 +314,19 @@ fn paint(hwnd: Hwnd) {
     });
 }
 
+/// Paint every divider anew: the frame turned from dark to light or back
+/// (`set_frame_color`), and a faint grip shows all the time.
+pub(super) fn repaint() {
+    let hwnds: Vec<Hwnd> = DIVIDERS.with(|list| {
+        list.try_borrow()
+            .map(|list| list.iter().map(|d| d.hwnd).collect())
+            .unwrap_or_default()
+    });
+    for hwnd in hwnds {
+        paint(hwnd);
+    }
+}
+
 thread_local! {
     /// The dividers on screen. Only the UI thread has any.
     static DIVIDERS: RefCell<Vec<Divider>> = const { RefCell::new(Vec::new()) };

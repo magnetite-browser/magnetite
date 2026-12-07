@@ -91,7 +91,10 @@ impl Engine {
             if inner.win.frame.is_some() {
                 let id = inner.next_window;
                 inner.next_window += 1;
-                let before = std::mem::replace(&mut inner.win, WindowState::new());
+                // Light or dark as the window before, until its first state.
+                let mut fresh = WindowState::new();
+                fresh.chrome_color = inner.win.chrome_color;
+                let before = std::mem::replace(&mut inner.win, fresh);
                 let before_id = inner.set_current(self, id);
                 inner.parked.insert(before_id, before);
             }
