@@ -23,7 +23,8 @@
     "open_link": "Link in isoliertem Tab öffnen"
   },
   "page_menu": {
-    "search_for": "Mit {engine} nach „{text}“ suchen"
+    "search_for": "Mit {engine} nach „{text}“ suchen",
+    "copy_link_text": "Linktext kopieren"
   },
   "panel": {
     "close": "Panel schließen"

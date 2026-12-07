@@ -1093,6 +1093,33 @@ fn add_open_link_isolated(m: &MenuModel) {
     );
 }
 
+/// Put "Copy Link Text" below "Copy Link Address" in the menu `m` of a page,
+/// made with `params`. Chromium has the command (it copies the link's text
+/// as the page shows it) but lists it only in menus opened by touch. An
+/// image's link goes without, as there.
+fn add_copy_link_text(m: &MenuModel, params: Option<&ContextMenuParams>) {
+    let (Some(address), Some(text)) = (
+        keys::command_id_for("IDC_CONTENT_CONTEXT_COPYLINKLOCATION"),
+        keys::command_id_for("IDC_CONTENT_CONTEXT_COPYLINKTEXT"),
+    ) else {
+        return;
+    };
+    let Ok(at) = usize::try_from(m.index_of(address)) else {
+        return;
+    };
+    let image = params.is_some_and(|p| p.media_type() == ContextMenuMediaType::IMAGE);
+    if image || m.index_of(text) >= 0 {
+        return;
+    }
+    m.insert_item_at(
+        at + 1,
+        text,
+        Some(&CefString::from(magnetite_ui::t!(
+            "app.page_menu.copy_link_text"
+        ))),
+    );
+}
+
 /// The `view-source:` address "View Page Source" or "View Frame Source"
 /// (`command_id`) in a page's menu made with `params` stands for. The page
 /// item carries the id of Chromium's own View Source command.
@@ -1140,7 +1167,8 @@ wrap_context_menu_handler! {
         /// items (`keep_text_editing`). Pages lose "Open Link in Incognito
         /// Window", which opens nothing here (`on_open_urlfrom_tab`), and gain
         /// "Open Link in Peek" and "Open Link in Isolated Tab". Their search item, and that of a page's popup
-        /// window, names the search engine of Settings.
+        /// window, names the search engine of Settings; both get "Copy Link
+        /// Text" for a link.
         fn on_before_context_menu(
             &self,
             browser: Option<&mut Browser>,
@@ -1170,6 +1198,7 @@ wrap_context_menu_handler! {
             }
             if matches!(self.kind, Kind::Content | Kind::Stray) {
                 name_search_engine(m, params.as_deref());
+                add_copy_link_text(m, params.as_deref());
             }
         }
         /// "Inspect" in a page's menu opens `DevTools` through us, at the
