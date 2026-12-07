@@ -81,7 +81,7 @@ export function OwnImage({ preview, square, store, reload }: { preview: string |
         }}
       />
       {preview != null && <button type="button" className="btn sm" onClick={() => void keep(null)}>{t("common.remove")}</button>}
-      {error && <span className="text-[12.5px] text-[#f3a0a0]">{error}</span>}
+      {error && <span className="text-[12.5px] text-[var(--danger-fg)]">{error}</span>}
     </div>
   );
 }
@@ -216,6 +216,11 @@ function EdgeSample({ points, side }: { points: number; side: "left" | "right" }
   );
 }
 
+/** The choices for light or dark. */
+const COLOR_MODES = [
+  [t("settings.appearance.color_mode.system"), "system"], [t("settings.appearance.color_mode.light"), "light"], [t("settings.appearance.color_mode.dark"), "dark"],
+] as const satisfies readonly (readonly [string, Appearance["color_mode"]])[];
+
 /** The choices for the layout (`LAYOUTS`). */
 const LAYOUT_CHOICES = [
   [t("settings.appearance.layout.sidebar"), "sidebar"], [t("settings.appearance.layout.top_bar"), "top_bar"], [t("settings.appearance.layout.top_bar_right"), "top_bar_right"],
@@ -242,7 +247,7 @@ const DENSITIES = [
   [t("settings.appearance.density.compact"), "compact"], [t("settings.appearance.density.comfortable"), "comfortable"], [t("settings.appearance.density.spacious"), "spacious"],
 ] as const satisfies readonly (readonly [string, Appearance["density"]])[];
 
-/** Layout, the frame around the page, the notifications' corner, text size, page zoom, density, sidebar width, hover delay and hover distance. */
+/** Color mode, layout, the frame around the page, the notifications' corner, text size, page zoom, density, sidebar width, hover delay and hover distance. */
 export function AppearanceSection({ info, update, open }: { info: Info; update: (patch: SettingsPatch) => void; open: (section: string) => void }) {
   const { saved, draft, set, preview } = useAppearance(info, update);
   // The strip this window takes for the hover distance (the app resolves Auto, the frame and the sidebar's width), and whether the docked sidebar is on screen to show it as the slider moves; else a sample here does.
@@ -260,6 +265,13 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
   return (
     <>
       <Group title={t("settings.appearance.window.title")} hint={t("settings.appearance.window.hint")}>
+      <Field side label={t("settings.appearance.color_mode.label")} hint={t("settings.appearance.color_mode.hint")}>
+        <div className="seg">
+          {COLOR_MODES.map(([label, mode]) => (
+            <button key={mode} data-on={draft.color_mode === mode || undefined} aria-pressed={draft.color_mode === mode} onClick={() => set({ color_mode: mode }, true)}>{label}</button>
+          ))}
+        </div>
+      </Field>
       <Field side label={t("settings.appearance.layout.label")} hint={t("settings.appearance.layout.hint")}>
         <div className="seg">
           {LAYOUT_CHOICES.map(([label, layout]) => (

@@ -1493,3 +1493,20 @@ pub fn deactivate_app() {
         NSApplication::sharedApplication(mtm).deactivate();
     }
 }
+
+/// The application's appearance for colour mode `mode`: none of its own
+/// follows the system's (`color_mode.rs`).
+pub fn set_appearance(mode: crate::ColorMode) {
+    use objc2_app_kit::{NSAppearance, NSAppearanceNameAqua, NSAppearanceNameDarkAqua};
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    // SAFETY: AppKit's constant appearance names.
+    let name = match mode {
+        crate::ColorMode::System => None,
+        crate::ColorMode::Light => Some(unsafe { NSAppearanceNameAqua }),
+        crate::ColorMode::Dark => Some(unsafe { NSAppearanceNameDarkAqua }),
+    };
+    let appearance = name.and_then(NSAppearance::appearanceNamed);
+    NSApplication::sharedApplication(mtm).setAppearance(appearance.as_deref());
+}

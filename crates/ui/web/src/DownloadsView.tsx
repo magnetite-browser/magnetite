@@ -171,7 +171,7 @@ export function DownloadsView({ onClose }: { onClose: () => void }) {
         <button className="ib no-drag" onClick={onClose} title={t("common.back")}><Back /></button>
         <div className="font-semibold">{t("library.downloads.title")}</div>
         {clearable && (
-          <button className="no-drag ml-auto rounded-md px-2 py-0.5 text-[11px] font-medium text-[var(--muted)] hover:bg-white/10 hover:text-[var(--fg)]" title={CLEAR_TITLE} onClick={() => send({ cmd: "clear_downloads" })}>
+          <button className="no-drag ml-auto rounded-md px-2 py-0.5 text-[11px] font-medium text-[var(--muted)] hover:bg-ink/10 hover:text-[var(--fg)]" title={CLEAR_TITLE} onClick={() => send({ cmd: "clear_downloads" })}>
             {t("common.clear")}
           </button>
         )}

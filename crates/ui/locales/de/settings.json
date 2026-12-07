@@ -34,7 +34,7 @@
     },
     "appearance": {
       "label": "Erscheinungsbild",
-      "intro": "Wie die Seitenleiste und die eigenen Seiten von Magnetite aussehen. Websites behalten ihr eigenes Design."
+      "intro": "Wie die Seitenleiste und die eigenen Seiten von Magnetite aussehen. Websites behalten ihr eigenes Design; nur der Farbmodus gilt auch für sie."
     },
     "shortcuts": {
       "label": "Tastaturkurzbefehle",
@@ -568,6 +568,13 @@
     "window": {
       "title": "Fenster",
       "hint": "In jedem Space gleich."
+    },
+    "color_mode": {
+      "label": "Farbmodus",
+      "hint": "Hell oder dunkel, für Magnetite und für Websites, die beides anbieten. System folgt der Einstellung deines Computers.",
+      "system": "System",
+      "light": "Hell",
+      "dark": "Dunkel"
     },
     "layout": {
       "label": "Layout",

@@ -68,7 +68,9 @@ The page of a space in Settings → Spaces has its look:
 
 - **Colour**: the space colour (`accent`). It syncs with the space.
 - **Colour strength**: how much of the space colour the window takes, 0 to
-  30 percent; 8 unless changed.
+  30 percent; 8 unless changed. Under it the window is a graphite in dark
+  mode and a warm off-white in light mode (Settings → Appearance → Color
+  mode, `settings.md`).
 - **Background**: None, or an effect in the space colour: Grain
   (fine noise), Glow (soft patches in two corners), Aurora (the space colour
   and two neighbouring hues) and Fade (the colour running out from the top);
@@ -408,7 +410,6 @@ in front, the space beside it comes to the front for the link.
 
 - Choosing icon and colour while creating a space, and a profile when
   it is created from the sidebar.
-- A light appearance.
 - Syncing a space's look.
 
 Code: `crates/core/src/model.rs`, `crates/app/src/app/commands.rs`,

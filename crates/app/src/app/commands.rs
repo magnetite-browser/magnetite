@@ -712,6 +712,12 @@ pub(super) enum UiCommand {
     },
     /// Settings page (own tab) asks for everything it shows.
     GetSettings,
+    /// Magnetite's pages are dark (`prefers-color-scheme`), from the main
+    /// UI page when it loads and whenever that changes: the system's mode
+    /// while the colour mode follows it (`AppState::dark`).
+    PagesDark {
+        dark: bool,
+    },
     /// The cameras and microphones connected now (`MediaDevices`), from
     /// the main UI page.
     MediaDevices {
@@ -2565,6 +2571,14 @@ impl MagnetiteApp {
                     })
                 }));
             }
+            UiCommand::PagesDark { dark } => {
+                let changed =
+                    self.with_state(|s| std::mem::replace(&mut s.pages_dark, dark) != dark);
+                if changed {
+                    self.save_soon();
+                    self.push_state(engine);
+                }
+            }
             UiCommand::MediaDevices {
                 cameras,
                 microphones,
@@ -2669,6 +2683,7 @@ impl MagnetiteApp {
                     Ok::<_, String>((settings, code_changed))
                 })?;
                 Self::apply_layout(engine, &settings.appearance);
+                engine.set_color_mode(settings.appearance.color_mode);
                 engine.set_page_frame(settings.appearance.page_frame);
                 engine.set_notifications_corner(settings.appearance.notifications_corner);
                 engine.set_hover_delay(settings.appearance.hover_delay);

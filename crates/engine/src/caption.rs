@@ -20,9 +20,12 @@ const BUTTON: Size = Size {
 };
 const CLOSE_HOVER: u32 = 0xFFC4_2B1C;
 const WHITE: u32 = 0xFFFF_FFFF;
-/// The signs at rest; brighter under the pointer.
+/// The signs at rest and under the pointer, on the dark window and on the
+/// light one (Settings → Appearance → Color mode).
 const MUTED: u32 = 0xFF9D_9B98;
 const BRIGHT: u32 = 0xFFF0_EFEC;
+const MUTED_ON_LIGHT: u32 = 0xFF77_756F;
+const BRIGHT_ON_LIGHT: u32 = 0xFF1D_1C1A;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Action {
@@ -137,17 +140,29 @@ impl Caption {
     }
 }
 
-/// A button's colours: the chrome's at rest, lighter under the pointer, and
-/// red for closing as on Windows.
+/// A button's colours: the chrome's at rest, a tenth towards white (on a
+/// light window: black) under the pointer, and red for closing as on
+/// Windows.
 fn paint(button: &LabelButton, action: Action, hot: bool, chrome: u32) {
-    let lighter = |shift: u32| {
+    let light = crate::color_mode::is_light(chrome);
+    let (muted, bright) = if light {
+        (MUTED_ON_LIGHT, BRIGHT_ON_LIGHT)
+    } else {
+        (MUTED, BRIGHT)
+    };
+    let hover = |shift: u32| {
         let channel = (chrome >> shift) & 0xFF;
-        (channel + (0xFF - channel) / 10) << shift
+        let moved = if light {
+            channel - channel / 10
+        } else {
+            channel + (0xFF - channel) / 10
+        };
+        moved << shift
     };
     let (background, text) = match (hot, action) {
-        (false, _) => (chrome, MUTED),
+        (false, _) => (chrome, muted),
         (true, Action::Close) => (CLOSE_HOVER, WHITE),
-        (true, _) => (0xFF00_0000 | lighter(16) | lighter(8) | lighter(0), BRIGHT),
+        (true, _) => (0xFF00_0000 | hover(16) | hover(8) | hover(0), bright),
     };
     button.set_background_color(background);
     button.set_enabled_text_colors(text);

@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use magnetite_core::split::SplitNode;
 use magnetite_core::{Id, SidebarSnapshot, Space, UnixSeconds};
-use magnetite_engine::{ContentId, WindowId, WindowPlacement};
+use magnetite_engine::{ColorMode, ContentId, WindowId, WindowPlacement};
 use serde::{Deserialize, Serialize};
 
 mod adopt;
@@ -312,6 +312,10 @@ pub struct AppState {
     pub device_tabs: Vec<crate::devices::RemoteTab>,
     /// Nothing was saved in this data folder before this start. Not saved.
     pub first_start: bool,
+    /// Magnetite's pages are dark (`prefers-color-scheme`), as the sidebar
+    /// last reported: the system's mode while the colour mode follows it
+    /// (`dark`). Saved, so the next start begins with it.
+    pub pages_dark: bool,
     /// Spaces kept on this device alone ("Only on this device"). The
     /// device's own choice, never synced: such a space is not sent
     /// (`sidebar_for_sync`), and a sidebar that arrives leaves it as it is
@@ -503,11 +507,24 @@ impl AppState {
         (byte(c.red) << 16) | (byte(c.green) << 8) | byte(c.blue)
     }
 
-    /// Mix the active space accent into the base graphite, as much as
-    /// Settings → Appearance says (8% unless changed), keeping every space's
-    /// chrome at the same lightness.
+    /// Whether the window is dark: as chosen in Settings → Appearance, or
+    /// as the system's mode, which the pages see.
+    pub fn dark(&self) -> bool {
+        match self.settings.appearance.color_mode {
+            ColorMode::System => self.pages_dark,
+            ColorMode::Light => false,
+            ColorMode::Dark => true,
+        }
+    }
+
+    /// Mix the active space accent into the base colour, graphite or paper
+    /// (`dark`), as much as Settings → Appearance says (8% unless
+    /// changed), keeping every space's chrome at the same lightness. The
+    /// bases are `--bg` in `index.css`.
     pub fn chrome_rgb(&self) -> u32 {
-        const BASE: (f32, f32, f32) = (27.0, 27.0, 30.0); // #1b1b1e
+        const DARK: (f32, f32, f32) = (27.0, 27.0, 30.0); // #1b1b1e
+        const LIGHT: (f32, f32, f32) = (244.0, 243.0, 240.0); // #f4f3f0
+        let base = if self.dark() { DARK } else { LIGHT };
         let accent = self.space(&self.active_space).and_then(|s| s.accent);
         // At most 30, so the cast is exact.
         #[allow(clippy::cast_precision_loss)]
@@ -521,11 +538,11 @@ impl AppState {
         let mix = |base: f32, accent: f32| base * (1.0 - tint) + accent * 255.0 * tint;
         let (r, g, b) = match accent {
             Some(c) => (
-                mix(BASE.0, c.red),
-                mix(BASE.1, c.green),
-                mix(BASE.2, c.blue),
+                mix(base.0, c.red),
+                mix(base.1, c.green),
+                mix(base.2, c.blue),
             ),
-            None => BASE,
+            None => base,
         };
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let ch = |v: f32| v.round().clamp(0.0, 255.0) as u32;

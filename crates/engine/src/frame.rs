@@ -991,16 +991,22 @@ impl Engine {
         if let Some(caption) = caption {
             caption.set_background(argb);
         }
-        // A page window's own frame shows at its corners.
+        // A page window's own frame shows at its corners; the floating
+        // sidebar's line goes with light or dark.
         #[cfg(target_os = "windows")]
         {
-            let pages: Vec<_> = {
+            let (pages, float): (Vec<_>, _) = {
                 let inner = self.lock();
                 let pages = inner.contents.values().filter_map(|c| c.window.clone());
                 let tools = inner.docked.values().filter_map(|d| d.window.clone());
-                pages.chain(tools).collect()
+                let float = inner.win.float_bar.as_ref().and_then(|f| f.window.clone());
+                (pages.chain(tools).collect(), float)
             };
-            crate::win::set_frame_color(argb, pages.iter().map(ImplWindow::window_handle));
+            crate::win::set_frame_color(
+                argb,
+                pages.iter().map(ImplWindow::window_handle),
+                float.iter().map(ImplWindow::window_handle),
+            );
         }
     }
 

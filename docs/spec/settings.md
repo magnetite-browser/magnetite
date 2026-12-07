@@ -43,6 +43,16 @@ A section's name has no "&": "Tabs and archive".
   where downloads are saved (`downloads.md`), Magnetite's language, spell
   check and the languages websites are asked for, the quick search from
   anywhere and the welcome page.
+- **Appearance** starts with the **Color mode**: System (the default)
+  follows the computer's light or dark setting and its changes; Light and
+  Dark keep Magnetite in one of them. It goes for Magnetite's pages and
+  windows and, in every profile, for Chromium's own pages and the websites
+  that offer both (`prefers-color-scheme`). On macOS the system's menus
+  and dialogs follow too. In light mode the window is a warm off-white
+  under the space colour, in dark mode a graphite (`spaces.md`). Kept on
+  this device, like all of Appearance (`settings.appearance.color_mode`).
+  Code: `crates/engine/src/color_mode.rs`, the tokens at the top of
+  `crates/ui/web/src/index.css`.
 - **Links** has what happens to a link from another app (the default
   browser, where such a link opens, the sites whose links open in a space
   of their own or as an isolated tab), to a link a page opens in a new tab (wait, load in the

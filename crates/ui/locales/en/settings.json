@@ -34,7 +34,7 @@
     },
     "appearance": {
       "label": "Appearance",
-      "intro": "How the sidebar and Magnetite's own pages look. Web pages keep their own design."
+      "intro": "How the sidebar and Magnetite's own pages look. Web pages keep their own design; only the color mode reaches them."
     },
     "shortcuts": {
       "label": "Shortcuts",
@@ -568,6 +568,13 @@
     "window": {
       "title": "Window",
       "hint": "The same in every space."
+    },
+    "color_mode": {
+      "label": "Color mode",
+      "hint": "Light or dark, for Magnetite and for websites that offer both. System follows your computer's setting.",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
     },
     "layout": {
       "label": "Layout",

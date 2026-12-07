@@ -480,6 +480,9 @@ pub struct Appearance {
     /// hidden sidebar slides out, in points, 1 to `MAX_HOVER_DISTANCE`; 0
     /// leaves it to the window (8, or 3 where a page reaches the edge).
     pub hover_distance: u32,
+    /// Light or dark: the system's mode, or one chosen for Magnetite and
+    /// the pages it shows.
+    pub color_mode: magnetite_engine::ColorMode,
     /// How each space looks beyond its colour, by space id. A space without
     /// an entry has the default look. Kept on this device.
     pub looks: BTreeMap<String, SpaceLook>,
@@ -527,6 +530,7 @@ impl Default for Appearance {
             notifications_corner: magnetite_engine::NotificationsCorner::TopRight,
             hover_delay: 0,
             hover_distance: 0,
+            color_mode: magnetite_engine::ColorMode::System,
             looks: BTreeMap::new(),
         }
     }

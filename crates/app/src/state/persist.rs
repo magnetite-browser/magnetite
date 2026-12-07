@@ -54,6 +54,10 @@ pub(super) struct Persisted {
     /// The windows besides the one `active_space` and `active_tab` are of.
     #[serde(default)]
     windows: Vec<super::windows::SavedWindow>,
+    /// `AppState::pages_dark`, so the window starts in the colours it
+    /// had. Missing before light colours existed: dark.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pages_dark: Option<bool>,
 }
 
 /// Reads saved splits in the current shape (a list) and the earlier one
@@ -137,6 +141,10 @@ impl AppState {
             .map(|p| p.windows.clone())
             .unwrap_or_default();
         let placement = persisted.as_ref().and_then(|p| p.placement);
+        let pages_dark = persisted
+            .as_ref()
+            .and_then(|p| p.pages_dark)
+            .unwrap_or(true);
         // Only while the device syncs: a chain joined later is another one.
         let synced_sidebar = persisted
             .as_ref()
@@ -271,6 +279,7 @@ impl AppState {
             sidebar_write_due,
             unsynced_spaces,
             first_start,
+            pages_dark,
             recent_tabs: Vec::new(),
             closed_folders: std::collections::HashSet::new(),
             switcher: None,
@@ -430,6 +439,7 @@ impl AppState {
             sidebar_write_due: self.sidebar_write_due,
             synced_archive: self.synced_archive.clone(),
             windows,
+            pages_dark: Some(self.pages_dark),
         }
     }
 }

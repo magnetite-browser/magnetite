@@ -100,6 +100,15 @@ export function App() {
   }, []);
   // For the order of cameras and microphones in Settings; the floating sidebar is the same window's.
   useEffect(() => (FLOAT ? undefined : reportMediaDevices()), []);
+  // Light or dark as the pages see it: the app paints the window to match (`AppState::dark`).
+  useEffect(() => {
+    if (FLOAT) return;
+    const dark = matchMedia("(prefers-color-scheme: dark)");
+    const report = () => void send({ cmd: "pages_dark", dark: dark.matches });
+    report();
+    dark.addEventListener("change", report);
+    return () => dark.removeEventListener("change", report);
+  }, []);
   // A press anywhere on the docked sidebar, its library views included: Chromium does not tell which part of
   // the window a press went to (`page_keyboard.rs`).
   useEffect(() => {
@@ -311,7 +320,7 @@ export function App() {
         {state.peek ? (
           <div className="urlbar no-drag" data-peek>
             <span className="min-w-0 flex-1 truncate"><span className="text-[var(--muted)]">{t("sidebar.peek.label")} · </span>{state.peek.title || hostOf(state.peek.url)}</span>
-            <button className="h-6 shrink-0 rounded-md bg-white/10 px-2 text-[12px] font-medium hover:bg-white/15" title={`${t("sidebar.peek.keep_as_tab")} (${keyLabel("⌘O")})`} onClick={() => send({ cmd: "peek_to_tab" })}>{t("sidebar.peek.keep")}</button>
+            <button className="h-6 shrink-0 rounded-md bg-ink/10 px-2 text-[12px] font-medium hover:bg-ink/15" title={`${t("sidebar.peek.keep_as_tab")} (${keyLabel("⌘O")})`} onClick={() => send({ cmd: "peek_to_tab" })}>{t("sidebar.peek.keep")}</button>
             <button className="ib sm shrink-0" title={t("sidebar.peek.open_in_split")} aria-label={t("sidebar.peek.open_in_split")} onClick={() => send({ cmd: "peek_to_split" })}><SplitIcon width={14} height={14} /></button>
             <button className="ib sm shrink-0" title={`${t("common.close")} (Esc)`} onClick={() => send({ cmd: "close_peek" })}><Close width={14} height={14} /></button>
           </div>

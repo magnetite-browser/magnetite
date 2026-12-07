@@ -61,12 +61,16 @@ const DWMWCP_ROUND: u32 = 2;
 const PAGE_RADIUS: i32 = 10;
 const DWMWA_COLOR_NONE: u32 = 0xFFFF_FFFE;
 /// The line around a floating window, as `0x00BBGGRR`: a grey just lighter
-/// than the window, so it shows on a dark page without looking drawn on.
-const FLOATING_BORDER: u32 = 0x0036_3636;
+/// than a dark window or just darker than a light one, so it shows on the
+/// page below without looking drawn on.
+const FLOATING_BORDER_DARK: u32 = 0x0036_3636;
+const FLOATING_BORDER_LIGHT: u32 = 0x00CF_CFCF;
 
 /// The colour of the frame around the pages, as `0x00BBGGRR`: what a new
 /// page window takes for its own frame (`match_frame`).
 static FRAME_COLOR: AtomicU32 = AtomicU32::new(colorref(0xFF1B_1B1E));
+/// The line a floating window gets, for the frame's colour.
+static FLOATING_BORDER: AtomicU32 = AtomicU32::new(FLOATING_BORDER_DARK);
 
 /// `0xAARRGGBB` as the `0x00BBGGRR` Windows wants.
 const fn colorref(argb: u32) -> u32 {
@@ -74,11 +78,25 @@ const fn colorref(argb: u32) -> u32 {
 }
 
 /// The frame around the pages changed its colour to `argb`: the page
-/// windows `pages` and those made from now on follow.
-pub fn set_frame_color(argb: u32, pages: impl IntoIterator<Item = cef::sys::cef_window_handle_t>) {
+/// windows `pages`, the floating windows `floating` and those made from now
+/// on follow.
+pub fn set_frame_color(
+    argb: u32,
+    pages: impl IntoIterator<Item = cef::sys::cef_window_handle_t>,
+    floating: impl IntoIterator<Item = cef::sys::cef_window_handle_t>,
+) {
     FRAME_COLOR.store(colorref(argb), Ordering::Relaxed);
+    let border = if crate::color_mode::is_light(argb) {
+        FLOATING_BORDER_LIGHT
+    } else {
+        FLOATING_BORDER_DARK
+    };
+    FLOATING_BORDER.store(border, Ordering::Relaxed);
     for page in pages {
         match_frame(page);
+    }
+    for window in floating {
+        set(window, DWMWA_BORDER_COLOR, border);
     }
 }
 
@@ -130,7 +148,11 @@ fn set(handle: cef::sys::cef_window_handle_t, attribute: u32, value: u32) {
 pub fn round_window_corners(handle: cef::sys::cef_window_handle_t, shadow: bool) {
     if shadow {
         set(handle, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND);
-        set(handle, DWMWA_BORDER_COLOR, FLOATING_BORDER);
+        set(
+            handle,
+            DWMWA_BORDER_COLOR,
+            FLOATING_BORDER.load(Ordering::Relaxed),
+        );
     } else {
         set(handle, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND);
         set(handle, DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE);

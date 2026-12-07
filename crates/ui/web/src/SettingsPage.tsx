@@ -1005,7 +1005,7 @@ function DataFolder({ path }: { path: string }) {
   }, [said]);
   return (
     <div className="flex items-center gap-2">
-      <code className="set-path min-w-0 flex-1 rounded-lg bg-white/5 px-3 py-2 text-[12px] text-[var(--secondary)]">{path}</code>
+      <code className="set-path min-w-0 flex-1 rounded-lg bg-ink/5 px-3 py-2 text-[12px] text-[var(--secondary)]">{path}</code>
       <button className="btn flex-none" onClick={() => void copy()}>
         <span aria-live="polite">{said ?? t("common.copy")}</span>
       </button>

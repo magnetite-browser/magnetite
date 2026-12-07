@@ -207,6 +207,8 @@ pub(crate) struct Inner {
     /// Spell check and the languages websites are asked for
     /// (`languages.rs`), for the profiles made from now on.
     pub languages: crate::LanguagePrefs,
+    /// Light or dark as the user chose (`set_color_mode`).
+    pub color_mode: crate::ColorMode,
     /// The order of cameras and microphones (`device_order.rs`), for the
     /// profiles made from now on.
     pub device_order: crate::DeviceOrder,
@@ -389,6 +391,7 @@ impl Engine {
                 downloads: crate::DownloadPrefs::default(),
                 default_zoom: 100,
                 languages: crate::LanguagePrefs::default(),
+                color_mode: crate::ColorMode::default(),
                 device_order: crate::DeviceOrder::default(),
                 block_third_party_cookies: true,
                 muted: HashSet::new(),
@@ -991,6 +994,9 @@ pub(crate) fn prepare_context(ctx: &RequestContext) -> bool {
         crate::trace("cannot set the third-party cookie preference");
     }
     crate::cookies::watch(ctx);
+    // Light or dark as the user's settings have it. Also the system's: a
+    // profile may still hold an earlier choice.
+    crate::color_mode::apply(ctx, Engine::global().lock().color_mode);
     set
 }
 

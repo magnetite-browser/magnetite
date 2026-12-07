@@ -474,6 +474,9 @@ export interface DownloadPrefs {
   ask: boolean;
 }
 
+/** Light or dark (Settings → Appearance → Color mode); "system" follows the computer's setting. */
+export type ColorMode = "system" | "light" | "dark";
+
 /** How the sidebar and Magnetite's own pages look (Settings → Appearance). */
 export interface Appearance {
   /** Text size in percent, 85 to 130. */
@@ -499,6 +502,8 @@ export interface Appearance {
   hover_delay: number;
   /** How close to the window's edge the pointer has to come before the hidden sidebar slides out, in points, 1 to 50; 0 leaves it to the window (8, or 3 where a page reaches the edge). */
   hover_distance: number;
+  /** Light or dark: the system's mode, or one chosen for Magnetite and the pages it shows. Magnetite's pages follow it through `prefers-color-scheme` (`index.css`). */
+  color_mode: ColorMode;
   /** How each space looks beyond its colour, by space id; a space without an entry has `DEFAULT_LOOK`. Kept on this device. */
   looks: Record<Id, SpaceLook>;
 }
@@ -755,6 +760,7 @@ export type Command =
   | { cmd: "get_settings" }
   /** The cameras and microphones connected now. The main page alone. */
   | { cmd: "media_devices"; cameras: MediaDevice[]; microphones: MediaDevice[] }
+  | { cmd: "pages_dark"; dark: boolean }
   | { cmd: "sync_create"; server: string; invite?: string }
   | { cmd: "sync_join"; server: string; words: string }
   | { cmd: "sync_now" }

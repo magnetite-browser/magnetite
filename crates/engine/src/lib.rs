@@ -28,6 +28,7 @@ mod cef_app;
 mod client;
 #[cfg(target_os = "linux")]
 mod clipboard;
+mod color_mode;
 mod config;
 mod content;
 mod cookies;
@@ -104,6 +105,7 @@ pub use bootstrap::{reserve_devtools_pipe, run, run_helper, started_by_bootstrap
 pub use capture::{FrozenFrame, PageTiles};
 pub use cef_app::can_share_tab_instead;
 pub use client::host_of;
+pub use color_mode::ColorMode;
 pub use config::EngineConfig;
 pub use content::SPLIT_GAP;
 pub use default_browser::DefaultBrowser;

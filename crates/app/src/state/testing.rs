@@ -56,6 +56,7 @@ pub(crate) fn state() -> AppState {
         sidebar_write_due: false,
         unsynced_spaces: std::collections::BTreeSet::new(),
         first_start: false,
+        pages_dark: true,
         recent_tabs: Vec::new(),
         closed_folders: std::collections::HashSet::new(),
         switcher: None,
