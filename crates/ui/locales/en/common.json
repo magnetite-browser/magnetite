@@ -10,6 +10,7 @@
   "continue": "Continue",
   "copied": "Copied",
   "copy": "Copy",
+  "copy_failed": "Could not copy",
   "default": "Default",
   "delete": "Delete",
   "done": "Done",

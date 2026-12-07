@@ -21,12 +21,17 @@ export function About({ info, update }: { info: Info; update: (patch: SettingsPa
   const open = (url: string) => send({ cmd: "new_tab", url });
   const version = info.commit ? `${info.version} (${info.commit.slice(0, 7)})` : info.version;
   const engines = `Chromium ${info.engine.chromium} · CEF ${info.engine.cef}`;
-  const [copied, setCopied] = useState(false);
-  const copyVersion = () =>
-    navigator.clipboard?.writeText(`Magnetite ${version} · ${engines}`).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    });
+  const [copied, setCopied] = useState<"copied" | "failed" | null>(null);
+  const copiedShown = useRef<number | undefined>(undefined);
+  const copyVersion = () => {
+    const copying = navigator.clipboard?.writeText(`Magnetite ${version} · ${engines}`) ?? Promise.reject(new Error("no clipboard"));
+    copying.then(
+      () => setCopied("copied"),
+      () => setCopied("failed"),
+    );
+    window.clearTimeout(copiedShown.current);
+    copiedShown.current = window.setTimeout(() => setCopied(null), 1500);
+  };
   // The field of `.github/ISSUE_TEMPLATE/bug_report.yml` with the id `version`.
   const report = repo && `${repo}/issues/new?template=bug_report.yml&version=${encodeURIComponent(version)}`;
   const links: { label: string; url: string | null; Icon: IconComponent }[] = [
@@ -46,7 +51,9 @@ export function About({ info, update }: { info: Info; update: (patch: SettingsPa
             {t("about.version", { version })} · {engines}
           </div>
         </div>
-        <button className="btn sm ghost shrink-0" onClick={copyVersion}>{copied ? t("common.copied") : t("common.copy")}</button>
+        <button className="btn sm ghost shrink-0" onClick={copyVersion}>
+          {copied === "copied" ? t("common.copied") : copied === "failed" ? t("common.copy_failed") : t("common.copy")}
+        </button>
       </div>
 
       <Updates checkUpdates={info.settings.check_updates} update={update} />
