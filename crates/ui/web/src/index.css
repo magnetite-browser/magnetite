@@ -28,6 +28,9 @@
   --close-bg-active: #38383b;
   --close-bg-hover: #3a3a3e;
   --menu-bg: #131315;
+  /* A switch that is off: its track, and the edge of its knob. */
+  --switch-off: rgb(var(--ink) / 0.15);
+  --switch-knob-edge: none;
   --accent: #d7a665;
   --accent-soft: rgba(215, 166, 101, 0.12);
   --on-accent: #1b1b1e;
@@ -56,6 +59,9 @@
     --close-bg-active: #efeeeb;
     --close-bg-hover: #dcdbd7;
     --menu-bg: #ffffff;
+    /* A white knob on a light track needs an edge to show. */
+    --switch-off: rgb(0 0 0 / 0.22);
+    --switch-knob-edge: 0 1px 2px rgb(0 0 0 / 0.25), 0 0 0 0.5px rgb(0 0 0 / 0.12);
     --accent: #b07a34;
     --accent-soft: rgba(176, 122, 52, 0.14);
     --danger: #c73a3a;

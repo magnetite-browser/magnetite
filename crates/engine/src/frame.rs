@@ -965,11 +965,29 @@ impl Engine {
     /// The app calls this with every state it sends the sidebar, up to ten
     /// times a second while a page starts and stops its videos. Chromium
     /// repaints a view whenever its background is set, even to the same
-    /// colour, so a colour the frame shows already is left alone.
+    /// colour, so a colour the frame shows already is left alone. Open mini
+    /// windows follow when the colour turns from dark to light or back.
     pub fn set_chrome_color(&self, argb: u32) {
+        // Mini windows change only with light and dark: their fields take
+        // the colours anew, and the theme pass repaints their rows
+        // (`mini.rs`).
+        let minis: Vec<Window> = {
+            let mut inner = self.lock();
+            let flipped = crate::color_mode::is_light(inner.win.chrome_color)
+                != crate::color_mode::is_light(argb);
+            inner.win.chrome_color = argb;
+            let minis = inner
+                .contents
+                .values()
+                .filter(|c| flipped && c.mini.is_some());
+            minis.filter_map(|c| c.window.clone()).collect()
+        };
+        for window in &minis {
+            crate::mini::colour_window(window);
+            window.theme_changed();
+        }
         let (panels, caption) = {
             let mut inner = self.lock();
-            inner.win.chrome_color = argb;
             match inner.win.frame.as_mut() {
                 Some(f) if f.chrome_painted == Some(argb) => return,
                 Some(f) => {
