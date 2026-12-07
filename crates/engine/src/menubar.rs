@@ -464,11 +464,21 @@ pub fn install(mtm: MainThreadMarker) {
     b.command(t!("menu.history.forward"), "]", CMD, S::Forward);
     b.separator();
     b.command(t!("menu.history.show_history"), "y", CMD, S::History);
+    b.command(t!("menu.history.show_archive"), "a", SHIFT_CMD, S::Archive);
     b.command(
         t!("menu.history.reopen_closed_tab"),
         "t",
         SHIFT_CMD,
         S::ReopenClosed,
+    );
+
+    b.menu(t!("menu.bookmarks.title"));
+    b.command(t!("menu.bookmarks.show_bookmarks"), "b", CMD, S::Bookmarks);
+    b.command(
+        t!("menu.bookmarks.bookmark_page"),
+        "b",
+        SHIFT_CMD,
+        S::BookmarkPage,
     );
 
     b.menu(t!("menu.tabs.title"));

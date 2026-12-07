@@ -69,10 +69,10 @@ export function LibraryButton({ opens, keys, onOpen, menu }: { opens: LibraryVie
           if (!menu) return onOpen(busy ? "downloads" : opens);
           const r = e.currentTarget.getBoundingClientRect();
           menu(r.left, r.top, [
-            { label: t("sidebar.library_button.bookmarks"), icon: <BookmarkIcon width={16} height={16} />, onClick: () => onOpen("bookmarks") },
+            { label: t("sidebar.library_button.bookmarks"), icon: <BookmarkIcon width={16} height={16} />, hint: keysLabel(keys.bookmarks) || undefined, onClick: () => onOpen("bookmarks") },
             { label: t("sidebar.library_button.history"), icon: <HistoryIcon width={16} height={16} />, hint: keysLabel(keys.history) || undefined, onClick: () => onOpen("history") },
             { label: t("sidebar.library_button.downloads"), icon: <DownloadIcon width={16} height={16} />, hint: keysLabel(keys.downloads) || undefined, onClick: () => onOpen("downloads") },
-            { label: t("sidebar.library_button.archive"), icon: <Archive width={16} height={16} />, onClick: () => onOpen("archive") },
+            { label: t("sidebar.library_button.archive"), icon: <Archive width={16} height={16} />, hint: keysLabel(keys.archive) || undefined, onClick: () => onOpen("archive") },
             SEPARATOR,
             { label: t("common.settings"), icon: <SettingsIcon width={16} height={16} />, hint: keysLabel(keys.settings) || undefined, onClick: () => void send({ cmd: "new_tab", url: "magnetite://ui/settings" }) },
           ]);
@@ -93,6 +93,7 @@ export function LibraryButton({ opens, keys, onOpen, menu }: { opens: LibraryVie
         <button role="menuitem" onClick={() => onOpen("bookmarks")}>
           <BookmarkIcon width={18} height={18} />
           {t("sidebar.library_button.bookmarks")}
+          <span className="hint">{keysLabel(keys.bookmarks)}</span>
         </button>
         <button role="menuitem" onClick={() => onOpen("history")}>
           <HistoryIcon width={18} height={18} />
@@ -107,6 +108,7 @@ export function LibraryButton({ opens, keys, onOpen, menu }: { opens: LibraryVie
         <button role="menuitem" onClick={() => onOpen("archive")}>
           <Archive width={18} height={18} />
           {t("sidebar.library_button.archive")}
+          <span className="hint">{keysLabel(keys.archive)}</span>
         </button>
         <hr />
         <button role="menuitem" onClick={() => send({ cmd: "new_tab", url: "magnetite://ui/settings" })}>

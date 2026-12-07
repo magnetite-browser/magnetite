@@ -60,7 +60,13 @@
     "back": "Back",
     "forward": "Forward",
     "show_history": "Show History",
+    "show_archive": "Show Archive",
     "reopen_closed_tab": "Reopen Closed Tab"
+  },
+  "bookmarks": {
+    "title": "Bookmarks",
+    "show_bookmarks": "Show Bookmarks",
+    "bookmark_page": "Bookmark This Page"
   },
   "tabs": {
     "title": "Tabs",

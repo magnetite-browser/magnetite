@@ -940,6 +940,37 @@ impl MagnetiteApp {
         );
     }
 
+    /// Save tab `id`'s page to the bookmarks of its space, or the active
+    /// tab's without `id` ("Add to bookmarks", "Bookmark this page", its
+    /// keys). A pinned folder `id` is saved as a bookmark folder with what
+    /// it holds, and stays pinned. A notice says what happened; returns
+    /// whether anything was saved.
+    pub(super) fn add_bookmark(&self, engine: &Engine, id: Option<String>) -> bool {
+        let saved = self.with_state(|s| {
+            let tab = id.or_else(|| s.active_tab_id().map(str::to_owned))?;
+            // The private space's bookmarks would go with it.
+            if s.in_private_space(&tab) {
+                return None;
+            }
+            if s.folder_mut(&tab).is_some() {
+                let copied = s.pinned_item_to_bookmarks(&tab)?;
+                let space = s.space(&copied.space)?.title.clone();
+                return (copied.added > 0).then_some(space);
+            }
+            let bookmark = s.add_bookmark(&tab)?;
+            s.bookmark(&bookmark).map(|(space, _)| space.title.clone())
+        });
+        let text = match &saved {
+            Some(space) => magnetite_ui::t!("app.notices.bookmark_saved", space = space),
+            None => magnetite_ui::t!("app.notices.bookmark_not_saved").to_string(),
+        };
+        if saved.is_some() {
+            self.push_state(engine);
+        }
+        self.notice(engine, &text);
+        saved.is_some()
+    }
+
     /// Open bookmark `id` as a new Today tab of the space it belongs to,
     /// which comes to the front first.
     pub(super) fn open_bookmark(&self, engine: &Engine, id: &str, background: bool) {

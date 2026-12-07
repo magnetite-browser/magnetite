@@ -142,7 +142,7 @@ export function tabMenu(ctx: RowContext, tab: TabItem, section: Section, at: { x
       // A favorite runs in its list's profile: an isolated tab stays a tab.
       !inPrivate && !favorite && !isolation && { label: t("sidebar.tab_menu.add_to_favorites"), onClick: () => send({ cmd: "move_tab", id: tab.id, space: ctx.spaceId, section: "favorites", index: 999 }) },
       favorite && { label: t("sidebar.tab_menu.remove_from_favorites"), onClick: () => send({ cmd: "move_tab", id: tab.id, space: ctx.spaceId, section: "today", index: 0 }) },
-      !inPrivate && { label: t("sidebar.tab_menu.add_to_bookmarks"), onClick: () => send({ cmd: "add_bookmark", id: tab.id }) },
+      !inPrivate && { label: t("sidebar.tab_menu.add_to_bookmarks"), hint: keys(keysLabel(state.keys.bookmark_page)), onClick: () => send({ cmd: "add_bookmark", id: tab.id }) },
       // A bookmark of its pinned page in place of the pinned tab. Not a smart item: its source would bring it back.
       section === "pinned" && !smart && { label: t("sidebar.tab_menu.move_to_bookmarks"), onClick: () => send({ cmd: "move_to_bookmarks", id: tab.id }) },
       // To the top of Today there.

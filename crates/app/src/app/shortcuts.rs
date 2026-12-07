@@ -211,17 +211,24 @@ impl MagnetiteApp {
             Shortcut::Settings => {
                 self.open_url(engine, "magnetite://ui/settings", false);
             }
-            Shortcut::Downloads | Shortcut::History => {
+            Shortcut::Bookmarks | Shortcut::History | Shortcut::Downloads | Shortcut::Archive => {
                 if !engine.sidebar_visible() {
                     self.handle_shortcut(engine, Shortcut::ToggleSidebar);
                 }
                 engine.focus_sidebar();
-                let view = if shortcut == Shortcut::History {
-                    "openHistory"
-                } else {
-                    "openDownloads"
+                let view = match shortcut {
+                    Shortcut::Bookmarks => "openBookmarks",
+                    Shortcut::History => "openHistory",
+                    Shortcut::Downloads => "openDownloads",
+                    _ => "openArchive",
                 };
                 Self::ui_call(engine, view, &json!({}));
+            }
+            // A peek is in front: the key is not for the tab behind it.
+            Shortcut::BookmarkPage => {
+                if self.with_state(|s| s.peek().is_none()) {
+                    self.add_bookmark(engine, None);
+                }
             }
             Shortcut::Print => {
                 if let Some(c) = self.focused_content(None) {

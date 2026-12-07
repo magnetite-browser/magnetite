@@ -114,7 +114,9 @@ impl MagnetiteApp {
             Shortcut::ToggleDevTools => self.toggle_devtools(engine, Some(id)),
             Shortcut::DevPanel(panel) => engine.content_show_panel(id, panel),
             // Nothing the peek's own keys or the quick search key mean here.
-            Shortcut::ClosePeek | Shortcut::PeekToSplit => {}
+            // Its page is in no space to bookmark it in, and the main
+            // window's tab is not the page in front.
+            Shortcut::ClosePeek | Shortcut::PeekToSplit | Shortcut::BookmarkPage => {}
             Shortcut::NewMini => self.handle_shortcut(engine, shortcut),
             _ => {
                 engine.activate_frame();

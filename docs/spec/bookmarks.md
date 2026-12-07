@@ -8,8 +8,10 @@ all spaces at once.
 
 The footer button at the bottom left of the sidebar opens it: rest on the
 button and choose "Bookmarks", or make bookmarks what a click opens (Settings
-→ Tabs and archive). The command "Open bookmarks" does the same. The view
-takes the sidebar's place; the arrow at its top goes back.
+→ Tabs and archive). The command "Open bookmarks", Bookmarks → Show
+Bookmarks in the menu bar and `Cmd+B` do the same; a hidden sidebar is
+shown for it. The view takes the sidebar's place; the arrow at its top goes
+back.
 
 - **One section per space**, in the order of the spaces, whatever space is
   in front. The space's name stands over it, in small capitals of a
@@ -38,9 +40,11 @@ The command bar finds bookmarks too (`command-bar.md`).
 ## Saving and filing
 
 - **Add to bookmarks** in a tab's menu, the "+" in the view (the page in
-  front) and the command "Bookmark this page" save a tab's page to the
-  bookmarks of the tab's space, at the top. A favorite belongs to no space:
-  the space in front takes it. The sidebar says where it went.
+  front), the command "Bookmark this page" and Bookmarks → Bookmark This
+  Page in the menu bar or `Cmd+Shift+B` (the active tab) save a tab's page
+  to the bookmarks of the tab's space, at the top. A favorite belongs to no
+  space: the space in front takes it. The sidebar says where it went. The
+  key does nothing while a peek or a mini window is in front.
 - **Add to bookmarks** in a pinned folder's menu saves the folder as a
   bookmark folder of its space, at the top, with the folders and tabs it
   holds, each tab at its pinned page. The folder stays pinned. Left out

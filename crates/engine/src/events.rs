@@ -94,6 +94,13 @@ pub enum Shortcut {
     FindPrevious,
     /// Menu bar, `Cmd+Y`: the history view in the sidebar.
     History,
+    /// Menu bar, `Cmd+B`: the bookmarks view in the sidebar.
+    Bookmarks,
+    /// Menu bar, `Cmd+Shift+A`: the archive view in the sidebar.
+    Archive,
+    /// Menu bar, `Cmd+Shift+B`: save the active tab's page to the bookmarks
+    /// of its space (the page may claim the key).
+    BookmarkPage,
     /// `Cmd+Option+N`, system-wide or from the menu bar: the quick search,
     /// whose pick opens in a mini window.
     NewMini,

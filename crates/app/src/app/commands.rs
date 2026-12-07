@@ -2950,7 +2950,7 @@ impl MagnetiteApp {
                 let user = url_policy::Source::User;
                 self.open_url_from(engine, &url, false, user, Some(&context));
             }
-            UiCommand::ShowArchive => Self::ui_call(engine, "openArchive", &json!({})),
+            UiCommand::ShowArchive => self.handle_shortcut(engine, Shortcut::Archive),
             UiCommand::Downloads => return Ok(self.with_state(|s| s.downloads.for_ui())),
             UiCommand::OpenDownload { id, reveal } => {
                 let file = self.with_state(|s| s.downloads.file(&id).map(Path::to_path_buf));
@@ -3065,33 +3065,10 @@ impl MagnetiteApp {
                 self.show_downloads(engine);
             }
             UiCommand::ShowDownloads => self.handle_shortcut(engine, Shortcut::Downloads),
-            UiCommand::ShowBookmarks => Self::ui_call(engine, "openBookmarks", &json!({})),
+            UiCommand::ShowBookmarks => self.handle_shortcut(engine, Shortcut::Bookmarks),
             UiCommand::AddBookmark { id } => {
-                let saved = self.with_state(|s| {
-                    let tab = id.or_else(|| s.active_tab_id().map(str::to_owned))?;
-                    // The private space's bookmarks would go with it.
-                    if s.in_private_space(&tab) {
-                        return None;
-                    }
-                    // A pinned folder: a bookmark folder with what it holds.
-                    // The folder stays pinned.
-                    if s.folder_mut(&tab).is_some() {
-                        let copied = s.pinned_item_to_bookmarks(&tab)?;
-                        let space = s.space(&copied.space)?.title.clone();
-                        return (copied.added > 0).then_some(space);
-                    }
-                    let bookmark = s.add_bookmark(&tab)?;
-                    s.bookmark(&bookmark).map(|(space, _)| space.title.clone())
-                });
-                let text = match &saved {
-                    Some(space) => t!("app.notices.bookmark_saved", space = space),
-                    None => t!("app.notices.bookmark_not_saved").to_string(),
-                };
-                if saved.is_some() {
-                    self.push_state(engine);
-                }
-                self.notice(engine, &text);
-                return Ok(json!({ "saved": saved.is_some() }));
+                let saved = self.add_bookmark(engine, id);
+                return Ok(json!({ "saved": saved }));
             }
             UiCommand::MoveToBookmarks { id } => {
                 let moved = self.with_state(|s| {

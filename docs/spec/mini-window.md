@@ -80,8 +80,9 @@ A row above the page holds, from left to right:
   Reload, back, forward, zoom, find, Copy Link, Print and developer tools, by key
   or from the menu bar, act on the mini window's page; `Cmd+L` goes to its
   address field. Developer tools open
-  in a window of their own. Every other Magnetite shortcut brings the main
-  window to the front and acts there.
+  in a window of their own. `Cmd+Shift+B` (bookmark the page) does nothing
+  there. Every other Magnetite shortcut brings the main window to the front
+  and acts there.
 - A page that asks for a permission (location, notifications, camera…)
   asks with Chromium's own prompt in the mini window; the notification
   panel belongs to the main window.

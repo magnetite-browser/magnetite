@@ -344,6 +344,9 @@ pub fn shortcut_for_chrome_command(command_id: i32) -> ChromeCommand {
         ("IDC_FIND_NEXT", Shortcut::FindNext),
         ("IDC_FIND_PREVIOUS", Shortcut::FindPrevious),
         ("IDC_SHOW_HISTORY", Shortcut::History),
+        // Chromium's bookmarks bar and tab search, on the keys of ours.
+        ("IDC_SHOW_BOOKMARK_BAR", Shortcut::BookmarkPage),
+        ("IDC_TAB_SEARCH", Shortcut::Archive),
         // DevTools open through us, so they dock and get our menu items.
         ("IDC_DEV_TOOLS", Shortcut::ToggleDevTools),
         ("IDC_DEV_TOOLS_TOGGLE", Shortcut::ToggleDevTools),

@@ -66,8 +66,9 @@ The period is one of the settings that sync (`sync.md`).
   closed on another device comes back from the archive view or the command
   bar.
 - The archive view replaces the sidebar. It opens from the archive and
-  downloads button in the footer or with the command "Open archive". It
-  lists the newest 300 archived tabs by day, with their space, and has a
+  downloads button in the footer, from History → Show Archive in the menu
+  bar or `Cmd+Shift+A` (a hidden sidebar is shown), or with the command
+  "Open archive". It lists the newest 300 archived tabs by day, with their space, and has a
   search field that matches title and address. A click restores a tab;
   the × on its row removes it from the archive for good.
 - The command bar finds archived tabs among its results (`command-bar.md`).
