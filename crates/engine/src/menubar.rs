@@ -486,6 +486,7 @@ pub fn install(mtm: MainThreadMarker) {
     b.command(t!("menu.tabs.previous_tab"), "\t", CTRL_SHIFT, S::PrevTab);
     b.separator();
     b.command(t!("menu.tabs.toggle_pin"), "d", CMD, S::TogglePin);
+    b.command(t!("menu.tabs.toggle_tree"), "", NONE, S::ToggleTree);
     b.command(t!("menu.tabs.site_controls"), "o", SHIFT_CMD, S::SitePanel);
 
     b.menu(t!("menu.spaces.title"));

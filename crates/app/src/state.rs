@@ -29,6 +29,7 @@ mod splits;
 mod tabs;
 #[cfg(test)]
 pub(crate) mod testing;
+mod trees;
 mod windows;
 
 pub use adopt::{carry_private_tabs, icon_image_ok};
@@ -43,6 +44,7 @@ pub use settings::{
 };
 pub use share::read_link as read_shared;
 pub use tabs::TabSwitch;
+pub use trees::join_level_at;
 
 /// What the sidebar UI receives on every change.
 #[derive(Serialize)]

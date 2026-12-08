@@ -377,6 +377,17 @@ pub(super) enum UiCommand {
         id: String,
         keep: bool,
     },
+    /// The links Today tab `id` opens grow a tree below it, or not
+    /// (`AppState::set_tree`).
+    SetTree {
+        id: String,
+        tree: bool,
+    },
+    /// The branch below Today tab `id` collapses, or shows again.
+    SetCollapsed {
+        id: String,
+        collapsed: bool,
+    },
     /// A favorite opens as a web panel from now on, or as a tab again.
     SetWebPanel {
         id: String,
@@ -1629,6 +1640,16 @@ impl MagnetiteApp {
                     (tab.keep_active != keep).then(|| tab.keep_active = keep)
                 });
                 if changed.is_some() {
+                    self.push_state(engine);
+                }
+            }
+            UiCommand::SetTree { id, tree } => {
+                if self.with_state(|s| s.set_tree(&id, tree)) {
+                    self.push_state(engine);
+                }
+            }
+            UiCommand::SetCollapsed { id, collapsed } => {
+                if self.with_state(|s| s.set_collapsed(&id, collapsed)) {
                     self.push_state(engine);
                 }
             }

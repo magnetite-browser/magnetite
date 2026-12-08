@@ -140,6 +140,19 @@ pub struct TabItem {
     /// Counts for favorites only (`SidebarSnapshot::favorite_shows`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub only_in: Vec<Id>,
+    /// The Today tab this one grew from in a tree: the sidebar shows it
+    /// indented below that tab, which it follows in `Space::today` with
+    /// the rest of that tab's branch (`AppState::tidy_trees`). Today tabs
+    /// only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tree_parent: Option<Id>,
+    /// Whether the links this tab opens grow a tree below it, as chosen in
+    /// its menu; none follows the default (`AppState::grows_tree`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tree: Option<bool>,
+    /// Its branch of the tree is collapsed: the tabs below it hide.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub collapsed: bool,
     #[serde(flatten)]
     pub other: Other,
 }

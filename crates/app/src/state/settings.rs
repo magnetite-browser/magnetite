@@ -55,6 +55,11 @@ pub struct Settings {
     /// (`new_tabs_at`), or below the tab whose page opened it. This
     /// device's own choice, never synced.
     pub new_tab_place: NewTabPlace,
+    /// Such a link's tab grows a tree: it goes indented below the Today
+    /// tab whose page opened it, and the links it opens go below it in turn
+    /// (`AppState::grows_tree`). A tab's menu turns this off or on for that
+    /// tab alone. This device's own choice, never synced.
+    pub link_trees: bool,
     /// Links from other apps: "mini" (a mini window, the default), "tab" or
     /// "peek". Synced: a version that does not know a value takes the
     /// default (`sanitised`).
@@ -1138,6 +1143,7 @@ impl Default for Settings {
             site_searches: builtin_site_searches(),
             new_tab_links: NewTabLinks::Inactive,
             new_tab_place: NewTabPlace::Top,
+            link_trees: false,
             external_links: "mini".into(),
             link_rules: Vec::new(),
             site_code: Vec::new(),

@@ -10,6 +10,7 @@ use magnetite_engine::{ContentId, MediaState, MemoryPressure};
 
 use super::history::page_of;
 use super::settings::{MAX_ARCHIVE_DAYS, NEVER_ARCHIVE};
+use super::trees;
 use super::{
     AppState, ArchivedTab, ChosenProfile, NewTabOpens, NewTabPlace, Peek, PeekOver, TabRuntime,
     TodayEnd, new_id, now,
@@ -359,16 +360,18 @@ impl AppState {
     }
 
     /// Tab `id`, just opened in Today by the page of tab `opener`, goes
-    /// below that tab's row if Settings → Links says so and both are in the
-    /// Today list of one space (a pinned tab's or a favorite's new tab stays
-    /// with the other new tabs, as does one that went to another space). A
-    /// split the opener is in is one row, at its first page with a row in
-    /// the space (`split_row`): the tab goes below it, or stays with the
-    /// other new tabs when that row is a pinned one. The tabs the
-    /// row's pages opened before, and the tabs those opened, stay between,
-    /// so links opened one after the other read from the top down.
+    /// below that tab's row when both are in the Today list of one space (a
+    /// pinned tab's or a favorite's new tab stays with the other new tabs,
+    /// as does one that went to another space): into the row's tree, at the
+    /// end of its branch, when the row grows one (`grows_tree`), else where
+    /// Settings → Links says. A split the opener is in is one row, at its
+    /// first page with a row in the space (`split_row`): the tab goes below
+    /// it, or stays with the other new tabs when that row is a pinned one.
+    /// Without a tree, the tabs the row's pages opened before, and the tabs
+    /// those opened, stay between, so links opened one after the other read
+    /// from the top down.
     pub fn place_below_opener(&mut self, id: &str, opener: &str) {
-        if self.settings.new_tab_place != NewTabPlace::Below || id == opener {
+        if id == opener {
             return;
         }
         let has = |sp: &Space, tab: &str| sp.today.iter().any(|t| t.id == tab);
@@ -384,6 +387,10 @@ impl AppState {
         let Some(at) = row.and_then(|r| sp.today.iter().position(|t| t.id == r)) else {
             return;
         };
+        let tree = self.grows_tree(&sp.today[at]);
+        if !tree && self.settings.new_tab_place != NewTabPlace::Below {
+            return;
+        }
         // Opened by one of the row's pages, or by a tab opened so. Bounded,
         // should the chain ever loop.
         let opened_from_row = |tab: &str| {
@@ -396,15 +403,22 @@ impl AppState {
         let no_row = |tab: &Id| {
             (self.splits.iter()).any(|t| t.contains(tab) && split_row(sp, t).as_ref() != Some(tab))
         };
-        let mut to = at + 1;
-        while (sp.today.get(to)).is_some_and(|t| opened_from_row(&t.id) || no_row(&t.id)) {
-            to += 1;
-        }
+        let to = if tree {
+            trees::branch_end(&sp.today, at)
+        } else {
+            let mut to = at + 1;
+            while (sp.today.get(to)).is_some_and(|t| opened_from_row(&t.id) || no_row(&t.id)) {
+                to += 1;
+            }
+            to
+        };
         let Some(from) = sp.today.iter().position(|t| t.id == id) else {
             return;
         };
+        let parent = tree.then(|| sp.today[at].id.clone());
         let today = &mut self.sidebar.spaces[space].today;
-        let tab = today.remove(from);
+        let mut tab = today.remove(from);
+        tab.tree_parent = parent;
         today.insert(if from < to { to - 1 } else { to }, tab);
         self.runtime.entry(id.to_string()).or_default().opener = Some(opener.to_string());
     }
@@ -459,8 +473,8 @@ impl AppState {
 
     /// The tab `Ctrl+Tab` (`forward`) or `Ctrl+Shift+Tab` goes to: the next
     /// or previous row of `visible_tab_ids`, wrapping around, past the tabs
-    /// of closed folders. From a tab with no row there (a favorite), the
-    /// first or the last row.
+    /// of closed folders and collapsed branches. From a tab with no row
+    /// there (a favorite), the first or the last row.
     pub fn cycle_tab(&self, forward: bool) -> Option<Id> {
         let active = self.active_tab_id();
         let mut hidden = Vec::new();
@@ -469,6 +483,7 @@ impl AppState {
             &self.closed_folders,
             &mut hidden,
         );
+        hidden.extend(trees::hidden_by_collapse(&self.active_space().today));
         // The active tab keeps its row, also in a closed folder: the round goes on from there.
         let order: Vec<Id> = (self.visible_tab_ids().into_iter())
             .filter(|t| Some(t.as_str()) == active || !hidden.contains(&t.as_str()))
@@ -562,7 +577,9 @@ impl AppState {
         still.then(|| chosen.clone())
     }
 
-    /// Remove a tab from wherever it is. Returns it and its space (None for favorites).
+    /// Remove a tab from wherever it is. Returns it and its space (None for
+    /// favorites). A Today tab leaves its tree: the tabs that grew from it
+    /// move up a level.
     pub fn take_tab(&mut self, id: &str) -> Option<(TabItem, Option<Id>)> {
         let favorites = &mut self.sidebar.favorites;
         if let Some(pos) = favorites.iter().position(|f| f.tab.id == id) {
@@ -570,6 +587,7 @@ impl AppState {
         }
         for s in &mut self.sidebar.spaces {
             if let Some(pos) = s.today.iter().position(|t| t.id == id) {
+                trees::leave_tree(&mut s.today, pos);
                 return Some((s.today.remove(pos), Some(s.id.clone())));
             }
             if let Some(SidebarNode::Tab(t)) =

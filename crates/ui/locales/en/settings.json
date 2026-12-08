@@ -243,6 +243,11 @@
         "hint_help": "Several links opened from one page follow in the order they were opened. Your own new tabs go where Tabs and archive says.",
         "top": "with the other new tabs",
         "below": "below the tab it came from"
+      },
+      "tree": {
+        "label": "Links as a tree",
+        "hint": "A page's new tab goes indented below the tab of that page, and the tabs it opens go below it.",
+        "hint_help": "A tab's menu turns this on or off for that tab alone. Closing a tab moves the tabs below it up a level. Your own new tabs are not part of a tree."
       }
     },
     "trackers": {
@@ -667,6 +672,7 @@
       "next_tab": "Next tab",
       "prev_tab": "Previous tab",
       "toggle_pin": "Pin or unpin the tab",
+      "toggle_tree": "Links of the tab as a tree, or not",
       "new_split": "Split view",
       "new_window": "New window",
       "close_window": "Close the window",

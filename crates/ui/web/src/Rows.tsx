@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Favicon } from "./Favicon";
-import { Close, FolderIcon, HomeArrow, KeepActiveIcon, Minus, PhoneIcon, ScreenShareIcon, SmartFolderIcon, SnoozeIcon, Speaker, SpeakerOff, WakeIcon, WarningIcon } from "./Icons";
+import { ChevronDown, ChevronRight, Close, FolderIcon, HomeArrow, KeepActiveIcon, Minus, PhoneIcon, ScreenShareIcon, SmartFolderIcon, SnoozeIcon, Speaker, SpeakerOff, TreeIcon, WakeIcon, WarningIcon } from "./Icons";
 import { ago, findFolder, localInputValue, snoozeChoices, wakeLabel } from "./smart";
 import { Glyph, glyphFor } from "./Glyphs";
 import { dragging, dropIndex, dropTab, endDrag, indexAfterTaking, movedIds, overRowMiddle, rowZone, sideOf, splittable, startDrag } from "./dnd";
@@ -11,6 +11,7 @@ import { SEPARATOR, type MenuItem } from "./ContextMenu";
 import { MAX_PANES, menuOf, moveRow, selectionMenu, tabMenu } from "./menus";
 import { chosen, type Selection } from "./selection";
 import { language, t } from "./i18n";
+import { treeIndent, type TreePlace } from "./trees";
 
 export type Section = "favorites" | "pinned" | "today";
 
@@ -32,6 +33,8 @@ export interface RowContext {
   slim: boolean;
   /** The tabs chosen together (`selection.ts`). */
   selection: Selection;
+  /** Where each Today tab of the space stands in its tree (`trees.ts`). */
+  trees: Map<string, TreePlace>;
 }
 
 
@@ -453,6 +456,7 @@ export function TabRow({ ctx, tab, section, index, folderId, onDropAt }: {
     const split = ctx.splitAt.get(tab.id);
     return split ? <SplitRow ctx={ctx} split={split} owner={tab.id} index={index} onDropAt={onDropAt} /> : null;
   }
+  const place = section === "today" ? ctx.trees.get(tab.id) : undefined;
   return (
     <TabRowInner
       tab={tab}
@@ -466,6 +470,8 @@ export function TabRow({ ctx, tab, section, index, folderId, onDropAt }: {
       snoozable={isSmartItem(ctx.state, tab, folderId)}
       shareTarget={ctx.state.share_targets.includes(tab.id)}
       isolated={isolated(ctx.state, ctx.spaceId, tab)}
+      depth={place?.depth ?? 0}
+      branch={place?.branch ?? 0}
       ctx={ctx}
       onDropAt={onDropAt}
     />
@@ -505,6 +511,9 @@ interface InnerProps {
   shareTarget: boolean;
   /** Runs in a profile of its own (`isolated`): its icon sits in a dashed frame. */
   isolated: Isolation;
+  /** How deep the Today tab is in its tree, and how many tabs its branch holds (`trees.ts`). */
+  depth: number;
+  branch: number;
   section: Section;
   index: number;
   folderId?: string;
@@ -515,7 +524,7 @@ interface InnerProps {
 // Re-render only when this row's own data changes, or what its menu reads
 // (spaces, the active tab, the pages on screen).
 const TabRowInner = memo(
-  function TabRowInner({ tab, rt, active, selected, renaming, snoozable, shareTarget, isolated, section, index, folderId, ctx, onDropAt }: InnerProps) {
+  function TabRowInner({ tab, rt, active, selected, renaming, snoozable, shareTarget, isolated, depth, branch, section, index, folderId, ctx, onDropAt }: InnerProps) {
     // `left`/`right`: a tab hovers the middle and would open beside this one.
     const [over, setOver] = useState<"before" | "after" | Side | null>(null);
     // The user picks a time of their own to snooze until, in the title's place.
@@ -554,6 +563,21 @@ const TabRowInner = memo(
     const icon = <Favicon url={tab.url} src={rt?.favicon} loading={rt?.loading} />;
     // A box of its own around the icon: an isolated tab, in every sidebar width.
     const ownIcon = isolated ? <span className="isolated-frame" title={t(`sidebar.tab_row.isolated_${isolated}`)}>{icon}</span> : icon;
+    // A tab with a branch: hovering turns its icon into the arrow that
+    // collapses the branch or shows it again. Not in the slim sidebar,
+    // where the icon is all there is to click.
+    const branchIcon = branch > 0 && !ctx.slim ? (
+      <button
+        className="branch-btn"
+        title={tab.collapsed ? t("sidebar.tab_row.expand_branch", { count: branch }) : t("sidebar.tab_row.collapse_branch")}
+        aria-label={tab.collapsed ? t("sidebar.tab_row.expand_branch", { count: branch }) : t("sidebar.tab_row.collapse_branch")}
+        aria-expanded={!tab.collapsed}
+        onClick={(e) => { e.stopPropagation(); send({ cmd: "set_collapsed", id: tab.id, collapsed: !tab.collapsed }); }}
+      >
+        {ownIcon}
+        <span className="branch-arrow">{tab.collapsed ? <ChevronRight width={13} height={13} /> : <ChevronDown width={13} height={13} />}</span>
+      </button>
+    ) : ownIcon;
     const joining = over === "left" || over === "right" ? findTab(ctx.state, dragging()?.id) : null;
     const preview = joining && [<SplitCell key={tab.id} tab={tab} rt={rt} />, <SplitCell key="ghost" tab={joining} rt={ctx.state.runtime[joining.id]} ghost />];
 
@@ -630,6 +654,7 @@ const TabRowInner = memo(
         }}
         title={ctx.slim ? `${tab.title || hostOf(tab.url)}\n${tab.url}` : tab.url}
         data-folder={folderId}
+        style={depth > 0 && !ctx.slim ? { marginLeft: treeIndent(depth) } : undefined}
       >
         {preview ? (
           over === "left" ? preview.reverse() : preview
@@ -646,7 +671,7 @@ const TabRowInner = memo(
               <span className="home-arrow"><HomeArrow width={13} height={13} /></span>
             </button>
           ) : (
-            ownIcon
+            branchIcon
           )}
           {pickingTime ? (
             <SnoozeUntilInput
@@ -687,6 +712,14 @@ const TabRowInner = memo(
           )}
           {tab.panel && section === "pinned" && (
             <span className="panel-mark" data-open={active || undefined} title={t("sidebar.tab_row.web_panel")} aria-label={t("sidebar.tab_row.web_panel")} />
+          )}
+          {tab.collapsed && branch > 0 && section === "today" && (
+            <span className="branch-count" aria-hidden>{branch}</span>
+          )}
+          {tab.tree && section === "today" && (
+            <span className="tree-mark" title={t("sidebar.tab_row.tree")} aria-label={t("sidebar.tab_row.tree")}>
+              <TreeIcon width={12} height={12} />
+            </span>
           )}
           {tab.keep_active && section === "today" && (
             <span className="kept" title={t("sidebar.tab_row.kept_active")} aria-label={t("sidebar.tab_row.kept_active_label")}>
@@ -766,6 +799,7 @@ const TabRowInner = memo(
     a.tab === b.tab && a.rt === b.rt && a.active === b.active && a.renaming === b.renaming &&
     // A chosen row's menu is that of all the chosen tabs.
     a.selected === b.selected && (!a.selected || a.ctx.selection.ids === b.ctx.selection.ids) && a.snoozable === b.snoozable && a.shareTarget === b.shareTarget && a.isolated === b.isolated &&
+    a.depth === b.depth && a.branch === b.branch &&
     a.section === b.section && a.index === b.index && a.folderId === b.folderId &&
     a.ctx.spaceId === b.ctx.spaceId && a.ctx.state.sidebar.spaces === b.ctx.state.sidebar.spaces &&
     a.ctx.state.active_tab === b.ctx.state.active_tab && a.ctx.state.panes === b.ctx.state.panes,

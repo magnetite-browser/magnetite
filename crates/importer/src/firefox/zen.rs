@@ -87,7 +87,10 @@ pub fn snapshot(
                 Some(id) => tree.place(id, space),
                 None => Parent::Space(space),
             };
-            tree.lists.entry(parent).or_default().push(Entry::Tab(item));
+            tree.lists
+                .entry(parent)
+                .or_default()
+                .push(Entry::Tab(Box::new(item)));
         }
     }
     for (i, space) in snapshot.spaces.iter_mut().enumerate() {
@@ -112,7 +115,7 @@ enum Parent<'a> {
 }
 
 enum Entry<'a> {
-    Tab(TabItem),
+    Tab(Box<TabItem>),
     Folder(&'a str),
 }
 
@@ -176,7 +179,7 @@ impl<'a> Tree<'a> {
         let mut nodes = Vec::new();
         for entry in self.lists.remove(&parent).unwrap_or_default() {
             nodes.push(match entry {
-                Entry::Tab(tab) => SidebarNode::Tab(tab),
+                Entry::Tab(tab) => SidebarNode::Tab(*tab),
                 Entry::Folder(id) => {
                     let zen = self.folders.get(id).copied();
                     let children = self.build(Parent::Folder(id), ids, depth + 1)?;

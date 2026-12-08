@@ -146,6 +146,32 @@ the row turns the icon into a back arrow that takes the page back.
   after a restart the next tab of a page goes directly below it. This
   device's own, `settings.new_tab_place` (`"top"` or `"below"`); it is not
   synced.
+- **Trees.** A Today tab can grow a tree: a tab that its page opens (as
+  under "Where such a tab goes") goes indented below it, after the tabs
+  that grew from it before, and that tab's own links go below it in turn,
+  one level deeper. A tab's menu has "Open links as a tree" (checked while
+  it grows one), and Settings → Links → "Links as a tree" (off by default)
+  makes every Today tab grow one; the menu then turns it off for one tab.
+  A tab in a tree grows it on, unless its menu turned that off. A tab that
+  grows no tree places its links as "Where such a tab goes" says. A tree
+  started from the menu while the setting is off shows a tree mark on its
+  row. The tabs below a tab are its branch: the tab's icon turns into an
+  arrow on hover that collapses the branch (its menu has "Collapse
+  branch" too), and a collapsed tab shows how many tabs it hides. The tab
+  in front and the pages on screen keep their rows in a collapsed branch,
+  and `Ctrl+Tab` in sidebar order passes the hidden ones. A tab that leaves
+  its tree (archived, closed, pinned, moved to another space or dragged
+  elsewhere) leaves its branch behind: those tabs move up a level, to the
+  tab it grew from. A tab dropped between two rows of a branch joins that
+  branch, at the level of the row below it; one dropped below a collapsed
+  tab goes after its branch. "Archive more" in a tab's menu also offers the
+  tabs in its branch. The tree, the choices of the menu and what is
+  collapsed are part of the Today tabs (`TabItem.tree_parent`, `tree`,
+  `collapsed`), saved and synced with them; a version without trees shows
+  the tabs as one list and keeps what it does not know. The setting is
+  this device's own, `settings.link_trees`; it is not synced. The slim
+  sidebar does not indent, and collapses only from the menu. Pinned tabs
+  and favorites grow no trees.
 - **Load pinned tabs at start** (Settings → Tabs and archive, off by
   default): the favorites and pinned tabs of every space load their pages
   in the background when Magnetite starts, three at a time, so none waits
@@ -189,7 +215,9 @@ the row turns the icon into a back arrow that takes the page back.
   Pin tab or Unpin tab, Back to pinned page, Add to or Remove from
   favorites, Add to bookmarks, Move to bookmarks (a pinned tab,
   `bookmarks.md`), Move to another space; Open in split view,
-  Open as panel, Mobile view, Keep active, Preserve data (an isolated tab);
+  Open as panel, Mobile view, Keep active, Open links as a tree and
+  Collapse or Expand branch (Today, "Trees"), Preserve data (an isolated
+  tab);
   Rename, Duplicate tab; and
   Archive (Today) or Close. What has nothing to do right now is greyed out
   and says why on hover: Reload, and Close on a favorite or pinned tab,
@@ -629,6 +657,7 @@ with the cards it shows, and is the same in every window.
 | The tab used before this one, and further back or forth (below) | Ctrl+Tab / Ctrl+Shift+Tab |
 | Tab 1 to 9 of the space (pinned first, then Today) | Cmd+1 to Cmd+9 |
 | Pin or unpin the active tab | Cmd+D |
+| Open the active tab's links as a tree, or not ("Trees" above) | none until chosen in Settings → Shortcuts |
 | Show or hide the sidebar | Cmd+S |
 | Back / forward / reload | Cmd+[ / Cmd+] / Cmd+R |
 | Reload without the cache: the page and its files are fetched anew; cookies and storage stay | Cmd+Shift+R |

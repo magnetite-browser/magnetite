@@ -30,6 +30,12 @@ export interface TabItem {
   panel_width?: number;
   /** The web panel's page is shown as on a phone. */
   panel_mobile?: boolean;
+  /** The Today tab this one grew from in a tree; its branch follows that tab in `today`. */
+  tree_parent?: Id;
+  /** Whether its links grow a tree below it, as its menu chose; absent: the default (`growsTree`). */
+  tree?: boolean;
+  /** Its branch of the tree is collapsed. */
+  collapsed?: boolean;
 }
 
 export interface Folder {
@@ -366,6 +372,8 @@ export interface Settings {
   new_tab_links: "inactive" | "load" | "switch";
   /** Where the tab of such a link goes in Today: at the top, or below the tab whose page opened it. This device's own. */
   new_tab_place: "top" | "below";
+  /** A page's new tab grows a tree below the tab of that page. */
+  link_trees: boolean;
   external_links: "tab" | "peek" | "mini";
   /** Which space a link from another app opens in, by its site. */
   link_rules: LinkRule[];
@@ -692,6 +700,8 @@ export type Command =
   | { cmd: "reset_tab"; id: Id }
   | { cmd: "rename_tab"; id: Id; title: string }
   | { cmd: "set_keep_active"; id: Id; keep: boolean }
+  | { cmd: "set_tree"; id: Id; tree: boolean }
+  | { cmd: "set_collapsed"; id: Id; collapsed: boolean }
   | { cmd: "set_web_panel"; id: Id; panel: boolean }
   | { cmd: "set_panel_mobile"; id: Id; mobile: boolean }
   | { cmd: "toggle_web_panel"; id: Id }

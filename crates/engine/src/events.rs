@@ -19,6 +19,8 @@ pub enum Shortcut {
     PrevTab,
     ReopenClosed,
     TogglePin,
+    /// The links of the tab in front grow a tree below it, or not.
+    ToggleTree,
     NewSpace,
     /// `Cmd+Option+T`: the command bar for a new isolated tab.
     NewIsolatedTab,

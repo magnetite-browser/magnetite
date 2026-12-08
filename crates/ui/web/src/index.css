@@ -130,6 +130,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .home-btn .home-arrow { display: none; position: absolute; inset: -2px; place-items: center; border-radius: 5px; background: rgb(var(--ink) / 0.14); color: var(--fg); }
 .row:hover .home-btn .favicon { visibility: hidden; }
 .row:hover .home-btn .home-arrow { display: grid; }
+/* A Today tab with a branch in a tree: on hover its icon turns into the
+   arrow that collapses the branch, or shows it again. */
+.branch-btn { position: relative; width: 16px; height: 16px; flex: none; display: grid; place-items: center; border-radius: 4px; }
+.branch-btn .branch-arrow { display: none; position: absolute; inset: -2px; place-items: center; border-radius: 5px; background: rgb(var(--ink) / 0.14); color: var(--fg); }
+.row:hover .branch-btn > :not(.branch-arrow) { visibility: hidden; }
+.row:hover .branch-btn .branch-arrow { display: grid; }
 
 /* Breathing room between tabs in the sidebar lists. */
 .space-list .row { margin-bottom: var(--row-gap); }
@@ -157,7 +163,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
    flow. The title then ends before the marks: no fade needed. */
 .row:is(:hover, :focus-within):has(> :is(.slot, .shared, .dev-errors) ~ .close) { padding-right: 30px; }
 .row:is(:hover, :focus-within):has(> :is(.slot, .shared, .dev-errors) ~ .share-instead) { padding-right: 54px; }
-.row:is(:hover, :focus-within) > :is(.slot, .shared, .dev-errors) ~ :is(.panel-mark, .kept, .unread-count) { display: none; }
+.row:is(:hover, :focus-within) > :is(.slot, .shared, .dev-errors) ~ :is(.panel-mark, .kept, .tree-mark, .branch-count, .unread-count) { display: none; }
 .row:is(:hover, :focus-within):has(> :is(.slot, .shared, .dev-errors) ~ .close) .title { -webkit-mask-image: none; }
 .row .title[data-unread] { font-weight: 600; }
 .row .meta { font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
@@ -171,8 +177,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .isolated-frame { position: relative; width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
 .isolated-frame::after { content: ""; position: absolute; inset: -4px; pointer-events: none; background: color-mix(in srgb, var(--space) 85%, transparent); -webkit-mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='0.75' y='0.75' width='22.5' height='22.5' rx='6.75' fill='none' stroke='%23000' stroke-width='1.5' pathLength='80' stroke-dasharray='6 4' stroke-dashoffset='-1.59'/></svg>") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='0.75' y='0.75' width='22.5' height='22.5' rx='6.75' fill='none' stroke='%23000' stroke-width='1.5' pathLength='80' stroke-dasharray='6 4' stroke-dashoffset='-1.59'/></svg>") center / 100% 100% no-repeat; }
 /* "Keep active": a mark, not a button. It makes room for the close button. */
-.row .kept { width: 16px; height: 20px; flex: none; display: grid; place-items: center; color: var(--muted); }
-.row:hover .kept, .row:focus-within .kept { visibility: hidden; }
+.row :is(.kept, .tree-mark) { width: 16px; height: 20px; flex: none; display: grid; place-items: center; color: var(--muted); }
+/* How many tabs a collapsed tab's branch holds. */
+.row .branch-count { font-size: 12px; line-height: 16px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
+.row:is(:hover, :focus-within) :is(.kept, .tree-mark, .branch-count) { visibility: hidden; }
 /* A tab a page is sharing (screen sharing): the colour of the address row's
    capture dot. It stays on hover: one has to find the shared tab at any time. */
 :is(.row, .split-cell) .shared { width: 18px; height: 20px; flex: none; display: grid; place-items: center; color: #f05d5d; }

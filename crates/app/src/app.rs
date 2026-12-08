@@ -356,6 +356,9 @@ impl MagnetiteApp {
         // window has gone. Not one just made and not given yet. So does an
         // isolated tab's, with its last tab (`prune_isolated_profiles`).
         let released = self.with_state(|s| {
+            // A list changed by sync, or by a change without a thought for
+            // trees, is a tree again (`tidy_trees`).
+            s.tidy_trees();
             s.prune_private_profiles();
             let mut released = s.release_private_profiles();
             released.extend(s.prune_isolated_profiles());

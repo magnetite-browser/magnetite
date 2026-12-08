@@ -8,6 +8,7 @@ import { chosen } from "./selection";
 import { accentCss, IS_MAC, keyLabel, profileName, send, splitGroup, splitIds, type Snapshot, type Space, type TabItem } from "./bridge";
 import { t } from "./i18n";
 import { keysLabel } from "./settings/shortcutKeys";
+import { branchIds, growsTree } from "./trees";
 
 /** Most pages one split holds (as `magnetite_core::split::MAX_PANES`). */
 export const MAX_PANES = 4;
@@ -127,6 +128,9 @@ export function tabMenu(ctx: RowContext, tab: TabItem, section: Section, at: { x
   const today = here?.today.map((x) => x.id) ?? [];
   const at_ = today.indexOf(tab.id);
   const closeMany = (label: string, ids: string[]): MenuLeaf => ({ label, disabled: ids.length === 0, onClick: () => send({ cmd: "close_tabs", ids }) });
+  // Its tree: whether its links grow one, and the tabs that grew from it.
+  const grows = section === "today" && growsTree(tab, state.settings.link_trees);
+  const branch = section === "today" && here ? branchIds(here.today, at_, ctx.trees) : [];
 
   return menuOf({
     page: [
@@ -160,6 +164,9 @@ export function tabMenu(ctx: RowContext, tab: TabItem, section: Section, at: { x
       // Spared from unloading and auto-archive until it is let go again.
       // Favorites and pinned tabs stay loaded anyway.
       section === "today" && { label: t("sidebar.tab_menu.keep_active"), checked: !!tab.keep_active, onClick: () => send({ cmd: "set_keep_active", id: tab.id, keep: !tab.keep_active }) },
+      // The links it opens go indented below it (Settings → Links has the default).
+      section === "today" && { label: t("sidebar.tab_menu.tree"), checked: grows, hint: keys(keysLabel(state.keys.toggle_tree)), onClick: () => send({ cmd: "set_tree", id: tab.id, tree: !grows }) },
+      branch.length > 0 && { label: tab.collapsed ? t("sidebar.tab_menu.expand_branch") : t("sidebar.tab_menu.collapse_branch"), onClick: () => send({ cmd: "set_collapsed", id: tab.id, collapsed: !tab.collapsed }) },
       // Its logins and site data, kept from now on or forgotten with the tab.
       !!isolation && { label: t("sidebar.tab_menu.preserve_data"), checked: !isolation.ephemeral, title: t("sidebar.tab_menu.preserve_data_hint"), onClick: () => send({ cmd: "preserve_isolated", id: tab.id, preserve: !!isolation.ephemeral }) },
     ],
@@ -197,6 +204,7 @@ export function tabMenu(ctx: RowContext, tab: TabItem, section: Section, at: { x
           closeMany(t("sidebar.tab_menu.others"), today.filter((id) => id !== tab.id)),
           closeMany(t("sidebar.tab_menu.above"), today.slice(0, at_)),
           closeMany(t("sidebar.tab_menu.below"), today.slice(at_ + 1)),
+          ...(branch.length > 0 ? [closeMany(t("sidebar.tab_menu.branch"), branch)] : []),
         ],
       },
       // Not a smart item: its source would bring it back at the next refresh.

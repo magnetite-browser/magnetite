@@ -26,6 +26,7 @@ pub enum Action {
     NextTab,
     PrevTab,
     TogglePin,
+    ToggleTree,
     NewSplit,
     NewWindow,
     CloseWindow,
@@ -61,7 +62,7 @@ pub enum Action {
 impl Action {
     /// Every action, in the order Settings lists them. Of two actions on
     /// the same keys the earlier one gets them.
-    pub const ALL: [Self; 38] = [
+    pub const ALL: [Self; 39] = [
         Self::NewTab,
         Self::NewIsolatedTab,
         Self::FocusAddress,
@@ -70,6 +71,7 @@ impl Action {
         Self::NextTab,
         Self::PrevTab,
         Self::TogglePin,
+        Self::ToggleTree,
         Self::NewSplit,
         Self::NewWindow,
         Self::CloseWindow,
@@ -113,6 +115,7 @@ impl Action {
             Self::NextTab => Shortcut::NextTab,
             Self::PrevTab => Shortcut::PrevTab,
             Self::TogglePin => Shortcut::TogglePin,
+            Self::ToggleTree => Shortcut::ToggleTree,
             Self::NewSplit => Shortcut::NewSplit,
             Self::NewWindow => Shortcut::NewWindow,
             Self::CloseWindow => Shortcut::CloseWindow,
@@ -224,7 +227,9 @@ impl Action {
             Self::Downloads => "primary+J",
             Self::Archive => "primary+shift+A",
             Self::Settings if mac => "primary+,",
-            Self::Settings => return None,
+            // Keys of the user's choice. For trees: every free combination
+            // is some page's or system's.
+            Self::Settings | Self::ToggleTree => return None,
             Self::ToggleDevTools if mac => "primary+alt+I",
             Self::ToggleDevTools => "primary+shift+I",
             Self::DevConsole if mac => "primary+alt+J",

@@ -32,6 +32,8 @@ export const IsolatedIcon = icon(L.SquareDashed);
 export const Maximize = icon(L.Square, { size: 13 });
 export const ChevronDown = icon(L.ChevronDown);
 export const ChevronUp = icon(L.ChevronUp);
+export const ChevronRight = icon(L.ChevronRight);
+export const TreeIcon = icon(L.ListTree);
 /** The find bar's options: match case, whole word, diacritics, regular expression. */
 export const CaseIcon = icon(L.CaseSensitive);
 export const WholeWordIcon = icon(L.WholeWord);

@@ -359,6 +359,25 @@ impl MagnetiteApp {
                     self.set_pinned(engine, &id, !pinned);
                 }
             }
+            Shortcut::ToggleTree => {
+                let changed = self.with_state(|s| {
+                    // A peek is in front: the key is not for the tab behind it.
+                    if s.peek().is_some() {
+                        return false;
+                    }
+                    let Some(id) = s.active_tab_id().map(str::to_owned) else {
+                        return false;
+                    };
+                    // Only a Today tab grows a tree.
+                    let grows = (s.active_space().today.iter())
+                        .find(|t| t.id == id)
+                        .map(|t| s.grows_tree(t));
+                    grows.is_some_and(|on| s.set_tree(&id, !on))
+                });
+                if changed {
+                    self.push_state(engine);
+                }
+            }
             Shortcut::NewSpace => Self::open_palette(engine, PaletteMode::NewSpace, None, None),
             Shortcut::SpacePicker => Self::open_palette(engine, PaletteMode::Spaces, None, None),
             Shortcut::SpaceKeys(keys) => {

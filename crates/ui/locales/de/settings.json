@@ -243,6 +243,11 @@
         "hint_help": "Mehrere Links von einer Seite folgen in der Reihenfolge, in der sie geöffnet wurden. Deine eigenen neuen Tabs kommen dahin, wo es unter „Tabs und Archiv“ eingestellt ist.",
         "top": "zu den anderen neuen Tabs",
         "below": "unter dem Tab, von dem er kommt"
+      },
+      "tree": {
+        "label": "Links als Baum",
+        "hint": "Der neue Tab einer Seite steht eingerückt unter dem Tab dieser Seite, und was er öffnet, unter ihm.",
+        "hint_help": "Im Menü eines Tabs schaltest du das für diesen Tab allein ein oder aus. Schließt du einen Tab, rücken die Tabs darunter eine Ebene auf. Deine eigenen neuen Tabs gehören zu keinem Baum."
       }
     },
     "trackers": {
@@ -667,6 +672,7 @@
       "next_tab": "Nächster Tab",
       "prev_tab": "Vorheriger Tab",
       "toggle_pin": "Tab anheften oder lösen",
+      "toggle_tree": "Links des Tabs als Baum, oder nicht",
       "new_split": "Split View",
       "new_window": "Neues Fenster",
       "close_window": "Fenster schließen",

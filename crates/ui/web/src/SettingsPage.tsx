@@ -291,6 +291,7 @@ export function SettingsPage() {
               <option value="below">{t("settings.links.pages.place.below")}</option>
             </select>
           </Field>
+          <Toggle label={t("settings.links.pages.tree.label")} hint={t("settings.links.pages.tree.hint")} help={t("settings.links.pages.tree.hint_help")} checked={settings.link_trees} onChange={(v) => update({ link_trees: v })} />
           </Group>
           <Group title={t("settings.links.trackers.title")}>
           <Toggle label={t("settings.links.trackers.opened.label")} hint={t("settings.links.trackers.opened.hint")} help={t("settings.links.trackers.opened.hint_help")} checked={settings.strip_trackers_on_open} onChange={(v) => update({ strip_trackers_on_open: v })} />

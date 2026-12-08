@@ -318,6 +318,8 @@ impl AppState {
             state.settings.smart_allowed = Some(keys);
         }
         state.normalise_favorites();
+        // Private tabs were not saved: what grew from them is at the top level.
+        state.tidy_trees();
         state.move_spaces_out_of_private_profiles();
         // A private profile whose tabs were not saved has nothing left, and
         // one an earlier version kept after its favorite was removed neither.

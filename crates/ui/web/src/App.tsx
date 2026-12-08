@@ -27,6 +27,7 @@ import { useSelection } from "./selection";
 import { useSidebarShortcuts } from "./useSidebarShortcuts";
 import { t } from "./i18n";
 import { reportMediaDevices } from "./mediaDevices";
+import { treePlaces } from "./trees";
 
 /**
  * `magnetite://ui/?float`: this page is the sidebar floating over the pages while
@@ -178,7 +179,8 @@ export function App() {
   // Today. One of favorites only is a tile in their list.
   const isFavorite = (id: string) => favoriteLists.some((f) => f.items.some((t) => t.id === id));
   const looseSplit = state.split && !splitIds(state.split).some((id) => splitAt.has(id)) && !splitIds(state.split).every(isFavorite) ? state.split : null;
-  const ctx: RowContext = { state, spaceId: space.id, openMenu, renaming, setRenaming, newProfileFor, splitAt, inSplit, pickIcon, slim: slimView, selection };
+  const trees = treePlaces(space.today);
+  const ctx: RowContext = { state, spaceId: space.id, openMenu, renaming, setRenaming, newProfileFor, splitAt, inSplit, pickIcon, slim: slimView, selection, trees };
   // The space's profile shows beside its name once there is more than one to tell apart.
   const spaceProfile = state.sidebar.profiles.filter((p) => !p.ephemeral && !p.isolated).length > 1 ? state.sidebar.profiles.find((p) => p.id === space.profile_id) : undefined;
   // The pinned tabs and folders can be hidden, space by space. The tab in front stays: its row (a split's: the row of the split) is the one left, at its own place for what is dropped on it.
@@ -381,9 +383,14 @@ export function App() {
           >
             {!newTabsAtBottom && newTabRow}
             {looseSplit && <SplitRow ctx={ctx} split={looseSplit} />}
-            {space.today.map((t, i) => (
-              <TabRow key={t.id} ctx={ctx} tab={t} section="today" index={i} onDropAt={dropToday} />
-            ))}
+            {space.today.map((t, i) => {
+              // A collapsed tab hides its branch, but for the pages on screen.
+              const place = trees.get(t.id);
+              if (place?.hidden && !onScreen.has(t.id)) return null;
+              // Dropped below a collapsed tab, a tab goes after its branch, not into it.
+              const past = t.collapsed ? place?.branch ?? 0 : 0;
+              return <TabRow key={t.id} ctx={ctx} tab={t} section="today" index={i} onDropAt={(at) => dropToday(at > i ? at + past : at)} />;
+            })}
             {newTabsAtBottom && newTabRow}
             {deviceTabs.map((t) => <DeviceTabRow key={t.id} tab={t} />)}
           </div>
