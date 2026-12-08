@@ -74,8 +74,10 @@
   let query = "";
   let inside = new WeakMap();
   const hit = (s) => query !== "" && s.toLowerCase().includes(query);
+  // A string matches by its text, not as written with quotes and escapes.
   const matches = (holder, key, value, keyed) =>
-    (keyed && hit(key)) || (!isContainer(value) && hit(written(holder, key, value)));
+    (keyed && hit(key)) ||
+    (!isContainer(value) && hit(typeof value === "string" ? value : written(holder, key, value)));
   const search = (value) => {
     const keyed = !Array.isArray(value);
     const { length, key: keyAt } = keysOf(value);
@@ -153,7 +155,7 @@
     show.addEventListener("click", () => {
       line.remove();
       fill(parent, value, all, from);
-      // The keyboard goes on from where it was.
+      // The keyboard goes on at the next "Show more", if there is one.
       const next = parent.lastElementChild;
       if (next?.matches(".more")) next.querySelector("button").focus();
     });
@@ -168,7 +170,9 @@
     const line = el("div", "line");
     wrap.append(line);
     const label = el("span", keyed ? "key" : "index");
-    put(label, key);
+    // An array's indexes are not searched: nothing to mark in them.
+    if (keyed) put(label, key);
+    else label.append(key);
     const colon = el("span", "colon", ":");
     if (!isContainer(value) || empty(value)) {
       const kind = isContainer(value) ? "empty" : value === null ? "null" : typeof value;
@@ -179,7 +183,14 @@
         into.href = value;
         shown.append(into);
       }
-      put(into, writtenText);
+      if (kind === "string") {
+        // The quotes are not part of what the filter looks at.
+        into.append('"');
+        put(into, writtenText.slice(1, -1));
+        into.append('"');
+      } else {
+        put(into, writtenText);
+      }
       line.append(el("span", "spacer"), label, colon, shown);
       return wrap;
     }
@@ -280,15 +291,18 @@
 
   const draw = () => {
     inside = new WeakMap();
-    if (query && isContainer(data)) search(data);
     tree.replaceChildren();
-    if (!isContainer(data)) {
-      tree.append(node(root, "0", data, false, true));
-      tree.querySelector(".index").remove();
-      tree.querySelector(".colon").remove();
-    } else if (empty(data) || (query && !inside.get(data))) {
-      if (query) tree.append(el("div", "nothing", texts.no_match));
-      else tree.append(node(root, "0", data, false, true));
+    // A document that is one value, or an empty object or array: one row,
+    // without a key.
+    const single = !isContainer(data) || empty(data);
+    if (query && !single) search(data);
+    if (query && (single ? !matches(root, "0", data, false) : !inside.get(data))) {
+      tree.append(el("div", "nothing", texts.no_match));
+    } else if (single) {
+      const row = node(root, "0", data, false, true);
+      row.querySelector(".index").remove();
+      row.querySelector(".colon").remove();
+      tree.append(row);
     } else {
       fill(tree, data, false);
     }

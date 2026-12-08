@@ -555,7 +555,8 @@ wrap_load_handler! {
                 let engine = Engine::global();
                 engine.put_site_style(frame);
                 engine.run_site_script(frame);
-                engine.show_json_viewer(frame);
+                let url = CefString::from(&frame.url()).to_string();
+                engine.show_json_viewer(frame, &shown_address(Some(&*browser), url));
             }
         }
         fn on_load_start(&self, browser: Option<&mut Browser>, frame: Option<&mut Frame>, _transition_type: TransitionType) {

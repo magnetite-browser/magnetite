@@ -5,6 +5,8 @@
 //! JSON document runs no script of its own. It changes only how the page
 //! looks; it reads and sends nothing.
 
+use std::sync::OnceLock;
+
 use cef::*;
 
 use crate::engine::Engine;
@@ -21,8 +23,14 @@ fn may_view(url: &str) -> bool {
         .any(|s| s.eq_ignore_ascii_case(scheme))
 }
 
-/// The script, with the viewer's texts in the user's language.
-fn script() -> String {
+/// The script, with the viewer's texts in the user's language: made at the
+/// first page, as the language holds until Magnetite quits.
+fn script() -> &'static str {
+    static SCRIPT_WITH_TEXTS: OnceLock<String> = OnceLock::new();
+    SCRIPT_WITH_TEXTS.get_or_init(with_texts)
+}
+
+fn with_texts() -> String {
     let texts = serde_json::json!({
         "json": magnetite_ui::t!("app.json_viewer.json"),
         "raw": magnetite_ui::t!("app.json_viewer.raw"),
@@ -41,12 +49,14 @@ fn script() -> String {
 }
 
 impl Engine {
-    /// The page in `frame` (a main frame) has loaded: if it is a JSON
-    /// document, show it in the viewer. Any other page is left as it is.
+    /// The page in `frame` (a main frame) has loaded from `url`, as the
+    /// page shows it (with `view-source:` in front for a page's source): if
+    /// it is a JSON document, show it in the viewer. Any other page is left
+    /// as it is.
     #[allow(clippy::unused_self)] // an Engine method like its siblings
-    pub(crate) fn show_json_viewer(&self, frame: &Frame) {
-        if may_view(&CefString::from(&frame.url()).to_string()) {
-            frame.execute_java_script(Some(&CefString::from(script().as_str())), None, 0);
+    pub(crate) fn show_json_viewer(&self, frame: &Frame, url: &str) {
+        if may_view(url) {
+            frame.execute_java_script(Some(&CefString::from(script())), None, 0);
         }
     }
 }

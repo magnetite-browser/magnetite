@@ -196,17 +196,22 @@ switches between two views:
   `{3}` and `[3]` say how many entries they hold. Keys, strings, numbers and
   `true`, `false` and `null` each have their own colour, and a string that
   is a web address is a link. Numbers show as written, so an id too large
-  for JavaScript keeps its digits. A document of more than 3,000 entries
+  for JavaScript keeps its digits. A document of 3,000 entries or more
   opens folded. "Expand all" and "Collapse all" open or fold everything.
   Each level shows 500 entries at a time, the top one too; "Show more"
   after them adds the next 500.
-- **Filter:** shows only the entries whose key or value contains the text,
-  in any case, with the matching part marked, and the objects and arrays
-  around them; "Nothing matches" when none do.
-- **Raw:** the text as the site sent it. "Pretty print" indents it, numbers
-  still as written.
 
-"Copy" copies the indented JSON, or in Raw what Raw shows. In the DevTools
+  The filter beside them shows only the entries whose key or value contains
+  the text, in any case (a string by its text, without quotes or escapes),
+  with the matching part marked, and the objects and arrays around them;
+  "Nothing matches" when none do.
+- **Raw:** the document's text. "Pretty print" indents it, numbers still as
+  written.
+
+"Copy" copies the indented JSON, or in Raw what Raw shows. The tree, "Pretty
+print" and "Copy" have the data as JavaScript reads it: keys that are whole
+numbers come first in an object, and of a key given twice only the last value
+is left; Raw without "Pretty print" is the text itself. In the DevTools
 console `$json.data` is the data and `$json.text` its text; the console says
 so when the viewer opens.
 
