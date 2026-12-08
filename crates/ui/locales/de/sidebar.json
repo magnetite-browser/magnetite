@@ -20,7 +20,9 @@
     "options": "Space-Optionen",
     "hide_private": "Privaten Space ausblenden",
     "close_private": "Privaten Space schließen",
-    "profile": "Profil dieses Space: {name}"
+    "profile": "Profil dieses Space: {name}",
+    "previous": "Vorheriger Space: {name}",
+    "next": "Nächster Space: {name}"
   },
   "space_menu": {
     "settings": "Space-Einstellungen …",

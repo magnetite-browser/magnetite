@@ -462,7 +462,13 @@ button.panel-row:disabled { opacity: 0.45; }
 .media-src:hover { background: rgb(var(--ink) / 0.06); color: var(--fg); }
 .media .ib[data-on] { color: var(--accent); }
 
-/* space switcher */
+/* space switcher (SpaceSwitcher.tsx: its sizes in px are there too) */
+.sp-row { display: flex; flex: 1; min-width: 0; min-height: 32px; align-items: center; justify-content: center; gap: 2px; position: relative; }
+.sp-row[data-style="arrows"] { justify-content: flex-end; }
+.sp-arrows { display: flex; gap: 2px; }
+/* The icons that fit whole; the rest wait beside them and slide in as the current space moves. The margin keeps a drop line at the edge. */
+.sp-window { flex: none; overflow: clip; overflow-clip-margin: 2px; }
+.sp-strip { display: flex; gap: 2px; transition: transform 200ms ease; }
 .sp { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font-size: 14px; color: var(--muted); position: relative; flex: none; }
 .sp:hover { background: rgb(var(--ink) / 0.06); }
 .sp[data-active] { color: var(--space); }
@@ -470,6 +476,16 @@ button.panel-row:disabled { opacity: 0.45; }
 .sp[data-before]::before, .sp[data-after]::after { content: ""; position: absolute; top: 6px; bottom: 6px; width: 2px; border-radius: 1px; background: var(--accent); pointer-events: none; }
 .sp[data-before]::before { left: -2px; }
 .sp[data-after]::after { right: -2px; }
+/* Dots: the current one stays in the middle, the others fade toward the ends. */
+.sp-dots { position: absolute; inset: 0; overflow: hidden; pointer-events: none; mask-image: linear-gradient(to right, transparent, #000 50%, transparent); }
+.sp-dot-strip { position: absolute; left: 0; top: 50%; margin-top: -3px; display: flex; transition: transform 200ms ease; }
+.sp-dot { width: 6px; height: 6px; margin: 0 3px; border-radius: 50%; background: rgb(var(--ink) / 0.45); flex: none; transition: background-color 200ms; }
+.sp-dot[data-active] { background: var(--space); }
+/* Left of the current dot goes to the previous space, right of it to the next. */
+.sp-half { position: absolute; top: 0; height: 32px; border-radius: 8px; transition: background-color 100ms; }
+.sp-half[data-side="previous"] { left: 0; right: calc(50% + 6px); }
+.sp-half[data-side="next"] { left: calc(50% + 6px); right: 0; }
+.sp-half:hover { background: rgb(var(--ink) / 0.06); }
 
 /* menus */
 /* As wide as its widest row, from 200 px up to `--menu-wide` (ContextMenu.tsx: 320 px, less in a narrow window). */
@@ -629,7 +645,7 @@ select.field { appearance: none; -webkit-appearance: none; background-image: lin
 /* Pointer on everything clickable (native apps usually keep the arrow; Magnetite
    does not). Text fields keep the I-beam, disabled controls the arrow. */
 button, select, summary, a[href], [role="button"], [role="option"], [role="menuitem"], [role="switch"],
-.row, .fav, .sp, .split-cell, .chip, .link, .result, .new-item, .addr-text { cursor: pointer; }
+.row, .fav, .sp, .sp-half, .split-cell, .chip, .link, .result, .new-item, .addr-text { cursor: pointer; }
 button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
 .row .rename, input, textarea { cursor: text; }
 .sf-source { display: flex; align-items: center; gap: 8px; }
@@ -1211,7 +1227,7 @@ html[data-sorting], html[data-sorting] * { cursor: grabbing !important; user-sel
 [data-slim] .media-src > :not(.favicon) { display: none; }
 [data-slim] .media > .ib:not([data-play]) { display: none; }
 [data-slim] .footer { flex-direction: column; height: auto; padding: 6px 0 10px; gap: 4px; }
-[data-slim] .footer > .scroll { flex: none; }
+[data-slim] .footer > .sp-row { flex: none; }
 /* The icon is all a row shows: an unloaded page keeps its colours, a little faded. */
 [data-slim] :is(.row, .split-cell)[data-unloaded] .favicon img, [data-slim] :is(.fav, .fav-page)[data-unloaded] img { filter: none; opacity: 0.75; }
 /* An open folder's tabs sit on a faint ground below its icon: the indent that tells them apart has no room. */

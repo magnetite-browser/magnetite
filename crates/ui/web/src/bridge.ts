@@ -502,6 +502,8 @@ export interface Appearance {
   slim_sidebar: boolean;
   /** How big the slim sidebar's icons are (`SLIM_ICON_PX`); it is as wide as they need. */
   slim_icons: SlimIcons;
+  /** How the footer shows the spaces (`SpaceSwitcher.tsx`). */
+  space_switcher: SpaceSwitcherStyle;
   /** When the frame shows around the pages (`windowed`: not in full screen); without it they reach the window's edges. */
   page_frame: "always" | "windowed" | "never";
   /** The corner of the page area the notification panel sits in. */
@@ -548,6 +550,9 @@ export type SlimIcons = "very_small" | "small" | "medium" | "large";
 
 /** An icon's size in the slim sidebar, in px (`SlimIcons::size` in the app, which makes the sidebar that wide). */
 export const SLIM_ICON_PX: Record<SlimIcons, number> = { very_small: 16, small: 20, medium: 24, large: 28 };
+
+/** How the footer shows the spaces: an icon each, a dot each, or only arrows to the previous and next one. */
+export type SpaceSwitcherStyle = "icons" | "dots" | "arrows";
 
 /** A side of the window the sidebar can be docked on. */
 export type SidebarSide = "left" | "right";

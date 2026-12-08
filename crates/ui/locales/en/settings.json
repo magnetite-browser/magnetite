@@ -600,6 +600,13 @@
       "label": "Slim sidebar",
       "hint": "Only the icons of favorites, tabs and folders, for more room for the pages. A hover names them; a right-click opens their menu beside it."
     },
+    "space_switcher": {
+      "label": "Spaces in the sidebar",
+      "hint": "How the bottom of the sidebar shows your spaces: an icon each, with arrows when they do not all fit; a dot each, where a click left or right of the current one goes to the previous or next space; or only those two arrows.",
+      "icons": "Icons",
+      "dots": "Dots",
+      "arrows": "Arrows only"
+    },
     "extension_bar": {
       "label": "Extension bar",
       "hint": "A row of pinned extensions below the address, with a button that lists the rest. The icons leave the row above it."

@@ -56,8 +56,7 @@ From top to bottom:
    (`extensions.md`, "New tab page").
 8. **Footer**: the button for bookmarks, the history, downloads and the
    archive (`bookmarks.md`, `history.md`, `downloads.md`, `archive.md`; its menu also opens
-   Settings), one icon
-   per space, and
+   Settings), the spaces ("Spaces in the footer" below), and
    "+" (New Space, Private Space, New Folder, New Smart Folder, New Split,
    New Tab). Its menu stays inside the sidebar, however narrow; where a
    larger text size leaves no room, it leaves out the shortcuts, and a
@@ -582,6 +581,32 @@ switches at once, without a restart.
   pages. Turning the bar off ("Toggle top bar") docks the sidebar at the
   left; turning it on again puts it back at the right.
 - Empty space in the bar drags the window; a double-click maximizes it.
+
+## Spaces in the footer
+
+Settings → Appearance → **Spaces in the sidebar** chooses how the footer
+shows the spaces, between the library button and "+":
+
+- **Icons** (the default): one icon per space, the current one in its
+  space colour. A click goes to the space, a right-click opens its menu, a
+  drag reorders (`spaces.md`). When they do not all fit, the footer shows
+  as many as fit whole, the current space in their middle (short of the
+  ends of the list), with an arrow on each side to the previous and next
+  space. The icons slide along as the current space changes.
+- **Dots**: one dot per space, the current one in its space colour and
+  in the middle; the others fade toward the ends. A click left of it goes
+  to the previous space, right of it to the next; a hover names that
+  space.
+- **Arrows only**: the arrows to the previous and next space, beside "+".
+
+The arrows go from the last space to the first and back, as
+`Cmd+Option+Right` and `Cmd+Option+Left` do. The row never scrolls: a
+two-finger sideways swipe on it switches spaces as anywhere on the sidebar,
+and the icons or dots follow. A right-click beside the icons, on the dots
+or on the arrows opens the current space's menu. The slim sidebar shows the
+space in front whatever this says, and Settings hides the choice while it
+is on. This device's own, `settings.appearance.space_switcher` (`"icons"`,
+`"dots"`, `"arrows"`); it is not synced.
 
 ## Slim sidebar
 

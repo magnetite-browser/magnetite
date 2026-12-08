@@ -242,12 +242,17 @@ const SLIM_ICON_SIZES = [
   [t("settings.appearance.slim_icons.very_small"), "very_small"], [t("settings.appearance.slim_icons.small"), "small"], [t("settings.appearance.slim_icons.medium"), "medium"], [t("settings.appearance.slim_icons.large"), "large"],
 ] as const satisfies readonly (readonly [string, Appearance["slim_icons"]])[];
 
+/** The ways the footer can show the spaces. */
+const SPACE_SWITCHERS = [
+  [t("settings.appearance.space_switcher.icons"), "icons"], [t("settings.appearance.space_switcher.dots"), "dots"], [t("settings.appearance.space_switcher.arrows"), "arrows"],
+] as const satisfies readonly (readonly [string, Appearance["space_switcher"]])[];
+
 /** The choices for the height and spacing of the sidebar rows. */
 const DENSITIES = [
   [t("settings.appearance.density.compact"), "compact"], [t("settings.appearance.density.comfortable"), "comfortable"], [t("settings.appearance.density.spacious"), "spacious"],
 ] as const satisfies readonly (readonly [string, Appearance["density"]])[];
 
-/** Color mode, layout, the frame around the page, the notifications' corner, text size, page zoom, density, sidebar width, hover delay and hover distance. */
+/** Color mode, layout, how the footer shows the spaces, the frame around the page, the notifications' corner, text size, page zoom, density, sidebar width, hover delay and hover distance. */
 export function AppearanceSection({ info, update, open }: { info: Info; update: (patch: SettingsPatch) => void; open: (section: string) => void }) {
   const { saved, draft, set, preview } = useAppearance(info, update);
   // The strip this window takes for the hover distance (the app resolves Auto, the frame and the sidebar's width), and whether the docked sidebar is on screen to show it as the slider moves; else a sample here does.
@@ -290,6 +295,16 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
           <div className="seg">
             {SLIM_ICON_SIZES.map(([label, size]) => (
               <button key={size} data-on={draft.slim_icons === size || undefined} aria-pressed={draft.slim_icons === size} onClick={() => set({ slim_icons: size }, true)}>{label}</button>
+            ))}
+          </div>
+        </Field>
+      )}
+      {/* The slim sidebar shows only the space in front, whatever this says. */}
+      {!(draft.top_bar && draft.slim_sidebar) && (
+        <Field side label={t("settings.appearance.space_switcher.label")} hint={t("settings.appearance.space_switcher.hint")}>
+          <div className="seg">
+            {SPACE_SWITCHERS.map(([label, style]) => (
+              <button key={style} data-on={draft.space_switcher === style || undefined} aria-pressed={draft.space_switcher === style} onClick={() => set({ space_switcher: style }, true)}>{label}</button>
             ))}
           </div>
         </Field>

@@ -26,7 +26,8 @@ by all spaces unless it is for some only (`sidebar.md`). The profile decides whi
   the profile chosen beside its name (Main profile, one by its name or a
   new one, as in "Choosing a profile"), and stays in Settings.
 - **Space menu**: right-click the space title, the empty part of the tab
-  list or a space icon in the footer, or use the "…" button on the title.
+  list or a space icon in the footer (beside the icons, on the dots or on
+  the arrows: the current space's), or use the "…" button on the title.
   It has Space settings…, New folder, the profile choice and Delete
   space….
 - **Space settings**: Space settings… in the space menu switches to the
@@ -52,7 +53,8 @@ by all spaces unless it is for some only (`sidebar.md`). The profile decides whi
   delete spaces, and all of one space on its page (`settings.md`), the
   dialog's settings among them. All settings… in the dialog opens that
   page.
-- **Reorder**: drag a space icon in the footer onto another one. A line
+- **Reorder**: drag a space icon in the footer onto another one (with
+  icons in the footer, `sidebar.md`; Settings → Spaces sorts them too). A line
   shows where it goes: before the icon under the pointer on its left half,
   after it on its right half; where it already is, no line shows. The
   current space stays the current one. The order is the one
@@ -97,7 +99,8 @@ its look and its pictures.
 
 ## Switching
 
-- Click a space icon in the footer.
+- Click a space icon in the footer, its arrows, or left or right of the
+  current dot (`sidebar.md`, "Spaces in the footer").
 - `Cmd+Option+Right` and `Cmd+Option+Left` go to the next and previous
   space; after the last comes the first.
 - A two-finger horizontal swipe on the sidebar does the same, one space per

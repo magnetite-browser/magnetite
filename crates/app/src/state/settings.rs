@@ -471,6 +471,9 @@ pub struct Appearance {
     pub slim_sidebar: bool,
     /// How big the slim sidebar's icons are; it is as wide as they need.
     pub slim_icons: SlimIcons,
+    /// How the footer shows the spaces: an icon each, a dot each, or only
+    /// arrows to the previous and next one.
+    pub space_switcher: SpaceSwitcher,
     /// When the frame shows around the pages; without it they reach the
     /// window's edges.
     pub page_frame: magnetite_engine::PageFrame,
@@ -531,6 +534,7 @@ impl Default for Appearance {
             extension_bar: false,
             slim_sidebar: false,
             slim_icons: SlimIcons::Medium,
+            space_switcher: SpaceSwitcher::Icons,
             page_frame: magnetite_engine::PageFrame::Always,
             notifications_corner: magnetite_engine::NotificationsCorner::TopRight,
             hover_delay: 0,
@@ -632,6 +636,20 @@ impl SlimIcons {
             Self::Large => 28,
         }
     }
+}
+
+/// How the sidebar's footer shows the spaces (Settings → Appearance). Only
+/// the sidebar page reads it. A value this version does not know reads as
+/// the default, as for `SlimIcons`.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SpaceSwitcher {
+    Dots,
+    Arrows,
+    /// Last: `serde(other)` has to be.
+    #[default]
+    #[serde(other)]
+    Icons,
 }
 
 /// Row height and spacing in the sidebar.

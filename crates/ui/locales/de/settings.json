@@ -600,6 +600,13 @@
       "label": "Schmale Seitenleiste",
       "hint": "Nur die Symbole von Favoriten, Tabs und Ordnern, damit die Seiten mehr Platz haben. Beim Darüberfahren steht ihr Name da, ein Rechtsklick öffnet ihr Menü daneben."
     },
+    "space_switcher": {
+      "label": "Spaces in der Seitenleiste",
+      "hint": "Wie die Seitenleiste unten deine Spaces zeigt: je ein Symbol, mit Pfeilen, wenn nicht alle hineinpassen; je einen Punkt, wobei ein Klick links oder rechts vom aktuellen zum vorherigen oder nächsten Space geht; oder nur diese beiden Pfeile.",
+      "icons": "Symbole",
+      "dots": "Punkte",
+      "arrows": "Nur Pfeile"
+    },
     "extension_bar": {
       "label": "Erweiterungsleiste",
       "hint": "Eine Zeile mit angehefteten Erweiterungen unter der Adresse, dazu eine Taste, die alle übrigen auflistet. Die Symbole wandern dafür aus der Zeile darüber hierher."

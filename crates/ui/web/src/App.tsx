@@ -412,7 +412,7 @@ export function App() {
       {/* Footer: archive and downloads left (one button), spaces centred, new right; the slim sidebar stacks them, with only the space in front */}
       <div className="footer flex h-12 shrink-0 items-center gap-1 px-2">
         <LibraryButton opens={state.settings.library_opens} keys={state.keys} onOpen={setPanel} menu={slimView ? openMenu : undefined} />
-        <SpaceSwitcher spaces={state.sidebar.spaces} current={space.id} privateSpace={state.private_space} onMenu={spaceMenu} slim={slimView} />
+        <SpaceSwitcher spaces={state.sidebar.spaces} current={space.id} privateSpace={state.private_space} onMenu={spaceMenu} style={state.settings.appearance.space_switcher} slim={slimView} />
         <button
           className="ib lg plus-btn"
           aria-label={newMenu ? t("sidebar.new_menu.close") : t("sidebar.new_menu.open")}
