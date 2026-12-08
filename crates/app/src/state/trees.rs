@@ -35,7 +35,7 @@ pub(super) fn branch_end(today: &[TabItem], at: usize) -> usize {
 /// The tab at `at` of `today` leaves its tree: the tabs that grew from it
 /// move up a level, to the tab it grew from, and stay where they are in
 /// the list.
-pub(super) fn leave_tree(today: &mut [TabItem], at: usize) {
+pub fn leave_tree(today: &mut [TabItem], at: usize) {
     let Some(tab) = today.get_mut(at) else {
         return;
     };
@@ -223,8 +223,9 @@ mod tests {
             child("c", "r"),
         ];
         tidy(&mut today);
-        assert!(today[0].collapsed);
-        assert!(!today[1].collapsed);
+        let collapsed = |id: &str| today.iter().find(|t| t.id == id).unwrap().collapsed;
+        assert!(collapsed("r"));
+        assert!(!collapsed("s"));
     }
 
     #[test]
@@ -327,6 +328,10 @@ mod tests {
         s.set_tree("b2", false);
         open(&mut s, "top", "b2");
         assert_eq!(today(&s)[0], row("top", None));
+        // Below its tab, as Settings → Links says: beside it in its tree.
+        s.settings.new_tab_place = crate::state::NewTabPlace::Below;
+        open(&mut s, "b2x", "b2");
+        assert_eq!(today(&s)[6], row("b2x", Some("b")));
         // Settings → Links: every Today tab grows one.
         s.settings.link_trees = true;
         open(&mut s, "c1", "c");

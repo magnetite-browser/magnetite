@@ -44,7 +44,7 @@ pub use settings::{
 };
 pub use share::read_link as read_shared;
 pub use tabs::TabSwitch;
-pub use trees::join_level_at;
+pub use trees::{join_level_at, leave_tree};
 
 /// What the sidebar UI receives on every change.
 #[derive(Serialize)]

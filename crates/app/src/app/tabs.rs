@@ -1495,6 +1495,9 @@ impl MagnetiteApp {
                 // Each goes to the top: the last one first keeps their order.
                 for id in ids.iter().rev() {
                     if pinned {
+                        if let Some(at) = sp.today.iter().position(|t| t.id == *id) {
+                            crate::state::leave_tree(&mut sp.today, at);
+                        }
                         sp.pin(id);
                     } else if sp.unpin(id)
                         && let Some(t) = sp.today.first_mut()

@@ -179,7 +179,9 @@ export function App() {
   // Today. One of favorites only is a tile in their list.
   const isFavorite = (id: string) => favoriteLists.some((f) => f.items.some((t) => t.id === id));
   const looseSplit = state.split && !splitIds(state.split).some((id) => splitAt.has(id)) && !splitIds(state.split).every(isFavorite) ? state.split : null;
-  const trees = treePlaces(space.today);
+  const onScreen = new Set(state.panes.length > 1 ? state.panes : state.active_tab ? [state.active_tab] : []);
+  // A collapsed tab hides its branch, but for the pages on screen.
+  const trees = treePlaces(space.today, onScreen);
   const ctx: RowContext = { state, spaceId: space.id, openMenu, renaming, setRenaming, newProfileFor, splitAt, inSplit, pickIcon, slim: slimView, selection, trees };
   // The space's profile shows beside its name once there is more than one to tell apart.
   const spaceProfile = state.sidebar.profiles.filter((p) => !p.ephemeral && !p.isolated).length > 1 ? state.sidebar.profiles.find((p) => p.id === space.profile_id) : undefined;
@@ -210,7 +212,6 @@ export function App() {
   const side = dockedSide(state.settings.appearance);
   const spaceVars = { ["--space" as string]: accentCss(space.accent), ["--space-soft" as string]: accentCss(space.accent, 0.14), ["--bg" as string]: state.chrome, ...windowBackground("sidebar", state.chrome, space.id, lookOf(state.settings.appearance, space.id), side, space.accent) };
   // Media in tabs that are not on screen, playing ones first (at most two rows).
-  const onScreen = new Set(state.panes.length > 1 ? state.panes : state.active_tab ? [state.active_tab] : []);
   const media: MediaEntry[] = Object.entries(state.runtime)
     .flatMap(([id, rt]) => {
       const tab = !onScreen.has(id) && rt.media ? findTab(state, id) : null;
@@ -384,9 +385,10 @@ export function App() {
             {!newTabsAtBottom && newTabRow}
             {looseSplit && <SplitRow ctx={ctx} split={looseSplit} />}
             {space.today.map((t, i) => {
-              // A collapsed tab hides its branch, but for the pages on screen.
+              // A split's row stays while one of its pages is not hidden.
               const place = trees.get(t.id);
-              if (place?.hidden && !onScreen.has(t.id)) return null;
+              const split = splitAt.get(t.id);
+              if (split ? splitIds(split).every((id) => trees.get(id)?.hidden) : place?.hidden) return null;
               // Dropped below a collapsed tab, a tab goes after its branch, not into it.
               const past = t.collapsed ? place?.branch ?? 0 : 0;
               return <TabRow key={t.id} ctx={ctx} tab={t} section="today" index={i} onDropAt={(at) => dropToday(at > i ? at + past : at)} />;

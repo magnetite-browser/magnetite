@@ -153,13 +153,16 @@ the row turns the icon into a back arrow that takes the page back.
   it grows one), and Settings → Links → "Links as a tree" (off by default)
   makes every Today tab grow one; the menu then turns it off for one tab.
   A tab in a tree grows it on, unless its menu turned that off. A tab that
-  grows no tree places its links as "Where such a tab goes" says. A tree
+  grows no tree places its links as "Where such a tab goes" says; below
+  it, they go beside it in the tree it is in. A tree
   started from the menu while the setting is off shows a tree mark on its
   row. The tabs below a tab are its branch: the tab's icon turns into an
   arrow on hover that collapses the branch (its menu has "Collapse
   branch" too), and a collapsed tab shows how many tabs it hides. The tab
   in front and the pages on screen keep their rows in a collapsed branch,
-  and `Ctrl+Tab` in sidebar order passes the hidden ones. A tab that leaves
+  as does a split with a page outside it (its row's menu collapses and
+  expands the branch too), and `Ctrl+Tab` in sidebar order skips the
+  hidden tabs, as it skips those in a closed folder. A tab that leaves
   its tree (archived, closed, pinned, moved to another space or dragged
   elsewhere) leaves its branch behind: those tabs move up a level, to the
   tab it grew from. A tab dropped between two rows of a branch joins that

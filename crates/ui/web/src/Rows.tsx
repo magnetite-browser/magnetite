@@ -472,6 +472,7 @@ export function TabRow({ ctx, tab, section, index, folderId, onDropAt }: {
       isolated={isolated(ctx.state, ctx.spaceId, tab)}
       depth={place?.depth ?? 0}
       branch={place?.branch ?? 0}
+      folded={place?.folded ?? 0}
       ctx={ctx}
       onDropAt={onDropAt}
     />
@@ -511,9 +512,10 @@ interface InnerProps {
   shareTarget: boolean;
   /** Runs in a profile of its own (`isolated`): its icon sits in a dashed frame. */
   isolated: Isolation;
-  /** How deep the Today tab is in its tree, and how many tabs its branch holds (`trees.ts`). */
+  /** How deep the Today tab is in its tree, how many tabs its branch holds and how many of those its collapse hides (`trees.ts`). */
   depth: number;
   branch: number;
+  folded: number;
   section: Section;
   index: number;
   folderId?: string;
@@ -524,7 +526,7 @@ interface InnerProps {
 // Re-render only when this row's own data changes, or what its menu reads
 // (spaces, the active tab, the pages on screen).
 const TabRowInner = memo(
-  function TabRowInner({ tab, rt, active, selected, renaming, snoozable, shareTarget, isolated, depth, branch, section, index, folderId, ctx, onDropAt }: InnerProps) {
+  function TabRowInner({ tab, rt, active, selected, renaming, snoozable, shareTarget, isolated, depth, branch, folded, section, index, folderId, ctx, onDropAt }: InnerProps) {
     // `left`/`right`: a tab hovers the middle and would open beside this one.
     const [over, setOver] = useState<"before" | "after" | Side | null>(null);
     // The user picks a time of their own to snooze until, in the title's place.
@@ -566,11 +568,14 @@ const TabRowInner = memo(
     // A tab with a branch: hovering turns its icon into the arrow that
     // collapses the branch or shows it again. Not in the slim sidebar,
     // where the icon is all there is to click.
+    const branchLabel = !tab.collapsed ? t("sidebar.tab_row.collapse_branch")
+      : folded > 0 ? t("sidebar.tab_row.expand_branch", { count: folded })
+      : t("sidebar.tab_menu.expand_branch");
     const branchIcon = branch > 0 && !ctx.slim ? (
       <button
         className="branch-btn"
-        title={tab.collapsed ? t("sidebar.tab_row.expand_branch", { count: branch }) : t("sidebar.tab_row.collapse_branch")}
-        aria-label={tab.collapsed ? t("sidebar.tab_row.expand_branch", { count: branch }) : t("sidebar.tab_row.collapse_branch")}
+        title={branchLabel}
+        aria-label={branchLabel}
         aria-expanded={!tab.collapsed}
         onClick={(e) => { e.stopPropagation(); send({ cmd: "set_collapsed", id: tab.id, collapsed: !tab.collapsed }); }}
       >
@@ -713,8 +718,8 @@ const TabRowInner = memo(
           {tab.panel && section === "pinned" && (
             <span className="panel-mark" data-open={active || undefined} title={t("sidebar.tab_row.web_panel")} aria-label={t("sidebar.tab_row.web_panel")} />
           )}
-          {tab.collapsed && branch > 0 && section === "today" && (
-            <span className="branch-count" aria-hidden>{branch}</span>
+          {tab.collapsed && folded > 0 && section === "today" && (
+            <span className="branch-count" aria-hidden>{folded}</span>
           )}
           {tab.tree && section === "today" && (
             <span className="tree-mark" title={t("sidebar.tab_row.tree")} aria-label={t("sidebar.tab_row.tree")}>
@@ -799,7 +804,7 @@ const TabRowInner = memo(
     a.tab === b.tab && a.rt === b.rt && a.active === b.active && a.renaming === b.renaming &&
     // A chosen row's menu is that of all the chosen tabs.
     a.selected === b.selected && (!a.selected || a.ctx.selection.ids === b.ctx.selection.ids) && a.snoozable === b.snoozable && a.shareTarget === b.shareTarget && a.isolated === b.isolated &&
-    a.depth === b.depth && a.branch === b.branch &&
+    a.depth === b.depth && a.branch === b.branch && a.folded === b.folded &&
     a.section === b.section && a.index === b.index && a.folderId === b.folderId &&
     a.ctx.spaceId === b.ctx.spaceId && a.ctx.state.sidebar.spaces === b.ctx.state.sidebar.spaces &&
     a.ctx.state.active_tab === b.ctx.state.active_tab && a.ctx.state.panes === b.ctx.state.panes,
@@ -1135,6 +1140,9 @@ export function SplitRow({ ctx, split, owner, index, onDropAt }: { ctx: RowConte
   // The pages that are tabs of this space: those can be chosen (`selection.ts`).
   const space = ctx.state.sidebar.spaces.find((sp) => sp.id === ctx.spaceId);
   const here = (id: string) => !!space && findTabInSpace(space, id) !== null;
+  // A Today tab with a branch shows it again or hides it from here too.
+  const branchOf = owner && today ? space?.today.find((t) => t.id === owner) : undefined;
+  const branch = !!branchOf && (ctx.trees.get(branchOf.id)?.branch ?? 0) > 0;
   const menu = (e: React.MouseEvent, id: string) => {
     e.preventDefault();
     ctx.openMenu(e.clientX, e.clientY, menuOf({
@@ -1147,6 +1155,7 @@ export function SplitRow({ ctx, split, owner, index, onDropAt }: { ctx: RowConte
         { label: t("sidebar.tab_menu.separate_all"), onClick: () => send({ cmd: "separate_all", id }) },
         onScreen && { label: t("sidebar.split_menu.even_out"), onClick: () => send({ cmd: "split_equalize", path: [] }) },
         onScreen && { label: t("sidebar.split_menu.grid"), onClick: () => send({ cmd: "split_grid" }) },
+        branch && { label: branchOf.collapsed ? t("sidebar.tab_menu.expand_branch") : t("sidebar.tab_menu.collapse_branch"), onClick: () => send({ cmd: "set_collapsed", id: branchOf.id, collapsed: !branchOf.collapsed }) },
       ],
     }));
   };

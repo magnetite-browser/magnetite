@@ -406,7 +406,7 @@ impl AppState {
         let to = if tree {
             trees::branch_end(&sp.today, at)
         } else {
-            let mut to = at + 1;
+            let mut to = trees::branch_end(&sp.today, at);
             while (sp.today.get(to)).is_some_and(|t| opened_from_row(&t.id) || no_row(&t.id)) {
                 to += 1;
             }
@@ -415,7 +415,12 @@ impl AppState {
         let Some(from) = sp.today.iter().position(|t| t.id == id) else {
             return;
         };
-        let parent = tree.then(|| sp.today[at].id.clone());
+        // Below the row's tab, or beside it in the tree it is in.
+        let parent = if tree {
+            Some(sp.today[at].id.clone())
+        } else {
+            sp.today[at].tree_parent.clone()
+        };
         let today = &mut self.sidebar.spaces[space].today;
         let mut tab = today.remove(from);
         tab.tree_parent = parent;
