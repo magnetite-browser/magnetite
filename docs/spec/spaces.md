@@ -56,8 +56,9 @@ by all spaces unless it is for some only (`sidebar.md`). The profile decides whi
 - **Reorder**: drag a space icon in the footer onto another one (with
   icons in the footer, `sidebar.md`; Settings → Spaces sorts them too). A line
   shows where it goes: before the icon under the pointer on its left half,
-  after it on its right half; where it already is, no line shows. The
-  current space stays the current one. The order is the one
+  after it on its right half; where it already is, no line shows. Dropped on
+  the arrow beside the icons, it moves one place that way. The private
+  space's icon does not drag. The current space stays the current one. The order is the one
   `Cmd+Option+Right`, `Cmd+Option+Left` and the swipe follow, and it syncs
   with the sidebar (`sync.md`).
 - **Delete**: "Delete space…", then click again to confirm. The last space

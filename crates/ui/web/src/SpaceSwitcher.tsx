@@ -50,7 +50,8 @@ function useWidth() {
  * The footer's spaces, as Settings → Appearance chooses (`style`):
  * - `icons`: click to switch, right-click for the menu, drag to reorder. If
  *   they do not all fit, the row shows as many as fit whole, the current one
- *   in their middle, with arrows to the previous and next space beside them.
+ *   in their middle, with arrows to the previous and next space beside them;
+ *   a space dropped on an arrow moves one place that way.
  * - `dots`: one per space, the current one in the middle; a click left of it
  *   goes to the previous space, right of it to the next.
  * - `arrows`: only the arrows.
@@ -64,6 +65,8 @@ export function SpaceSwitcher({ spaces, current, privateSpace, onMenu, style, sl
   const [ref, width] = useWidth();
   // The icon a dragged space hovers, and the side of it the space would go to.
   const [over, setOver] = useState<{ id: string; side: "left" | "right" } | null>(null);
+  // The arrow a dragged space hovers.
+  const [overArrow, setOverArrow] = useState<1 | -1 | null>(null);
   const at = Math.max(0, spaces.findIndex((s) => s.id === current));
   const here = spaces[at]!;
   // Where the dragged space goes when dropped on that side of icon `i`, or
@@ -72,6 +75,13 @@ export function SpaceSwitcher({ spaces, current, privateSpace, onMenu, style, sl
     if (!dragged) return null;
     const to = indexAfterTaking(spaces, [dragged], side === "left" ? i : i + 1);
     return spaces[to]?.id === dragged ? null : to;
+  };
+  // Where the dragged space goes when dropped on an arrow: one place that way,
+  // so it can pass the icons out of sight. `null` at that end of the list.
+  const nudge = (by: 1 | -1): number | null => {
+    const from = spaces.findIndex((s) => s.id === dragged);
+    if (from < 0 || from + by < 0 || from + by >= spaces.length) return null;
+    return from + by;
   };
 
   const icon = (s: Space, i: number, hidden = false) => (
@@ -92,6 +102,7 @@ export function SpaceSwitcher({ spaces, current, privateSpace, onMenu, style, sl
       onDragEnd={() => {
         dragged = null;
         setOver(null);
+        setOverArrow(null);
       }}
       onDragOver={(e) => {
         const side = sideOf(e);
@@ -124,7 +135,26 @@ export function SpaceSwitcher({ spaces, current, privateSpace, onMenu, style, sl
   const arrow = (by: 1 | -1) => {
     const { label, ...rest } = step(by);
     return (
-      <button className="ib sm" aria-label={label} title={label} {...rest}>
+      <button
+        className="ib sm"
+        aria-label={label}
+        title={label}
+        data-drop={overArrow === by || undefined}
+        onDragOver={(e) => {
+          if (nudge(by) === null) return setOverArrow(null);
+          e.preventDefault();
+          setOverArrow(by);
+        }}
+        onDragLeave={() => setOverArrow(null)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setOverArrow(null);
+          const index = nudge(by);
+          if (dragged && index !== null) send({ cmd: "move_space", id: dragged, index });
+          dragged = null;
+        }}
+        {...rest}
+      >
         {by < 0 ? <Back width={16} height={16} /> : <Forward width={16} height={16} />}
       </button>
     );

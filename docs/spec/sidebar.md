@@ -589,10 +589,12 @@ shows the spaces, between the library button and "+":
 
 - **Icons** (the default): one icon per space, the current one in its
   space colour. A click goes to the space, a right-click opens its menu, a
-  drag reorders (`spaces.md`). When they do not all fit, the footer shows
-  as many as fit whole, the current space in their middle (short of the
-  ends of the list), with an arrow on each side to the previous and next
-  space. The icons slide along as the current space changes.
+  drag reorders (`spaces.md`; the private space's icon does not drag). When
+  they do not all fit, the footer shows as many as fit whole, the current
+  space in their middle (short of the ends of the list), with an arrow on
+  each side to the previous and next space; a space dragged onto an arrow
+  moves one place that way. The icons slide along as the current space
+  changes.
 - **Dots**: one dot per space, the current one in its space colour and
   in the middle; the others fade toward the ends. A click left of it goes
   to the previous space, right of it to the next; a hover names that
