@@ -184,6 +184,35 @@ Magnetite's are not.
 `Cmd+W` in DevTools that have a window of their own, or in a window an
 extension opened itself, closes that window and no tab.
 
+## JSON
+
+A JSON document (an address that answers with `application/json`,
+`text/json` or a `…+json` type, or a local `.json` file) shows in a viewer
+instead of as plain text, in tabs, peeks and mini windows. A bar at the top
+switches between two views:
+
+- **JSON:** the data as a tree. Objects and arrays fold with the arrow
+  before them, a click on their row, or `Tab` to the arrow and `Space`;
+  `{3}` and `[3]` say how many entries they hold. Keys, strings, numbers and
+  `true`, `false` and `null` each have their own colour, and a string that
+  is a web address is a link. Numbers show as written, so an id too large
+  for JavaScript keeps its digits. A document of more than 3,000 entries
+  opens folded. "Expand all" and "Collapse all" open or fold everything.
+- **Filter:** shows only the entries whose key or value contains the text,
+  in any case, with the matching part marked, and the objects and arrays
+  around them; "Nothing matches" when none do.
+- **Raw:** the text as the site sent it. "Pretty print" indents it, numbers
+  still as written.
+
+"Copy" copies the indented JSON, or in Raw what Raw shows. In the DevTools
+console `$json.data` is the data and `$json.text` its text; the console says
+so when the viewer opens.
+
+JSON that does not parse, a page's source (`view-source:`), and Magnetite's,
+Chromium's and extensions' own pages stay as Chromium shows them. The viewer
+is part of the page, as custom JavaScript is (above): it runs once the page
+has loaded, and reads and sends nothing.
+
 ## Capture
 
 `Cmd+Shift+2`, File → Take Screenshot…, the site panel and the command bar
@@ -396,6 +425,8 @@ has stored something.
 - Capture: a way to cancel a full-page capture while it runs.
 - Find in page: the options in a mini window, and Magnetite's own search
   in frames, text fields and PDFs.
+- JSON viewer: the response's headers, and moving through the tree with the
+  arrow keys.
 
 Code: `crates/ui/web/src` (`AddressRow.tsx`, `SitePanel.tsx`,
 `Capture*.tsx`), `crates/core/src/links.rs`, `crates/app/src` (`app/site.rs`,
@@ -405,4 +436,5 @@ Code: `crates/ui/web/src` (`AddressRow.tsx`, `SitePanel.tsx`,
 `crates/ui/web/src/DeviceBar.tsx`. Find in page: `crates/engine/src/find.rs`,
 `crates/engine/src/find_page.js`, `crates/ui/web/src/FindBar.tsx`. The order of cameras and microphones:
 `crates/engine/src/device_order.rs`, `crates/ui/web/src/mediaDevices.ts`,
-`crates/ui/web/src/settings/DeviceOrder.tsx`.
+`crates/ui/web/src/settings/DeviceOrder.tsx`. JSON viewer:
+`crates/engine/src/json_viewer.rs`, `crates/engine/src/json_viewer.js`.

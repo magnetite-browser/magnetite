@@ -52,6 +52,7 @@ mod floatbar;
 mod frame;
 mod fullscreen;
 mod glyphs;
+mod json_viewer;
 mod keymap;
 mod keys;
 mod languages;

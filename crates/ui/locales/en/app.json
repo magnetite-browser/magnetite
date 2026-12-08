@@ -263,5 +263,15 @@
     "no_identifier": "The update's app has no identifier.",
     "no_software_centre": "No software center found.",
     "open_failed": "Cannot open {name}: {error}"
+  },
+  "json_viewer": {
+    "json": "JSON",
+    "raw": "Raw",
+    "filter": "Filter",
+    "expand_all": "Expand all",
+    "collapse_all": "Collapse all",
+    "pretty": "Pretty print",
+    "no_match": "Nothing matches",
+    "console": "The JSON of this page is $json.data, its text $json.text."
   }
 }

@@ -200,6 +200,11 @@ from a context Magnetite did not make is not opened.
 - Site boundaries (domain lock, clearing site data) use the Public Suffix
   List, so tenants of shared hosts such as `github.io` stay apart.
 - Every profile id has its own data folder (`profile_dir_name`).
+- The JSON viewer (`json_viewer.js`) puts a document's keys and values into
+  the page as text, never as markup, and links only `http` and `https`
+  addresses. It runs in the page's own world with the page's rights, uses
+  nothing of Magnetite's, and only on web pages and local files
+  (`json_viewer::may_view`).
 
 ## Pages in the system's engine
 

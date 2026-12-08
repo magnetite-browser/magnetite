@@ -24,7 +24,7 @@ labels say so.
 | [peek.md](peek.md) | a link opened over the page, without leaving it |
 | [web-panels.md](web-panels.md) | a favorite or pinned tab that opens over the page in front, at the sidebar's edge |
 | [mini-window.md](mini-window.md) | a page in a small window of its own, for links from other apps and the quick search from anywhere |
-| [site-controls.md](site-controls.md) | address row, site panel, permissions, own CSS and JavaScript per site, DevTools, capture, find in page |
+| [site-controls.md](site-controls.md) | address row, site panel, permissions, own CSS and JavaScript per site, DevTools, the JSON viewer, capture, find in page |
 | [developer.md](developer.md) | the developer bar for local pages, emulation, the responsive split, capture sets, recording, copying an element as context |
 | [closing-and-quitting.md](closing-and-quitting.md) | closing the last window without quitting, `Cmd+Q` on the second press, and windows opening where they were |
 | [shortcuts.md](shortcuts.md) | giving the shortcuts other keys, which ones are fixed, how they sync |

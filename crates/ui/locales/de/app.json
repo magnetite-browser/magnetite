@@ -263,5 +263,15 @@
     "no_identifier": "Die App im Update hat keine Kennung.",
     "no_software_centre": "Kein Softwarecenter gefunden.",
     "open_failed": "{name} konnte nicht geöffnet werden: {error}"
+  },
+  "json_viewer": {
+    "json": "JSON",
+    "raw": "Rohdaten",
+    "filter": "Filtern",
+    "expand_all": "Alle aufklappen",
+    "collapse_all": "Alle zuklappen",
+    "pretty": "Formatiert",
+    "no_match": "Keine Treffer",
+    "console": "Das JSON dieser Seite ist $json.data, sein Text $json.text."
   }
 }
