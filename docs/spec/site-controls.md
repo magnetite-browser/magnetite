@@ -198,6 +198,8 @@ switches between two views:
   is a web address is a link. Numbers show as written, so an id too large
   for JavaScript keeps its digits. A document of more than 3,000 entries
   opens folded. "Expand all" and "Collapse all" open or fold everything.
+  Each level shows 500 entries at a time, the top one too; "Show more"
+  after them adds the next 500.
 - **Filter:** shows only the entries whose key or value contains the text,
   in any case, with the matching part marked, and the objects and arrays
   around them; "Nothing matches" when none do.

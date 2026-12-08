@@ -51,7 +51,12 @@
     if (content !== undefined) e.textContent = content;
     return e;
   };
-  const entries = (v) => (Array.isArray(v) ? v.map((x, i) => [String(i), x]) : Object.entries(v));
+  /** The keys of `v`, an object or array, and how many there are: an
+   * array's are its indexes, made one at a time by `key`. */
+  const keysOf = (v) => {
+    const keys = Array.isArray(v) ? null : Object.keys(v);
+    return { length: keys ? keys.length : v.length, key: (i) => (keys ? keys[i] : String(i)) };
+  };
   const empty = (v) => {
     for (const _ in v) return false;
     return true;
@@ -72,10 +77,14 @@
   const matches = (holder, key, value, keyed) =>
     (keyed && hit(key)) || (!isContainer(value) && hit(written(holder, key, value)));
   const search = (value) => {
+    const keyed = !Array.isArray(value);
+    const { length, key: keyAt } = keysOf(value);
     let found = false;
-    for (const [key, child] of entries(value)) {
+    for (let i = 0; i < length; i++) {
+      const key = keyAt(i);
+      const child = value[key];
       const deeper = isContainer(child) && search(child);
-      found = matches(value, key, child, !Array.isArray(value)) || deeper || found;
+      found = matches(value, key, child, keyed) || deeper || found;
     }
     inside.set(value, found);
     return found;
@@ -110,15 +119,46 @@
   const small = count(data, 3000) <= 3000;
   let opens = () => small;
 
-  /** The rows of the entries of `value` into `parent`; with a filter only
-   * those that match or hold a match, unless `all`. */
-  const fill = (parent, value, all) => {
+  // Rows go in at most this many at a time, also at the top: a "Show more"
+  // row after them puts in the next ones.
+  const STEP = 500;
+
+  /** The rows of the entries of `value` into `parent`, from its entry
+   * `from` on; with a filter only those that match or hold a match, unless
+   * `all`. */
+  const fill = (parent, value, all, from = 0) => {
     const keyed = !Array.isArray(value);
-    for (const [key, child] of entries(value)) {
+    const { length, key: keyAt } = keysOf(value);
+    let rows = 0;
+    for (let i = from; i < length; i++) {
+      const key = keyAt(i);
+      const child = value[key];
       const shown =
         all || !query || matches(value, key, child, keyed) || (isContainer(child) && inside.get(child));
-      if (shown) parent.append(node(value, key, child, keyed, all || (query !== "" && keyed && hit(key))));
+      if (!shown) continue;
+      if (rows === STEP) {
+        parent.append(more(parent, value, all, i));
+        return;
+      }
+      parent.append(node(value, key, child, keyed, all || (query !== "" && keyed && hit(key))));
+      rows += 1;
     }
+  };
+
+  /** The "Show more" row: the rows of `value` from its entry `from` on. */
+  const more = (parent, value, all, from) => {
+    const line = el("div", "line more");
+    const show = el("button", "", texts.more);
+    show.type = "button";
+    show.addEventListener("click", () => {
+      line.remove();
+      fill(parent, value, all, from);
+      // The keyboard goes on from where it was.
+      const next = parent.lastElementChild;
+      if (next?.matches(".more")) next.querySelector("button").focus();
+    });
+    line.append(el("span", "spacer"), show);
+    return line;
   };
 
   /** A row for `value`, `key` of `holder`, and the rows inside it. `all`:
@@ -207,6 +247,9 @@
     .number { color: var(--number); }
     .boolean, .null { color: var(--literal); }
     mark { background: var(--mark); color: inherit; border-radius: 2px; }
+    .more button { font: 12px system-ui, sans-serif; color: var(--accent); border: 0; background: none;
+      padding: 2px 0; cursor: pointer; }
+    .more button:hover { text-decoration: underline; }
     .nothing { color: var(--muted); padding: 4px; font-family: system-ui, sans-serif; }
     .raw { margin: 0; padding: 10px; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
   `);

@@ -272,6 +272,7 @@
     "collapse_all": "Collapse all",
     "pretty": "Pretty print",
     "no_match": "Nothing matches",
+    "more": "Show more",
     "console": "The JSON of this page is $json.data, its text $json.text."
   }
 }

@@ -272,6 +272,7 @@
     "collapse_all": "Alle zuklappen",
     "pretty": "Formatiert",
     "no_match": "Keine Treffer",
+    "more": "Mehr zeigen",
     "console": "Das JSON dieser Seite ist $json.data, sein Text $json.text."
   }
 }

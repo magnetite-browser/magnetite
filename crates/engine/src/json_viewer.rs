@@ -31,6 +31,7 @@ fn script() -> String {
         "collapse_all": magnetite_ui::t!("app.json_viewer.collapse_all"),
         "pretty": magnetite_ui::t!("app.json_viewer.pretty"),
         "no_match": magnetite_ui::t!("app.json_viewer.no_match"),
+        "more": magnetite_ui::t!("app.json_viewer.more"),
         "console": magnetite_ui::t!("app.json_viewer.console"),
         "copy": magnetite_ui::t!("common.copy"),
         "copied": magnetite_ui::t!("common.copied"),
