@@ -268,7 +268,12 @@ export function App() {
 
   const dropToday = (index: number) => {
     const d = dragging();
-    if (d?.kind === "tab") dropTab(d, { space: space.id, section: "today", index: indexAfterTaking(space.today, movedIds(d), index) });
+    if (d?.kind !== "tab") return;
+    const moved = movedIds(d);
+    const at = indexAfterTaking(space.today, moved, index);
+    // Dropped where it was: nothing moves, and its branch stays below it.
+    if (moved.length === 1 && space.today[at]?.id === moved[0]) return;
+    dropTab(d, { space: space.id, section: "today", index: at });
   };
 
   // Options for `target` (the active space unless right-clicked in the footer).
@@ -389,9 +394,11 @@ export function App() {
               const place = trees.get(t.id);
               const split = splitAt.get(t.id);
               if (split ? splitIds(split).every((id) => trees.get(id)?.hidden) : place?.hidden) return null;
-              // Dropped below a collapsed tab, a tab goes after its branch, not into it.
+              // Dropped below a collapsed tab, or on a row left in its
+              // branch, a tab goes after that branch, not into it.
               const past = t.collapsed ? place?.branch ?? 0 : 0;
-              return <TabRow key={t.id} ctx={ctx} tab={t} section="today" index={i} onDropAt={(at) => dropToday(at > i ? at + past : at)} />;
+              const fold = place?.pastFold;
+              return <TabRow key={t.id} ctx={ctx} tab={t} section="today" index={i} onDropAt={(at) => dropToday(fold ?? (at > i ? at + past : at))} />;
             })}
             {newTabsAtBottom && newTabRow}
             {deviceTabs.map((t) => <DeviceTabRow key={t.id} tab={t} />)}

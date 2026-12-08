@@ -473,6 +473,8 @@ export function TabRow({ ctx, tab, section, index, folderId, onDropAt }: {
       depth={place?.depth ?? 0}
       branch={place?.branch ?? 0}
       folded={place?.folded ?? 0}
+      // Only while the menu's choice is what makes the tree.
+      treeMark={!!place && tab.tree === true && !tab.tree_parent && !ctx.state.settings.link_trees}
       ctx={ctx}
       onDropAt={onDropAt}
     />
@@ -516,6 +518,8 @@ interface InnerProps {
   depth: number;
   branch: number;
   folded: number;
+  /** A tree started from the tab's menu: the tree mark shows. */
+  treeMark: boolean;
   section: Section;
   index: number;
   folderId?: string;
@@ -526,7 +530,7 @@ interface InnerProps {
 // Re-render only when this row's own data changes, or what its menu reads
 // (spaces, the active tab, the pages on screen).
 const TabRowInner = memo(
-  function TabRowInner({ tab, rt, active, selected, renaming, snoozable, shareTarget, isolated, depth, branch, folded, section, index, folderId, ctx, onDropAt }: InnerProps) {
+  function TabRowInner({ tab, rt, active, selected, renaming, snoozable, shareTarget, isolated, depth, branch, folded, treeMark, section, index, folderId, ctx, onDropAt }: InnerProps) {
     // `left`/`right`: a tab hovers the middle and would open beside this one.
     const [over, setOver] = useState<"before" | "after" | Side | null>(null);
     // The user picks a time of their own to snooze until, in the title's place.
@@ -721,7 +725,7 @@ const TabRowInner = memo(
           {tab.collapsed && folded > 0 && section === "today" && (
             <span className="branch-count" aria-hidden>{folded}</span>
           )}
-          {tab.tree && section === "today" && (
+          {treeMark && (
             <span className="tree-mark" title={t("sidebar.tab_row.tree")} aria-label={t("sidebar.tab_row.tree")}>
               <TreeIcon width={12} height={12} />
             </span>
@@ -804,7 +808,7 @@ const TabRowInner = memo(
     a.tab === b.tab && a.rt === b.rt && a.active === b.active && a.renaming === b.renaming &&
     // A chosen row's menu is that of all the chosen tabs.
     a.selected === b.selected && (!a.selected || a.ctx.selection.ids === b.ctx.selection.ids) && a.snoozable === b.snoozable && a.shareTarget === b.shareTarget && a.isolated === b.isolated &&
-    a.depth === b.depth && a.branch === b.branch && a.folded === b.folded &&
+    a.depth === b.depth && a.branch === b.branch && a.folded === b.folded && a.treeMark === b.treeMark &&
     a.section === b.section && a.index === b.index && a.folderId === b.folderId &&
     a.ctx.spaceId === b.ctx.spaceId && a.ctx.state.sidebar.spaces === b.ctx.state.sidebar.spaces &&
     a.ctx.state.active_tab === b.ctx.state.active_tab && a.ctx.state.panes === b.ctx.state.panes,
@@ -1142,7 +1146,9 @@ export function SplitRow({ ctx, split, owner, index, onDropAt }: { ctx: RowConte
   const here = (id: string) => !!space && findTabInSpace(space, id) !== null;
   // A Today tab with a branch shows it again or hides it from here too.
   const branchOf = owner && today ? space?.today.find((t) => t.id === owner) : undefined;
-  const branch = !!branchOf && (ctx.trees.get(branchOf.id)?.branch ?? 0) > 0;
+  const place = branchOf && ctx.trees.get(branchOf.id);
+  const branch = !!branchOf && (place?.branch ?? 0) > 0;
+  const depth = place ? place.depth : 0;
   const menu = (e: React.MouseEvent, id: string) => {
     e.preventDefault();
     ctx.openMenu(e.clientX, e.clientY, menuOf({
@@ -1162,6 +1168,7 @@ export function SplitRow({ ctx, split, owner, index, onDropAt }: { ctx: RowConte
   return (
     <div
       className="split-row drop"
+      style={depth > 0 && !ctx.slim ? { marginLeft: treeIndent(depth) } : undefined}
       data-on-screen={onScreen || undefined}
       data-before={over === "before" || undefined}
       data-after={over === "after" || undefined}

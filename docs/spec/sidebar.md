@@ -167,8 +167,9 @@ the row turns the icon into a back arrow that takes the page back.
   elsewhere) leaves its branch behind: those tabs move up a level, to the
   tab it grew from. A tab dropped between two rows of a branch joins that
   branch, at the level of the row below it; one dropped below a collapsed
-  tab goes after its branch. "Archive more" in a tab's menu also offers the
-  tabs in its branch. The tree, the choices of the menu and what is
+  tab, or on a row left in its branch, goes after that branch, and one
+  dropped where it was keeps its branch. "Archive more" in a tab's menu
+  also offers the tabs in its branch. The tree, the choices of the menu and what is
   collapsed are part of the Today tabs (`TabItem.tree_parent`, `tree`,
   `collapsed`), saved and synced with them; a version without trees shows
   the tabs as one list and keeps what it does not know. The setting is

@@ -10,6 +10,8 @@ export interface TreePlace {
   branch: number;
   folded: number;
   hidden: boolean;
+  /** In a collapsed branch: the place in the list right after that branch, where a drop on the row goes. */
+  pastFold?: number;
 }
 
 /**
@@ -20,18 +22,22 @@ export interface TreePlace {
 export function treePlaces(today: readonly TabItem[], shown: ReadonlySet<string> = new Set()): Map<string, TreePlace> {
   const places = new Map<string, TreePlace>();
   // The tabs above the current one in its tree, the nearest last.
-  const above: { tab: TabItem; place: TreePlace }[] = [];
-  for (const tab of today) {
+  const above: { tab: TabItem; place: TreePlace; at: number }[] = [];
+  const folds: [TreePlace, { place: TreePlace; at: number }][] = [];
+  today.forEach((tab, at) => {
     while (above.length > 0 && above.at(-1)?.tab.id !== tab.tree_parent) above.pop();
-    const hidden = !shown.has(tab.id) && above.some((a) => a.tab.collapsed);
-    const place = { depth: above.length, branch: 0, folded: 0, hidden };
+    const fold = above.find((a) => a.tab.collapsed);
+    const place: TreePlace = { depth: above.length, branch: 0, folded: 0, hidden: !!fold && !shown.has(tab.id) };
     for (const a of above) {
       a.place.branch++;
-      if (hidden) a.place.folded++;
+      if (place.hidden) a.place.folded++;
     }
+    if (fold) folds.push([place, fold]);
     places.set(tab.id, place);
-    above.push({ tab, place });
-  }
+    above.push({ tab, place, at });
+  });
+  // Known once the whole branch is counted.
+  for (const [place, fold] of folds) place.pastFold = fold.at + 1 + fold.place.branch;
   return places;
 }
 
