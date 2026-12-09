@@ -29,7 +29,8 @@ export function LibraryButton({ opens, keys, onOpen, menu }: { opens: LibraryVie
   const share = sized.length === running.length && total > 0 ? sized.reduce((n, d) => n + d.received, 0) / total : null;
   const busy = running.length > 0;
   const Icon = ICONS[busy ? "downloads" : opens];
-  const label = !busy ? t("sidebar.library_button.label") : running.length === 1 ? t("sidebar.library_button.downloading", { name: running[0]!.name }) : t("sidebar.library_button.downloading_files", { count: running.length });
+  // Named for what a click opens; in the slim sidebar a click opens them all as a menu.
+  const label = !busy ? (menu ? t("sidebar.library_button.label") : t(`sidebar.library_button.${opens}`)) : running.length === 1 ? t("sidebar.library_button.downloading", { name: running[0]!.name }) : t("sidebar.library_button.downloading_files", { count: running.length });
   return (
     <div className="library">
       <button

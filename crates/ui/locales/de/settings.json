@@ -150,7 +150,7 @@
       "title": "Seitenleiste",
       "library": {
         "label": "Ein Klick auf die Bibliothekstaste öffnet",
-        "hint": "Die Taste unten links in der Seitenleiste zeigt das Symbol dessen, was ein Klick öffnet; beim Darüberfahren zeigt sie Lesezeichen, Verlauf, Downloads und Archiv. Während ein Download läuft, öffnet ein Klick die Downloads.",
+        "hint": "Die Taste unten links in der Seitenleiste zeigt das Symbol dessen, was ein Klick öffnet; beim Darüberfahren zeigt sie Lesezeichen, Verlauf, Downloads und Archiv. Während ein Download läuft, öffnet ein Klick die Downloads. In der schmalen Seitenleiste öffnet ein Klick stattdessen das Menü.",
         "archive": "das Archiv",
         "downloads": "die Downloads",
         "bookmarks": "die Lesezeichen",

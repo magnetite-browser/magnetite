@@ -84,7 +84,8 @@ history and the downloads. A click opens the view chosen in Settings →
 General → Sidebar (the archive by default), or the downloads while a
 download runs, and the button shows that view's icon (the download's with a
 ring of its progress). Resting on the button offers all four and, below a
-line, Settings.
+line, Settings. In the slim sidebar a click opens that menu instead, also
+while a download runs (`sidebar.md`, "Slim sidebar").
 
 The downloads have their own spec: [downloads.md](downloads.md).
 
