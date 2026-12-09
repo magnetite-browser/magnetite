@@ -213,9 +213,11 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
   // The site search the chip shows; `query` is then what to search there.
   const [site, setSite] = useState<SiteSearch | null>(null);
   const [results, setResults] = useState<SearchResult[]>([]);
-  const [autofill, setAutofill] = useState<Autofill | null>(null);
-  // Whether the input last changed by typing a character: only that completes
-  // a site's address, so Backspace, pasting or composing never brings one back.
+  // The site the search for `query` completes to.
+  const [autofill, setAutofill] = useState<(Autofill & { query: string }) | null>(null);
+  // Whether the input last changed by typing a character at its end: only that
+  // completes a site's address, so Backspace, pasting, composing or typing
+  // in the middle never brings one back.
   const [typing, setTyping] = useState(false);
   const [selected, setSelected] = useState(0);
   // Whether Up or Down chose the selected row: the input then shows its address.
@@ -256,7 +258,7 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
       send({ cmd: "search", query: q }).then((r) => {
         if (cancelled) return;
         setResults(r.results ?? []);
-        setAutofill(r.autofill ?? null);
+        setAutofill(r.autofill ? { ...r.autofill, query: q } : null);
       });
     }, 120);
     return () => {
@@ -266,9 +268,11 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
   }, [query, naming, site]);
 
   const q = query.trim();
-  // The site the typed text completes to. An answer to an earlier query
-  // still counts while the input is the start of it: typing along it keeps it.
-  const fill = typing && !naming && !site && autofill && query && !/[\s/]/.test(query) && autofill.text.startsWith(query.toLowerCase()) ? autofill : null;
+  // The site the typed text completes to. The answer to an earlier query
+  // still counts while the input grew from that query along the completion:
+  // typing along it keeps it.
+  const lowerQuery = query.toLowerCase();
+  const fill = typing && !naming && !site && autofill && query && !/[\s/]/.test(query) && lowerQuery.startsWith(autofill.query.toLowerCase()) && autofill.text.startsWith(lowerQuery) ? autofill : null;
   const items: Item[] = [];
   const groups: { label: string; items: Item[] }[] = [];
   /** Open `url` (typed input, or an address) as this palette's mode asks. */
@@ -303,8 +307,9 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
   } else {
     const top: Item[] = [];
     if (fill) top.push({ kind: "url", title: t("commandBar.results.open_address", { address: fill.text }), url: fill.url, peek: fill.url, typed: true, run: () => open(fill.url) });
-    // Below the completed site, the input as typed: Down and Enter still search for it.
-    if (q && fill?.text !== q.toLowerCase()) {
+    // Below the completed site, the input as typed: Down and Enter still search
+    // for it. Left out only where it would open the same address again.
+    if (q && !(fill?.text === lowerQuery && opensAsAddress(q))) {
       top.push({ kind: "url", title: opensAsAddress(q) ? t("commandBar.results.open_address", { address: q }) : t("commandBar.results.search_for", { query: q }), url: q, peek: q, typed: true, run: () => open(q) });
     }
     const actions: Item[] = [];
@@ -400,12 +405,14 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
       if (keyword) {
         setSite(keyword);
         setQuery("");
+        setTyping(false);
       }
     } else if (e.key === "Backspace" && site && caretAtStart) {
       // Back to plain input: the keyword returns as text.
       e.preventDefault();
       setSite(null);
       setQuery(site.keyword + (query ? ` ${query}` : ""));
+      setTyping(false);
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       setSelected(e.key === "ArrowDown" ? Math.min(sel + 1, items.length - 1) : Math.max(sel - 1, 0));
@@ -454,7 +461,7 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
           aria-label={t("commandBar.input.label")}
           value={shown ?? completed}
           placeholder={site ? t("commandBar.site_search.search", { site: site.name }) : mode === "new_space" ? t("commandBar.input.name_space") : mode === "new_profile" ? t("commandBar.input.name_profile") : mode === "split" ? splitPlaceholder(splitSide) : quick ? t("commandBar.input.quick") : isolated ? t("commandBar.input.isolated") : t("commandBar.input.default")}
-          onChange={(e) => onChange(e.target.value, e.nativeEvent instanceof InputEvent && e.nativeEvent.inputType === "insertText")}
+          onChange={(e) => onChange(e.target.value, e.nativeEvent instanceof InputEvent && e.nativeEvent.inputType === "insertText" && e.target.selectionStart === e.target.value.length)}
           onKeyDown={onKey}
           spellCheck={false}
         />

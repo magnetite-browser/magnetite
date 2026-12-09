@@ -158,9 +158,10 @@ impl AppState {
     }
 
     /// The site `q` (lowercase) is the start of: of the sites visited in
-    /// `profile` whose host starts with it, with or without `www.`, the one
-    /// with the most visits, on a tie the one visited last. None for text
-    /// with a space or a `/`: that is past the host.
+    /// `profile` whose host starts with it (without `www.`, unless `q` has
+    /// it), the one typed in full, else the one with the most visits, on a
+    /// tie the one visited last. None for text with a space or a `/`: that
+    /// is past the host.
     fn autofill(&self, q: &str, profile: &str) -> Option<Autofill> {
         if q.contains(|c: char| c.is_whitespace() || c == '/') {
             return None;
@@ -175,7 +176,7 @@ impl AppState {
             let bare = host.strip_prefix("www.").unwrap_or(host);
             let text = if bare.starts_with(q) {
                 bare
-            } else if host.starts_with(q) {
+            } else if q.starts_with("www.") && host.starts_with(q) {
                 host
             } else {
                 continue;
@@ -187,7 +188,7 @@ impl AppState {
         }
         let ((scheme, host), (_, _, text)) = sites
             .into_iter()
-            .max_by_key(|&(_, (visits, newest, _))| (visits, newest))?;
+            .max_by_key(|&(_, (visits, newest, text))| (text == q, visits, newest))?;
         Some(Autofill {
             text: text.to_string(),
             url: format!("{scheme}://{host}/"),
@@ -283,6 +284,7 @@ mod tests {
             ("http://www.git-scm.com/docs", 5),
             ("https://code.example/", 6),
             ("https://codeberg.example/", 7),
+            ("https://github.co/", 8),
         ] {
             s.history.record(url, "", "", at);
         }
@@ -308,6 +310,12 @@ mod tests {
             site("codeberg.example", "https://codeberg.example/"),
             "a tie: the newer"
         );
+        assert_eq!(
+            fill("github.co"),
+            site("github.co", "https://github.co/"),
+            "typed in full beats more visits"
+        );
+        assert_eq!(fill("w"), None, "`www.` counts only when typed");
         assert_eq!(fill("hub"), None, "only the start of the host");
         assert_eq!(fill("github.com/a"), None);
         assert_eq!(fill("git hub"), None);
