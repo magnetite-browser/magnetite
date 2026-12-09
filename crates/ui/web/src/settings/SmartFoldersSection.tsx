@@ -8,6 +8,7 @@ import { useArmed } from "../dismiss";
 import { t } from "../i18n";
 import { DEFAULT_SOURCES, SERVICES, SERVICE_LABEL, ago, smartFolders } from "../smart";
 import { Field, Group } from "./fields";
+import { PickList } from "./PickList";
 
 const SHOW_LABEL = { pull_requests: t("smartFolders.show.pull_requests"), review_requests: t("smartFolders.show.review_requests"), my_pull_requests: t("smartFolders.show.my_pull_requests"), assigned_issues: t("smartFolders.show.assigned_issues") } as const;
 
@@ -103,9 +104,7 @@ export function SmartFoldersSection() {
         {connect ? (
           <div className="mt-3 space-y-2 max-w-[520px]">
             <div className="flex gap-2">
-              <select className="field" style={{ width: 130 }} value={connect} onChange={(e) => startConnect(SERVICES.find((s) => s === e.target.value) ?? connect)}>
-                {SERVICES.map((s) => <option key={s} value={s}>{SERVICE_LABEL[s]}</option>)}
-              </select>
+              <PickList options={SERVICES.map((s) => ({ value: s, label: SERVICE_LABEL[s] }))} chosen={[connect]} label={t("smartFolders.accounts.service")} width={130} onChoose={([to]) => to && startConnect(to)} />
               <input className="field flex-1" value={host} placeholder={{ github: "github.com", gitlab: "gitlab.com", jira: "https://acme.atlassian.net", youtrack: "https://acme.youtrack.cloud" }[connect]} spellCheck={false} onChange={(e) => setHost(e.target.value)} />
             </div>
             <TokenForm key={connect} source={source} onConnected={() => { setConnect(null); reload(); }} onCancel={() => setConnect(null)} />

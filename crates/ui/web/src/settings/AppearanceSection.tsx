@@ -8,6 +8,7 @@ import { DEFAULT_ACCENT, LAYOUTS, accentCss, dockedSide, keyLabel, layoutOf, loo
 import { t } from "../i18n";
 import { Field, Group, Slider, Toggle } from "./fields";
 import type { Info, SettingsPatch } from "./types";
+import { PickList } from "./PickList";
 
 const toColor = (r: number, g: number, b: number): Color => ({ red: r / 255, green: g / 255, blue: b / 255 });
 /** Red, green and blue of `c`, 0 to 255. */
@@ -158,10 +159,13 @@ export function SpaceLookFields({ info, space, update, reload }: { info: Info; s
       </Field>
       <Field label={t("settings.appearance.space.background.label")} hint={t("settings.appearance.space.background.hint")}>
         <div className="flex flex-wrap items-center gap-3">
-          <select className="field" style={{ width: 200 }} value={look.sidebar_effect} aria-label={t("settings.appearance.space.background.label")} onChange={(e) => setLook({ sidebar_effect: e.target.value as SpaceLook["sidebar_effect"] }, true)}>
-            {EFFECTS.map(([label, effect]) => <option key={effect} value={effect}>{label}</option>)}
-            {stored.sidebar_image != null && <option value="image">{t("settings.appearance.space.background.yours")}</option>}
-          </select>
+          <PickList<SpaceLook["sidebar_effect"]>
+            options={[...EFFECTS.map(([label, effect]) => ({ value: effect, label })), ...(stored.sidebar_image != null ? [{ value: "image" as const, label: t("settings.appearance.space.background.yours") }] : [])]}
+            chosen={[look.sidebar_effect]}
+            label={t("settings.appearance.space.background.label")}
+            width={200}
+            onChoose={([to]) => to && setLook({ sidebar_effect: to }, true)}
+          />
           <BackgroundImage slot="sidebar" space={space.id} stamp={stored.sidebar_image} maxSide={1600} reload={reload} />
         </div>
       </Field>
@@ -328,9 +332,7 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
         <TextSample from={info.settings.appearance.text_scale} to={draft.text_scale} />
       </Field>
       <Field side label={t("settings.appearance.page_zoom.label")} hint={t("settings.appearance.page_zoom.hint")}>
-        <select className="field" value={info.settings.page_zoom} aria-label={t("settings.appearance.page_zoom.label")} onChange={(e) => update({ page_zoom: Number(e.target.value) })}>
-          {PAGE_ZOOM.map((pct) => <option key={pct} value={pct}>{pct}%</option>)}
-        </select>
+        <PickList options={PAGE_ZOOM.map((pct) => ({ value: pct, label: `${pct}%` }))} chosen={[info.settings.page_zoom]} label={t("settings.appearance.page_zoom.label")} align="right" onChoose={([to]) => to !== undefined && update({ page_zoom: to })} />
       </Field>
       <Field side label={t("settings.appearance.density.label")} hint={t("settings.appearance.density.hint")}>
         <div className="seg">

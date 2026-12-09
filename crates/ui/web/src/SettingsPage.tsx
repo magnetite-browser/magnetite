@@ -6,7 +6,7 @@ import { AdblockIcon, Archive, Back, BookmarkIcon, BracesIcon, CameraIcon, Close
 import { SEARCH_ENGINES } from "./settings/searchEngines";
 import { EXTERNAL_LINKS } from "./settings/externalLinks";
 import { ARCHIVE_AFTER, UNLOAD_AFTER } from "./settings/tabTimes";
-import { accentCss, applyAppearance, IS_MAC, keyLabel, profileName, send, type DefaultBrowser, type LinkRule, type Settings, type SiteSearch } from "./bridge";
+import { accentCss, applyAppearance, IS_MAC, keyLabel, profileName, send, type DefaultBrowser, type LinkRule, type SiteSearch } from "./bridge";
 import { About } from "./settings/AboutSection";
 import { AdblockSection } from "./settings/AdblockSection";
 import { AutofillSection } from "./settings/AutofillSection";
@@ -248,12 +248,18 @@ export function SettingsPage() {
           </Group>
           <Group title={t("settings.general.sidebar.title")}>
           <Field side label={t("settings.general.sidebar.library.label")} hint={t("settings.general.sidebar.library.hint")}>
-            <select className="field" value={settings.library_opens} onChange={(e) => update({ library_opens: e.target.value as Settings["library_opens"] })}>
-              <option value="archive">{t("settings.general.sidebar.library.archive")}</option>
-              <option value="downloads">{t("settings.general.sidebar.library.downloads")}</option>
-              <option value="bookmarks">{t("settings.general.sidebar.library.bookmarks")}</option>
-              <option value="history">{t("settings.general.sidebar.library.history")}</option>
-            </select>
+            <PickList
+              options={[
+                { value: "archive", label: t("settings.general.sidebar.library.archive") },
+                { value: "downloads", label: t("settings.general.sidebar.library.downloads") },
+                { value: "bookmarks", label: t("settings.general.sidebar.library.bookmarks") },
+                { value: "history", label: t("settings.general.sidebar.library.history") },
+              ]}
+              chosen={[settings.library_opens]}
+              label={t("settings.general.sidebar.library.label")}
+              align="right"
+              onChoose={([to]) => to && update({ library_opens: to })}
+            />
           </Field>
           </Group>
           <Group title={t("settings.general.downloads.title")}>
@@ -281,25 +287,35 @@ export function SettingsPage() {
           <Group title={t("settings.links.other_apps.title")}>
           {info.default_browser !== "unknown" && <DefaultBrowserCard key={info.default_browser} state={info.default_browser} />}
           <Field side label={t("settings.links.other_apps.open_in.label")} hint={t("settings.links.other_apps.open_in.hint")}>
-            <select className="field" value={settings.external_links} onChange={(e) => update({ external_links: e.target.value as Settings["external_links"] })}>
-              {EXTERNAL_LINKS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
+            <PickList options={EXTERNAL_LINKS} chosen={[settings.external_links]} label={t("settings.links.other_apps.open_in.label")} align="right" onChoose={([to]) => to && update({ external_links: to })} />
           </Field>
           <LinkRules saved={settings.link_rules} spaces={info.spaces} profiles={info.profiles} save={(rules) => update({ link_rules: rules })} />
           </Group>
           <Group title={t("settings.links.pages.title")}>
           <Field side label={t("settings.links.pages.new_tab.label")} hint={t("settings.links.pages.new_tab.hint", { key: keyLabel("⌘") })}>
-            <select className="field" value={settings.new_tab_links} onChange={(e) => update({ new_tab_links: e.target.value as Settings["new_tab_links"] })}>
-              <option value="inactive">{t("settings.links.pages.new_tab.inactive")}</option>
-              <option value="load">{t("settings.links.pages.new_tab.load")}</option>
-              <option value="switch">{t("settings.links.pages.new_tab.switch")}</option>
-            </select>
+            <PickList
+              options={[
+                { value: "inactive", label: t("settings.links.pages.new_tab.inactive") },
+                { value: "load", label: t("settings.links.pages.new_tab.load") },
+                { value: "switch", label: t("settings.links.pages.new_tab.switch") },
+              ]}
+              chosen={[settings.new_tab_links]}
+              label={t("settings.links.pages.new_tab.label")}
+              align="right"
+              onChoose={([to]) => to && update({ new_tab_links: to })}
+            />
           </Field>
           <Field side label={t("settings.links.pages.place.label")} hint={t("settings.links.pages.place.hint")} help={t("settings.links.pages.place.hint_help")}>
-            <select className="field" value={settings.new_tab_place} onChange={(e) => update({ new_tab_place: e.target.value as Settings["new_tab_place"] })}>
-              <option value="top">{t("settings.links.pages.place.top")}</option>
-              <option value="below">{t("settings.links.pages.place.below")}</option>
-            </select>
+            <PickList
+              options={[
+                { value: "top", label: t("settings.links.pages.place.top") },
+                { value: "below", label: t("settings.links.pages.place.below") },
+              ]}
+              chosen={[settings.new_tab_place]}
+              label={t("settings.links.pages.place.label")}
+              align="right"
+              onChoose={([to]) => to && update({ new_tab_place: to })}
+            />
           </Field>
           <Toggle label={t("settings.links.pages.tree.label")} hint={t("settings.links.pages.tree.hint")} help={t("settings.links.pages.tree.hint_help")} checked={settings.link_trees} onChange={(v) => update({ link_trees: v })} />
           </Group>
@@ -313,9 +329,7 @@ export function SettingsPage() {
         <>
           <Group title={t("settings.tabs.tidying.title")} hint={t("settings.tabs.tidying.hint")}>
           <Field side label={t("settings.tabs.tidying.archive_after.label")} hint={t("settings.tabs.tidying.archive_after.hint")}>
-            <select className="field" value={settings.auto_archive_hours} onChange={(e) => update({ auto_archive_hours: Number(e.target.value) })}>
-              {ARCHIVE_AFTER.map((a) => <option key={a.hours} value={a.hours}>{a.label}</option>)}
-            </select>
+            <PickList options={ARCHIVE_AFTER.map((a) => ({ value: a.hours, label: a.label }))} chosen={[settings.auto_archive_hours]} label={t("settings.tabs.tidying.archive_after.label")} align="right" onChoose={([to]) => to !== undefined && update({ auto_archive_hours: to })} />
           </Field>
           <Toggle label={t("settings.tabs.tidying.clear_keeps_current.label")} hint={t("settings.tabs.tidying.clear_keeps_current.hint")} checked={settings.clear_keeps_current} onChange={(v) => update({ clear_keeps_current: v })} />
           <Retention
@@ -328,9 +342,7 @@ export function SettingsPage() {
             save={(days) => update({ archive_days: days })}
           />
           <Field side label={t("settings.tabs.tidying.unload_after.label")} hint={t("settings.tabs.tidying.unload_after.hint")}>
-            <select className="field" value={settings.unload_minutes} onChange={(e) => update({ unload_minutes: Number(e.target.value) })}>
-              {UNLOAD_AFTER.map((u) => <option key={u.minutes} value={u.minutes}>{u.label}</option>)}
-            </select>
+            <PickList options={UNLOAD_AFTER.map((u) => ({ value: u.minutes, label: u.label }))} chosen={[settings.unload_minutes]} label={t("settings.tabs.tidying.unload_after.label")} align="right" onChoose={([to]) => to !== undefined && update({ unload_minutes: to })} />
           </Field>
           <Toggle label={t("settings.tabs.tidying.load_pinned.label")} hint={t("settings.tabs.tidying.load_pinned.hint")} checked={settings.load_pinned_at_start} onChange={(v) => update({ load_pinned_at_start: v })} />
           <Field side label={t("settings.tabs.tidying.archived.label")} hint={t("settings.tabs.tidying.archived.hint", { number: info.archive_count })}>
@@ -375,10 +387,15 @@ export function SettingsPage() {
           <Field side label={t("settings.search.engine.label")} hint={t("settings.search.engine.hint")}>
             {/* Found by the names of the engines too, which only the list holds. */}
             <span hidden data-search-name>{SEARCH_ENGINES.map((e) => e.label).join(" ")}</span>
-            <select className="field" aria-label={t("settings.search.engine.label")} value={SEARCH_ENGINES.some((e) => e.template === settings.search_template) ? settings.search_template : ""} onChange={(e) => e.target.value && update({ search_template: e.target.value })}>
-              {SEARCH_ENGINES.map((e) => <option key={e.template} value={e.template}>{e.label}</option>)}
-              {!SEARCH_ENGINES.some((e) => e.template === settings.search_template) && <option value="">{t("settings.search.engine.own")}</option>}
-            </select>
+            {/* An address of the user's own is no engine of the list: the button says so. */}
+            <PickList
+              options={SEARCH_ENGINES.map((e) => ({ value: e.template, label: e.label }))}
+              chosen={[settings.search_template]}
+              none={t("settings.search.engine.own")}
+              label={t("settings.search.engine.label")}
+              align="right"
+              onChoose={([to]) => to && update({ search_template: to })}
+            />
           </Field>
           <SearchAddress key={settings.search_template} saved={settings.search_template} save={(template) => update({ search_template: template })} />
           </Group>
@@ -495,13 +512,15 @@ export function SettingsPage() {
           <input ref={searchField} type="search" className="field" placeholder={t("settings.page.search")} aria-label={t("settings.page.search")} value={query} onChange={(e) => type(e.target.value)} onKeyDown={(e) => e.key === "Escape" && type("")} spellCheck={false} />
         </label>
         {/* The sections as one list, for a page too narrow for them at its side. */}
-        <select className="field set-nav-pick" aria-label={t("settings.page.section")} value={shown ? sectionId : ""} onChange={(e) => openSection(e.target.value)}>
-          {!shown && <option value="" disabled>{t("settings.page.search_results")}</option>}
-          {GROUPS.map((g) => {
-            const options = g.sections.map((s) => <option key={s.id} value={s.id}>{s.label}</option>);
-            return g.label ? <optgroup key={g.label} label={g.label}>{options}</optgroup> : options;
-          })}
-        </select>
+        <span className="set-nav-pick">
+          <PickList
+            options={GROUPS.flatMap((g) => g.sections.map((s, i) => ({ value: s.id, label: s.label, heading: i === 0 ? g.label : undefined })))}
+            chosen={shown ? [sectionId] : []}
+            none={t("settings.page.search_results")}
+            label={t("settings.page.section")}
+            onChoose={([to]) => to && openSection(to)}
+          />
+        </span>
         <div className="set-nav-list">
         {GROUPS.map((g) => (
           <div key={g.label} className="mt-3">
@@ -629,20 +648,19 @@ function Retention({ label, hint, help, presets, special, days, save }: {
   return (
     <Field side label={label} hint={hint} help={help}>
       <div className="flex flex-wrap items-center gap-2">
-        <select
-          className="field"
-          value={custom ? "custom" : days}
-          onChange={(e) => {
-            if (e.target.value === "custom") return setCustom(true);
+        <PickList<number | "custom">
+          options={[...presets.map((d) => ({ value: d, label: daysLabel(d) })), { value: "custom", label: t("settings.retention.custom") }, { value: 0, label: special }]}
+          chosen={[custom ? "custom" : days]}
+          label={label}
+          align="right"
+          onChoose={([to]) => {
+            if (to === undefined) return;
+            if (to === "custom") return setCustom(true);
             // The period already saved changes nothing in the app: only "Custom…" goes.
             setCustom(false);
-            if (Number(e.target.value) !== days) save(Number(e.target.value));
+            if (to !== days) save(to);
           }}
-        >
-          {presets.map((d) => <option key={d} value={d}>{daysLabel(d)}</option>)}
-          <option value="custom">{t("settings.retention.custom")}</option>
-          <option value={0}>{special}</option>
-        </select>
+        />
         {custom && (
           <>
             <input

@@ -19,6 +19,7 @@
     "empty": "Keine Konten verbunden.",
     "disconnect": "Trennen",
     "disconnect_confirm": "Zum Trennen erneut klicken",
-    "connect": "Konto verbinden"
+    "connect": "Konto verbinden",
+    "service": "Dienst"
   }
 }

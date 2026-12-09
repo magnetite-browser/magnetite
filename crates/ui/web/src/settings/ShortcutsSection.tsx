@@ -9,6 +9,7 @@ import { accentCss, send } from "../bridge";
 import { rich, t } from "../i18n";
 import { keysLabel, pressedKeys, SHORTCUT_GROUPS, SHORTCUT_LABEL, type ShortcutAction, type ShortcutFirst } from "./shortcutKeys";
 import type { Info } from "./types";
+import { PickList } from "./PickList";
 
 /** How long "Change" waits for keys. */
 const WAIT_MS = 20_000;
@@ -102,17 +103,19 @@ export function ShortcutsSection({ info, reload }: { info: Info; reload: () => v
     if (!now) return null;
     const pick = (first: ShortcutFirst) => void send({ cmd: "set_shortcut_first", action, first }).then(reload);
     return (
-      <select
-        className="field sm shortcut-first"
-        aria-label={t("settings.shortcuts.first.label", { action: SHORTCUT_LABEL[action] })}
-        title={now.first === "magnetite" ? t("settings.shortcuts.first.magnetite_hint") : t("settings.shortcuts.first.page_hint")}
-        data-changed={now.first !== now.default_first || undefined}
-        value={now.first}
-        onChange={(e) => pick(e.target.value as ShortcutFirst)}
-      >
-        <option value="magnetite">{t("settings.shortcuts.first.magnetite")}</option>
-        <option value="page">{t("settings.shortcuts.first.page")}</option>
-      </select>
+      <span className="shortcut-first" title={now.first === "magnetite" ? t("settings.shortcuts.first.magnetite_hint") : t("settings.shortcuts.first.page_hint")} data-changed={now.first !== now.default_first || undefined}>
+        <PickList
+          options={[
+            { value: "magnetite", label: t("settings.shortcuts.first.magnetite") },
+            { value: "page", label: t("settings.shortcuts.first.page") },
+          ]}
+          chosen={[now.first]}
+          label={t("settings.shortcuts.first.label", { action: SHORTCUT_LABEL[action] })}
+          width={132}
+          align="right"
+          onChoose={([to]) => to && pick(to)}
+        />
+      </span>
     );
   };
 

@@ -91,7 +91,7 @@ function mark(root: HTMLElement, query: string) {
   const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let node = texts.nextNode(); node; node = texts.nextNode()) {
     const within = node.parentElement;
-    if (!within?.closest(".set-label, .set-hint, .set-found, [data-search-name], [data-search-row]") || within.closest("[data-dim], [data-miss], select")) continue;
+    if (!within?.closest(".set-label, .set-hint, .set-found, [data-search-name], [data-search-row]") || within.closest("[data-dim], [data-miss], .set-pick")) continue;
     const original = node.textContent ?? "";
     const text = original.toLowerCase();
     // A letter whose lower case is longer (İ) would shift every place after

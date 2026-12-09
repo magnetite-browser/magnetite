@@ -19,6 +19,7 @@
     "empty": "No accounts connected.",
     "disconnect": "Disconnect",
     "disconnect_confirm": "Click again to disconnect",
-    "connect": "Connect an account"
+    "connect": "Connect an account",
+    "service": "Service"
   }
 }

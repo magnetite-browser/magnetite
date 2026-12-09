@@ -786,6 +786,7 @@ button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
   .set-nav-title, .set-nav-list { display: none; }
   .set-search { flex: 1 0 160px; margin: 0; }
   .set-nav-pick { display: block; flex: 1 1 120px; min-width: 0; }
+  .set-nav-pick > .set-pick { display: block; }
   .set-main { padding: 20px 16px; }
   .set-main .seg { flex-wrap: wrap; max-width: 100%; }
 }
@@ -856,8 +857,9 @@ button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
 .shortcut-row { font-size: 14px; border-top: 1px solid var(--line); }
 .shortcut-row:first-child { border-top: 0; }
 /* Who gets the keys first: quiet until it differs from the default. */
-.field.sm.shortcut-first { flex: none; width: 132px; color: var(--muted); }
-.field.sm.shortcut-first[data-changed] { color: var(--accent); }
+.shortcut-first { flex: none; }
+.shortcut-first .set-pick-button { height: 26px; padding-left: 8px; font-size: 12.5px; color: var(--muted); background-position: calc(100% - 14px) 10px, calc(100% - 9px) 10px; }
+.shortcut-first[data-changed] .set-pick-button { color: var(--accent); }
 /* The keys are a column of their own: the choice before them and the buttons after line up down the list. */
 .shortcut-keys { flex: none; min-width: 72px; display: flex; justify-content: flex-end; white-space: nowrap; }
 .shortcut-row kbd { min-width: 28px; padding: 3px 8px; border-radius: 6px; background: rgb(var(--ink) / 0.1); font: inherit; font-size: 13px; text-align: center; color: var(--fg); }
@@ -1114,6 +1116,13 @@ html[data-sorting], html[data-sorting] * { cursor: grabbing !important; user-sel
 .set-pick-button { display: flex; align-items: center; gap: 4px; overflow: hidden; white-space: nowrap; text-align: left; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 14px) 13px, calc(100% - 9px) 13px; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 26px; }
 .set-pick-button[aria-expanded="true"] { border-color: var(--accent); }
 .set-pick-button:disabled { opacity: 0.5; }
+/* The chosen words, with every option's label unseen in the same place
+   when the list has no width of its own: as wide as the longest, as the
+   system's list is, and no less than one beside a setting. */
+.set-pick-text { display: grid; grid-template-columns: minmax(0, max-content); min-width: 0; }
+.set-pick-text > * { grid-area: 1 / 1; min-width: 0; }
+.set-pick-size { visibility: hidden; white-space: nowrap; }
+.set-side .set-pick[data-fit] { min-width: 190px; }
 /* A space on the button: its icon and name in its colour. */
 .set-tag { display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: 22px; padding: 0 7px 0 6px; border-radius: 6px; font-size: 12.5px; color: var(--tag, var(--fg)); background: color-mix(in srgb, var(--tag, var(--fg)) 16%, transparent); }
 .set-tag > :first-child:not(:last-child) { flex: none; }
@@ -1134,6 +1143,8 @@ html[data-sorting], html[data-sorting] * { cursor: grabbing !important; user-sel
 .set-pick-icon { display: grid; place-items: center; flex: none; width: 16px; }
 .set-pick-hint { flex: 1; text-align: right; padding-left: 12px; font-size: 12px; color: var(--muted); }
 .set-pick-list hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+/* Above a group of options, in line with their labels. */
+.set-pick-heading { display: block; padding: 8px 10px 3px 30px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
 .set-grip:active { cursor: grabbing; }
 .set-grip { user-select: none; -webkit-user-select: none; touch-action: none; display: grid; place-items: center; width: 20px; height: 30px; flex: none; margin-left: -6px; border-radius: 6px; color: var(--muted); cursor: grab; }
 .set-grip:hover:not([aria-disabled]), .set-space:hover .set-grip:not([aria-disabled]), .set-device:hover .set-grip:not([aria-disabled]) { color: var(--fg); }

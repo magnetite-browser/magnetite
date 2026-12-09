@@ -1,12 +1,15 @@
-// A choice from a list in Settings where the system's own list falls short:
-// several choices at once, or choices with a colour and an icon of their
-// own (the spaces). A button says what is chosen; the list opens under it.
+// Every choice from a list in Settings: one or several at once, choices with
+// a colour and an icon of their own (the spaces) or plain words. A button
+// says what is chosen; the list opens under it, or above it where the page
+// has no room below. Settings uses no list of the system's: it looks
+// different, and on some Macs it opened at the top of the screen instead
+// of at its field.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check } from "../Icons";
 import { t } from "../i18n";
 
-export type PickOption = {
-  value: string;
+export type PickOption<V extends string | number = string> = {
+  value: V;
   label: string;
   /** Said after the label in the list, quieter. */
   hint?: string;
@@ -16,20 +19,26 @@ export type PickOption = {
   color?: string;
   /** A line above it in the list. */
   apart?: boolean;
+  /** A heading above it in the list, for it and the options after it. */
+  heading?: string;
+  /** The language of the label, where it is not the page's (a language's own name). */
+  lang?: string;
 };
 
 /**
  * `chosen` of `options`, to change. With `several` any number of them is
  * ticked and the list stays open meanwhile; none ticked is said as `none`,
  * which is the list's first entry and unticks them all. Without, one is
- * chosen and the list closes. Options with a colour show on the button as
- * tags, as many as have room, then how many more ("+3"); resting the
- * pointer on it names them all. The list closes when the keyboard leaves
- * it (Tab), on Esc and on a click elsewhere.
+ * chosen and the list closes; with none chosen the button says `none`.
+ * Options with a colour show on the button as tags, as many as fit in
+ * `width`, then how many more ("+3"); resting the pointer on it names them
+ * all. Without a `width` the button is as wide as its longest option, as
+ * the system's list is. The list closes when the keyboard leaves it (Tab),
+ * on Esc and on a click elsewhere.
  */
-export function PickList({ options, chosen, several, none, label, width = 170, align = "left", disabled, onChoose }: {
-  options: PickOption[];
-  chosen: string[];
+export function PickList<V extends string | number = string>({ options, chosen, several, none, label, width, align = "left", disabled, onChoose }: {
+  options: readonly PickOption<V>[];
+  chosen: readonly V[];
   several?: boolean;
   none?: string;
   /** What is chosen here, for a screen reader: "Where GitHub shows". */
@@ -38,7 +47,7 @@ export function PickList({ options, chosen, several, none, label, width = 170, a
   /** The side of the button the list lines up with. */
   align?: "left" | "right";
   disabled?: boolean;
-  onChoose: (values: string[]) => void;
+  onChoose: (values: V[]) => void;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
@@ -88,12 +97,12 @@ export function PickList({ options, chosen, several, none, label, width = 170, a
   // In the order of the list; a choice that is no option (a space that is gone) is not named.
   const now = options.filter((o) => chosen.includes(o.value));
   // The tags that have room on the button: by the length of their names, one at least.
-  const room = Math.floor((width - 44) / 7.5);
+  const room = width ? Math.floor((width - 44) / 7.5) : Infinity;
   let used = 0;
   const tags = now.filter((o, i) => (used += o.label.length + (o.icon ? 5 : 3)) <= room || i === 0);
   const more = now.length - tags.length;
   const names = now.map((o) => o.label).join(", ");
-  const toggle = (value: string) => {
+  const toggle = (value: V) => {
     if (!several) {
       close(true);
       if (!chosen.includes(value) || chosen.length !== 1) onChoose([value]);
@@ -102,19 +111,26 @@ export function PickList({ options, chosen, several, none, label, width = 170, a
     onChoose(chosen.includes(value) ? chosen.filter((v) => v !== value) : [...chosen, value]);
   };
   return (
-    <span ref={root} className="set-pick" style={{ width }} onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
+    <span ref={root} className="set-pick" data-fit={width === undefined || undefined} style={{ width }} onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
       <button className="field set-pick-button" disabled={disabled} aria-haspopup="menu" aria-expanded={open} aria-label={`${label}: ${names || none || t("settings.pick.nothing")}`} title={more > 0 ? names : undefined} onClick={() => setOpen(!open)}>
-        {now.length === 0 && <span className="truncate">{none}</span>}
-        {now.some((o) => o.color)
-          ? tags.map((o) => (
+        {now.some((o) => o.color) ? (
+          <>
+            {tags.map((o) => (
               <span key={o.value} className="set-tag" style={{ ["--tag" as string]: o.color }}>
                 {o.icon}
                 <span className="set-tag-name">{o.label}</span>
                 {!several && o.hint && <span className="set-tag-hint">{o.hint}</span>}
               </span>
-            ))
-          : now.length > 0 && <span className="truncate">{names}</span>}
-        {now.some((o) => o.color) && more > 0 && <span className="set-tag-more">+{more}</span>}
+            ))}
+            {more > 0 && <span className="set-tag-more">+{more}</span>}
+          </>
+        ) : (
+          <span className="set-pick-text">
+            <span className="truncate" lang={now.length === 1 ? now[0]?.lang : undefined}>{names || none}</span>
+            {/* Every label, unseen, in the same place: the button is as wide as the longest. */}
+            {width === undefined && options.map((o) => <span key={o.value} className="set-pick-size" aria-hidden lang={o.lang}>{o.label}</span>)}
+          </span>
+        )}
       </button>
       {open && (
         <span ref={list} className="set-pick-list scroll" data-align={align} data-up={up || undefined} role="menu" aria-label={label}>
@@ -130,10 +146,11 @@ export function PickList({ options, chosen, several, none, label, width = 170, a
           {options.map((o) => (
             <span key={o.value} className="contents">
               {o.apart && <hr />}
+              {o.heading && <span className="set-pick-heading">{o.heading}</span>}
               <button role={several ? "menuitemcheckbox" : "menuitemradio"} aria-checked={chosen.includes(o.value)} onClick={() => toggle(o.value)}>
                 <Check width={14} height={14} className="set-pick-check" />
                 {o.icon && <span className="set-pick-icon" style={{ color: o.color }}>{o.icon}</span>}
-                <span>{o.label}</span>
+                <span lang={o.lang}>{o.label}</span>
                 {o.hint && <span className="set-pick-hint">{o.hint}</span>}
               </button>
             </span>
