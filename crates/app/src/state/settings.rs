@@ -165,6 +165,10 @@ pub struct Settings {
     /// profile (`tracking-protection.md`). On unless turned off. Not synced,
     /// as the other settings of this kind.
     pub block_third_party_cookies: bool,
+    /// Direct connections (calls) take the browser's own route only and
+    /// name no local address (`tracking-protection.md`). Not synced:
+    /// networks differ from device to device.
+    pub limit_direct_connections: bool,
     /// Look up website addresses with the system's resolver only, not with
     /// Chromium's own DNS client or its Secure DNS (`set_system_dns`). Not
     /// synced: networks differ from device to device.
@@ -1195,6 +1199,7 @@ impl Default for Settings {
             autofill: magnetite_engine::AutofillPrefs::default(),
             global_privacy_control: false,
             block_third_party_cookies: true,
+            limit_direct_connections: false,
             system_dns: false,
             downloads: magnetite_engine::DownloadPrefs::default(),
             page_zoom: 100,

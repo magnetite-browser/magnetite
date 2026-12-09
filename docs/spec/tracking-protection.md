@@ -84,6 +84,35 @@ Tracking parameters tell a site where a click came from: `utm_source`,
   sent with `GET` to another site loses fields named like trackers.
 - Not synced: each device has its own choice.
 
+## Addresses in direct connections
+
+A page can connect to another browser directly (WebRTC: a call, a file sent
+from browser to browser). For that Chromium offers the other side the
+computer's addresses on every network it is on. Its local address goes out
+under a made-up name (`….local`), which Chromium does by itself; an address
+on another network, such as the one a VPN hides, goes out as it is.
+
+| Setting | Values |
+|---|---|
+| Settings → Data and privacy → "Hide my network addresses in calls" | off (the default), on |
+
+- On, a direct connection takes the route the browser's other traffic takes
+  and offers no local address at all, not under a made-up name either
+  (Chromium's `default_public_interface_only`).
+- Two devices on the same network may then reach each other through the
+  call's relay only, which can be slower.
+- It counts for every profile, for connections started from now on; one
+  that is open keeps its addresses. Not for pages shown in the system's own
+  web engine (`protected-video.md`).
+- Not synced: networks differ from device to device.
+
+## Advertising interfaces
+
+Chromium still shows pages the interfaces of its advertising system although
+nothing stands behind them any more: Topics, Protected Audience, Attribution
+Reporting, Shared Storage and fenced frames. Magnetite takes them away, so a
+page finds none of them. Always, without a setting.
+
 ## A site kept apart
 
 An isolated tab (`spaces.md`, "Isolated tabs") has a profile of its own:
@@ -95,9 +124,12 @@ unless its data is kept.
 - An exception for one site, as the site panel has for permissions.
 - Clearing the storage an embedded site keeps for a website when its last
   tab closes.
-- Protection against fingerprinting (canvas, fonts, hardware details).
+- Protection against fingerprinting (canvas, fonts, hardware details): a
+  site can still recognise the browser in an isolated tab or the private
+  space by what it reads there. `tools/fingerprint/probe.mjs` shows what.
 
 Code: `crates/engine/src/cookies.rs`, `crates/engine/src/trackers.rs`
-(the list: `crates/core/src/links.rs`); the partitioning is Chromium's own
+(the list: `crates/core/src/links.rs`), `crates/engine/src/direct.rs`,
+`crates/engine/src/cef_app.rs` (`AD_INTERFACES`); the partitioning is Chromium's own
 (`ThirdPartyStoragePartitioning`, the split HTTP cache and network state
 partitioning, which Chrome's start-up turns on and CEF keeps).

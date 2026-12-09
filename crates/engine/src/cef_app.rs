@@ -54,6 +54,22 @@ const NO_CALLS_HOME: [&str; 6] = [
     "TranslateRankerEnforcement",
 ];
 
+/// The advertising interfaces Chromium still shows pages although nothing
+/// stands behind them any more (Topics, Protected Audience, Attribution
+/// Reporting, Shared Storage, fenced frames). A page that finds them knows a
+/// little more about the browser, and none of them is of use to its user.
+/// Blink's names, for `--disable-blink-features`.
+const AD_INTERFACES: [&str; 5] = [
+    "AdInterestGroupAPI",
+    "Fledge",
+    "SharedStorageAPI",
+    "TopicsAPI",
+    "AttributionReporting",
+];
+
+/// The same for what Chromium switches by feature (`--disable-features`).
+const AD_FEATURES: [&str; 3] = ["BrowsingTopics", "ConversionMeasurement", "FencedFrames"];
+
 /// Add `item` to the comma-separated list switch `switch`.
 fn add_to_list(cmd: &mut CommandLine, switch: &str, item: &str) {
     let name = CefString::from(switch);
@@ -313,6 +329,12 @@ wrap_app! {
             }
             for feature in NO_CALLS_HOME {
                 add_to_list(cmd, "disable-features", feature);
+            }
+            for feature in AD_FEATURES {
+                add_to_list(cmd, "disable-features", feature);
+            }
+            for feature in AD_INTERFACES {
+                add_to_list(cmd, "disable-blink-features", feature);
             }
             // A DevTools pipe or port makes Chromium tell pages it is under
             // automation (`navigator.webdriver`), and bot checks (Cloudflare,

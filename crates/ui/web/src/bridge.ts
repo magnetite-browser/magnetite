@@ -417,6 +417,8 @@ export interface Settings {
   global_privacy_control: boolean;
   /** Block the cookies of sites embedded in other sites' pages, in every profile (Settings → Data and privacy). */
   block_third_party_cookies: boolean;
+  /** Direct connections (calls) take the browser's own route only and name no local address (Settings → Data and privacy). */
+  limit_direct_connections: boolean;
   /** Look up website addresses with the system's resolver only, not Chromium's own DNS client or Secure DNS (Settings → Network). */
   system_dns: boolean;
   /** Where downloads go (Settings → General): `folder` as a whole path, empty for the system's Downloads folder; `ask` to be asked for each file. A patch can empty `folder`; a new one comes from `choose_download_folder`. */

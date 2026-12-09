@@ -20,6 +20,16 @@ and a peek, moves and removes things through the sidebar's own commands and
 waits for one minute tick, then reports what broke (its header says how to
 start it). Run it after changes to how tabs, windows or the state behave.
 
+## What websites can read
+
+`tools/fingerprint/probe.mjs` serves a page that reads what a website can
+learn about the browser and the computer without asking: canvas, WebGL and
+audio output, fonts, voices, hardware, the addresses of direct connections,
+the hints sent with requests, and the built-in functions Magnetite changed.
+It prints what each open copy of the page read and which copies a website
+could tell are the same browser (its header says how to start it). Run it
+after changes to what pages are told (`docs/spec/tracking-protection.md`).
+
 ## A Wayland session without a desktop (Linux)
 
 `scripts/wayland-test.sh <stage folder>` starts a container build of

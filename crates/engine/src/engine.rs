@@ -215,6 +215,9 @@ pub(crate) struct Inner {
     /// Third-party cookies are blocked (`cookies.rs`), for the profiles
     /// made from now on.
     pub block_third_party_cookies: bool,
+    /// Direct connections are limited to the browser's own route
+    /// (`direct.rs`), for the profiles made from now on.
+    pub direct_connections_limited: bool,
     /// Pages the app muted. Kept here because a page gets its browser a
     /// moment after it is asked for: the mute is applied once it has one.
     pub muted: HashSet<ContentId>,
@@ -394,6 +397,7 @@ impl Engine {
                 color_mode: crate::ColorMode::default(),
                 device_order: crate::DeviceOrder::default(),
                 block_third_party_cookies: true,
+                direct_connections_limited: false,
                 muted: HashSet::new(),
                 pinned: HashSet::new(),
                 shares: crate::tabshare::Shares::default(),
@@ -994,6 +998,12 @@ pub(crate) fn prepare_context(ctx: &RequestContext) -> bool {
         crate::trace("cannot set the third-party cookie preference");
     }
     crate::cookies::watch(ctx);
+    // Direct connections as the user's settings have them. Also when they
+    // are not limited: a profile may still hold the limit.
+    let limited = Engine::global().lock().direct_connections_limited;
+    if !crate::direct::apply(ctx, limited) {
+        crate::trace("cannot set the direct connection preference");
+    }
     // Light or dark as the user's settings have it. Also the system's: a
     // profile may still hold an earlier choice.
     crate::color_mode::apply(ctx, Engine::global().lock().color_mode);

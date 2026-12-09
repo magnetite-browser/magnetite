@@ -43,6 +43,9 @@ impl EngineDelegate for MagnetiteApp {
                 engine.set_third_party_cookies_blocked(
                     self.with_state(|s| s.settings.block_third_party_cookies),
                 );
+                engine.set_direct_connections_limited(
+                    self.with_state(|s| s.settings.limit_direct_connections),
+                );
                 // Off is Chromium's own choice, which the user may have
                 // changed on Chromium's settings page: left as it is.
                 // Refused, Chromium keeps its own lookups; the trace says so.

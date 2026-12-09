@@ -29,7 +29,7 @@ labels say so.
 | [closing-and-quitting.md](closing-and-quitting.md) | closing the last window without quitting, `Cmd+Q` on the second press, and windows opening where they were |
 | [shortcuts.md](shortcuts.md) | giving the shortcuts other keys, which ones are fixed, how they sync |
 | [ad-blocking.md](ad-blocking.md) | blocking ads and trackers with filter lists the user chooses |
-| [tracking-protection.md](tracking-protection.md) | what keeps sites from following the user across websites: third-party cookies, trackers in links, what Chromium keeps apart |
+| [tracking-protection.md](tracking-protection.md) | what keeps sites from following the user across websites: third-party cookies, trackers in links, addresses in calls, what Chromium keeps apart |
 | [dns.md](dns.md) | where website addresses are looked up: Chromium's own DNS client or the system's |
 | [passwords-and-autofill.md](passwords-and-autofill.md) | Chromium's password manager and autofill: switches, saved lists, what stays local |
 | [media.md](media.md) | media controls in the sidebar, picture-in-picture |

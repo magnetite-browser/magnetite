@@ -461,6 +461,7 @@ export function SettingsPage() {
           </Group>
           <Group title={t("settings.data.tracking.title")} hint={t("settings.data.tracking.hint")}>
             <ThirdPartyCookiesToggle on={settings.block_third_party_cookies} update={update} reload={reload} />
+            <Toggle label={t("settings.data.tracking.direct.label")} hint={t("settings.data.tracking.direct.hint")} help={t("settings.data.tracking.direct.hint_help")} checked={settings.limit_direct_connections} onChange={(v) => update({ limit_direct_connections: v })} />
           </Group>
           <Group title={t("settings.data.told.title")}>
             <Toggle label={t("settings.data.told.gpc.label")} hint={t("settings.data.told.gpc.hint")} help={t("settings.data.told.gpc.hint_help")} checked={settings.global_privacy_control} onChange={(v) => update({ global_privacy_control: v })} />

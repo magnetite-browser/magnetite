@@ -38,6 +38,7 @@ mod device;
 mod device_order;
 mod devpipe;
 mod devtools;
+mod direct;
 mod dns;
 mod downloads;
 #[cfg(target_os = "linux")]

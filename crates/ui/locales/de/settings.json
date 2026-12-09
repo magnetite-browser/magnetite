@@ -449,6 +449,11 @@
         "hint": "Teile einer Seite, die von einer anderen Website stammen, etwa Werbung und Teilen-Buttons, bekommen keine Cookies, die sie über Websites hinweg teilen könnten.",
         "hint_help": "So können sie dich nicht von Website zu Website wiedererkennen; ein Cookie, das so ein Teil nur für diese eine Website behält, ist erlaubt. Websites, die dich immer nur weiterleiten, verlieren, was sie gespeichert haben. Eine eingebettete Anmeldung oder Kommentarspalte kann dich um ihre Cookies bitten. Gilt für alle Profile, nicht für Seiten in der Web-Engine des Systems.",
         "refused": "Chromium hat die Änderung nicht übernommen (eine Erweiterung oder Richtlinie bestimmt sie), daher bleibt die Einstellung, wie sie war."
+      },
+      "direct": {
+        "label": "Meine Netzwerkadressen bei Anrufen verbergen",
+        "hint": "Ein Anruf oder eine andere Direktverbindung nimmt denselben Weg wie der Rest des Browsers. So erfährt eine Website deine Adresse hinter einem VPN nicht.",
+        "hint_help": "Eine Website bekommt auch keine Adresse aus deinem lokalen Netzwerk. Ein Anruf zwischen zwei Geräten im selben Netzwerk läuft dann eventuell über einen Vermittlungsserver, was langsamer sein kann. Gilt für alle Profile und für Verbindungen, die ab jetzt aufgebaut werden."
       }
     },
     "told": {
