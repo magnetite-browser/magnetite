@@ -978,6 +978,12 @@ export interface SearchResult {
   favicon?: string | null;
 }
 
+/** The visited site the typed text is the start of (`Autofill` in crates/app/src/state/search.rs): `text` completes the input, `url` is the site's start page. */
+export interface Autofill {
+  text: string;
+  url: string;
+}
+
 /** One visit in the history (`history.rs` in the app). */
 export interface Visit {
   id: Id;
@@ -1047,7 +1053,7 @@ interface Replies {
   /** `error`: why these keys cannot be a shortcut; nothing changed. */
   set_shortcut: { error?: string };
   set_space_shortcut: { error?: string };
-  search: { results: SearchResult[] };
+  search: { results: SearchResult[]; autofill?: Autofill };
   archive: { items: ArchiveItem[] };
   history: { items: Visit[] };
   make_default_browser: { default_browser: DefaultBrowser };

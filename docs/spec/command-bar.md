@@ -38,7 +38,8 @@ visits only, and opens every pick in a mini window (`mini-window.md`).
 
 Results appear while typing, in this order:
 
-1. **Address or search**: `Open <input>` or `Search for "<input>"`.
+1. **Address or search**: `Open <site>` when the input completes to a
+   visited site (below), then `Open <input>` or `Search for "<input>"`.
 2. **Tabs**: the tabs of all spaces, pinned and Today, and the favorites.
    A pick shows that tab, switching space if needed, instead of opening a
    second copy. In split mode the tab joins the split.
@@ -84,6 +85,27 @@ Cmd+Enter is Ctrl+Enter.
 
 A right-click in the input shows the usual text menu (Undo, Cut, Copy,
 Paste, Select All).
+
+## Completing a site
+
+Typing the start of a site's host fills in the rest of it, selected, when
+the current space's profile has visited the site (`history.md`): `git`
+becomes `github.com` and Enter opens `https://github.com/`, the site's
+start page, never one of the pages visited there. Of several sites, the
+one with the most visits is filled in; on a tie, the one visited last. The
+`www.` of a host need not be typed, and the start page keeps the scheme
+and host the site was visited with (`http://www.example.org/`).
+
+- Typing on along the filled-in text keeps it; any other character
+  replaces it. Right arrow puts the caret behind it, to type on after the
+  host (`github.com/`).
+- Backspace or Delete removes it, and the input as typed stays. Pasted text
+  and text from an input method are not completed.
+- Text with a space or a `/` is not completed: it is past the host.
+- The input as typed stays the next result: Down and Enter still search
+  for `git`. The start page is not listed again under History.
+- Nothing is completed in a space of a private profile, which leaves no
+  history, nor in a site search.
 
 ## Addresses and search
 

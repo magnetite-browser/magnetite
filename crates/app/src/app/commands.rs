@@ -2004,7 +2004,7 @@ impl MagnetiteApp {
                 }));
             }
             UiCommand::Search { query } => {
-                return Ok(json!({ "results": self.with_state(|s| s.search(&query)) }));
+                return Ok(json!(self.with_state(|s| s.search(&query))));
             }
             UiCommand::History { query } => {
                 let q = query.to_lowercase();

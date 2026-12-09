@@ -315,7 +315,7 @@ mod tests {
         let ui = serde_json::to_value(s.ui_state(&[])).unwrap();
         assert!(ui["private_space"].is_null());
         assert!(!ui["sidebar"].to_string().contains("secret"));
-        assert_eq!(s.search("secret").len(), 0);
+        assert_eq!(s.search("secret").results.len(), 0);
         assert_eq!(s.window_for_space(&private), ShowIn::Here);
 
         // Going to it there moves it over; the window it was in goes on
@@ -433,7 +433,7 @@ mod tests {
         assert!(ui["private_space"].is_null());
         assert!(!ui["sidebar"].to_string().contains("secret"));
         assert!(s.listed_spaces().all(|sp| sp.id != private));
-        assert_eq!(s.search("secret").len(), 0);
+        assert_eq!(s.search("secret").results.len(), 0);
         // Still open: the tab and its profile are in use.
         assert!(s.in_private_space(&tab));
         assert_eq!(s.release_private_profiles(), [] as [String; 0]);
@@ -442,7 +442,7 @@ mod tests {
         assert_eq!(s.open_private_space(false), private);
         assert!(s.listed_spaces().any(|sp| sp.id == private));
         assert_eq!(s.ui_state(&[]).private_space, Some(private.as_str()));
-        assert_eq!(s.search("secret").len(), 1);
+        assert_eq!(s.search("secret").results.len(), 1);
     }
 
     #[test]

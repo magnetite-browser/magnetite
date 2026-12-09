@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TIMEZONES } from "./DevBar";
 import { Favicon } from "./Favicon";
 import { Arrow, Command as CommandIcon } from "./Icons";
-import { IS_MAC, findTab, findTabInSpace, hostOf, profileName, send, type Command, type DevServer, type PaletteMode, type SearchResult, type Side, type SiteSearch, type UiState } from "./bridge";
+import { IS_MAC, findTab, findTabInSpace, hostOf, profileName, send, type Command, type DevServer, type Autofill, type PaletteMode, type SearchResult, type Side, type SiteSearch, type UiState } from "./bridge";
 import { useDismiss } from "./dismiss";
 import { rich, t } from "./i18n";
 import type { English } from "./i18n/english.gen";
@@ -11,7 +11,7 @@ import type { English } from "./i18n/english.gen";
  * A row of the palette. `keepOpen`: the pick ends the palette itself, because
  * another opens in its place or it has more to send before the page goes.
  * `peek`: what ⇧Enter opens as a peek instead. `typed`: the row is the input
- * itself (open or search it), not a page of its own.
+ * itself (open or search it, or the site it completes to), not a page of its own.
  */
 type Item =
   | (SearchResult & { run: () => void; peek?: string })
@@ -155,6 +155,9 @@ function splitPlaceholder(side: Side | undefined): string {
   return t("commandBar.input.split_beside");
 }
 
+/** The page `url` names, as the history counts pages (`page_of` in crates/app/src/state/history.rs): no `#…`, no trailing slash. */
+const pageOf = (url: string) => url.replace(/#.*$/s, "").replace(/\/$/, "");
+
 /** `url` on a result's second line: without `https://` and `www.`, and without a lone "/" at the end. */
 const shortAddress = (url: string) => url.replace(/^https:\/\//, "").replace(/^www\./, "").replace(/^([^/?#]*)\/$/, "$1");
 
@@ -200,7 +203,8 @@ function isLoopback(input: string): boolean {
  * else the active space; `quick` (the quick search from anywhere) opens an
  * address, search, bookmark or visit in a mini window and lists nothing
  * else. A site search keyword followed by a space or Tab turns into a chip:
- * what is typed then searches that site.
+ * what is typed then searches that site. Typing the start of a visited site's
+ * host fills in the rest, selected (`Autofill`): Enter opens its start page.
  */
 export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpenArchive, onOpenSettings }: { mode: PaletteMode; state: UiState; profileFor?: string | null; splitSide?: Side; onClose: () => void; onOpenArchive: () => void; onOpenSettings: () => void }) {
   const activeTab = state.active_tab ? findTab(state, state.active_tab) : null;
@@ -209,6 +213,10 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
   // The site search the chip shows; `query` is then what to search there.
   const [site, setSite] = useState<SiteSearch | null>(null);
   const [results, setResults] = useState<SearchResult[]>([]);
+  const [autofill, setAutofill] = useState<Autofill | null>(null);
+  // Whether the input last changed by typing a character: only that completes
+  // a site's address, so Backspace, pasting or composing never brings one back.
+  const [typing, setTyping] = useState(false);
   const [selected, setSelected] = useState(0);
   // Whether Up or Down chose the selected row: the input then shows its address.
   const [byKeys, setByKeys] = useState(false);
@@ -240,12 +248,15 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
     const q = query.trim();
     if (naming || site || !q) {
       setResults([]);
+      setAutofill(null);
       return;
     }
     let cancelled = false;
     const timer = setTimeout(() => {
       send({ cmd: "search", query: q }).then((r) => {
-        if (!cancelled) setResults(r.results ?? []);
+        if (cancelled) return;
+        setResults(r.results ?? []);
+        setAutofill(r.autofill ?? null);
       });
     }, 120);
     return () => {
@@ -255,6 +266,9 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
   }, [query, naming, site]);
 
   const q = query.trim();
+  // The site the typed text completes to. An answer to an earlier query
+  // still counts while the input is the start of it: typing along it keeps it.
+  const fill = typing && !naming && !site && autofill && query && !/[\s/]/.test(query) && autofill.text.startsWith(query.toLowerCase()) ? autofill : null;
   const items: Item[] = [];
   const groups: { label: string; items: Item[] }[] = [];
   /** Open `url` (typed input, or an address) as this palette's mode asks. */
@@ -288,7 +302,9 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
     for (const g of groups) items.push(...g.items);
   } else {
     const top: Item[] = [];
-    if (q) {
+    if (fill) top.push({ kind: "url", title: t("commandBar.results.open_address", { address: fill.text }), url: fill.url, peek: fill.url, typed: true, run: () => open(fill.url) });
+    // Below the completed site, the input as typed: Down and Enter still search for it.
+    if (q && fill?.text !== q.toLowerCase()) {
       top.push({ kind: "url", title: opensAsAddress(q) ? t("commandBar.results.open_address", { address: q }) : t("commandBar.results.search_for", { query: q }), url: q, peek: q, typed: true, run: () => open(q) });
     }
     const actions: Item[] = [];
@@ -305,7 +321,8 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
     }
     const tabs: Item[] = results.filter((r) => r.kind === "tab" && !quick).map((r) => ({ ...r, run: () => send(mode === "split" ? { cmd: "add_split", id: r.id, side: splitSide } : { cmd: "activate_tab", id: r.id }) }));
     const saved: Item[] = results.filter((r) => r.kind === "bookmark").map((r) => ({ ...r, peek: r.url, run: () => (quick || isolated ? open(r.url) : send({ cmd: "open_bookmark", id: r.id })) }));
-    const visited: Item[] = results.filter((r) => r.kind === "history").map((r) => ({ ...r, peek: r.url, run: () => open(r.url) }));
+    // The completed site's start page is the first row already.
+    const visited: Item[] = results.filter((r) => r.kind === "history" && !(fill && pageOf(r.url) === pageOf(fill.url))).map((r) => ({ ...r, peek: r.url, run: () => open(r.url) }));
     const archived: Item[] = results.filter((r) => r.kind === "archived" && !quick).map((r) => ({ ...r, run: () => send({ cmd: "restore_archived", id: r.id }) }));
     // What listens on this computer's ports: by project, port, or "local".
     const lower = q.toLowerCase();
@@ -330,12 +347,20 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
   const current = items[sel];
   // What the input shows instead of the typed text: editing it types anew.
   const shown = byKeys ? addressOf(current) : null;
+  // The typed text and the rest of the completed site, unless the arrow keys chose another row.
+  const completed = fill && (sel === 0 || !byKeys) ? query + fill.text.slice(query.length) : query;
   // A site search keyword typed whole: Tab starts its search.
   const keyword = site || shown ? undefined : sites.find((s) => s.keyword === q.toLowerCase());
 
   useEffect(() => {
     list.current?.querySelector<HTMLElement>("[data-selected]")?.scrollIntoView({ block: "nearest" });
   }, [sel, results]);
+
+  // The filled-in rest stays selected: typing on replaces it, Backspace removes it.
+  // Only when it changes, so a caret moved to accept it stays where it is.
+  useLayoutEffect(() => {
+    if (completed !== query) input.current?.setSelectionRange(query.length, completed.length);
+  }, [query, completed]);
 
   /**
    * Select row `i` when the pointer really moves over it. A row that appears
@@ -354,13 +379,14 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
     if (!(item.kind === "action" && item.keepOpen)) onClose();
   };
 
-  /** Typing: "keyword " (a known keyword and a space) becomes the chip. */
-  const onChange = (value: string) => {
+  /** Typing (`inserted`: a character typed): "keyword " (a known keyword and a space) becomes the chip. */
+  const onChange = (value: string, inserted: boolean) => {
     const found = site ? null : siteSearchOf(value, sites);
     if (found) {
       setSite(found.site);
       setQuery(found.query);
     } else setQuery(value);
+    setTyping(inserted);
     setSelected(0);
     setByKeys(false);
   };
@@ -426,9 +452,9 @@ export function CommandBar({ mode, state, profileFor, splitSide, onClose, onOpen
         <input
           ref={input}
           aria-label={t("commandBar.input.label")}
-          value={shown ?? query}
+          value={shown ?? completed}
           placeholder={site ? t("commandBar.site_search.search", { site: site.name }) : mode === "new_space" ? t("commandBar.input.name_space") : mode === "new_profile" ? t("commandBar.input.name_profile") : mode === "split" ? splitPlaceholder(splitSide) : quick ? t("commandBar.input.quick") : isolated ? t("commandBar.input.isolated") : t("commandBar.input.default")}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => onChange(e.target.value, e.nativeEvent instanceof InputEvent && e.nativeEvent.inputType === "insertText")}
           onKeyDown={onKey}
           spellCheck={false}
         />

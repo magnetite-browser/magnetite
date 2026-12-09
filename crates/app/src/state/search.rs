@@ -1,7 +1,8 @@
-//! What the command bar finds for typed text: open tabs, bookmarks, the
-//! history and archived tabs, in that order.
+//! What the command bar finds for typed text: the visited site it is the
+//! start of, then open tabs, bookmarks, the history and archived tabs.
 
-use std::collections::HashSet;
+use std::cmp::Reverse;
+use std::collections::{HashMap, HashSet};
 
 use magnetite_core::{Id, SidebarNode};
 use serde::Serialize;
@@ -30,6 +31,26 @@ pub struct SearchResult {
     pub favicon: Option<String>,
 }
 
+/// The visited site typed text is the start of: the command bar fills in
+/// the rest of its address, and Enter opens its start page.
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct Autofill {
+    /// The typed text completed: the site's host (and port), without
+    /// `www.` unless that was typed.
+    pub text: String,
+    /// The site's start page, with the scheme and host it was visited
+    /// with: `http://www.example.org/`.
+    pub url: String,
+}
+
+/// What the command bar finds for typed text.
+#[derive(Debug, Default, Serialize, PartialEq, Eq)]
+pub struct Found {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub autofill: Option<Autofill>,
+    pub results: Vec<SearchResult>,
+}
+
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum ResultKind {
@@ -39,17 +60,28 @@ pub enum ResultKind {
     Archived,
 }
 
+/// The scheme and host (with port) of a visited page's address:
+/// `("https", "www.example.org")`.
+fn site_of(url: &str) -> Option<(&str, &str)> {
+    let (scheme, rest) = url.split_once("://")?;
+    let authority = rest.split(['/', '?', '#']).next()?;
+    let host = authority.rsplit('@').next()?;
+    (!host.is_empty()).then_some((scheme, host))
+}
+
 impl AppState {
     /// Tabs, bookmarks, visits and archived tabs whose title or address
-    /// holds `query` (ignoring case), tabs first. Visits are those of the
-    /// profile in front; a visited page that is open as a tab or listed as
-    /// a bookmark already is left out, and each page shows once, at its
-    /// newest visit.
-    pub fn search(&self, query: &str) -> Vec<SearchResult> {
+    /// holds `query` (ignoring case), tabs first, and the visited site it
+    /// completes to (`autofill`). Visits are those of the profile in front;
+    /// a visited page that is open as a tab or listed as a bookmark already
+    /// is left out, and each page shows once, at its newest visit.
+    pub fn search(&self, query: &str) -> Found {
         let q = query.trim().to_lowercase();
         if q.is_empty() {
-            return Vec::new();
+            return Found::default();
         }
+        let profile = self.shown_history_profile();
+        let autofill = self.autofill(&q, &profile);
         let hit = |title: &str, url: &str| {
             title.to_lowercase().contains(&q) || url.to_lowercase().contains(&q)
         };
@@ -103,7 +135,6 @@ impl AppState {
             .iter()
             .map(|r| page_of(&r.url).to_string())
             .collect();
-        let profile = self.shown_history_profile();
         let visits = (self.history.newest(&profile))
             .filter(|v| hit(&v.title, &v.url))
             .filter(|v| shown.insert(page_of(&v.url).to_string()))
@@ -123,7 +154,44 @@ impl AppState {
             }
         }
         results.truncate(MAX_RESULTS);
-        results
+        Found { autofill, results }
+    }
+
+    /// The site `q` (lowercase) is the start of: of the sites visited in
+    /// `profile` whose host starts with it, with or without `www.`, the one
+    /// with the most visits, on a tie the one visited last. None for text
+    /// with a space or a `/`: that is past the host.
+    fn autofill(&self, q: &str, profile: &str) -> Option<Autofill> {
+        if q.contains(|c: char| c.is_whitespace() || c == '/') {
+            return None;
+        }
+        // Per site: its visits, how recent the newest is (0: newest of all)
+        // and the completed text.
+        let mut sites: HashMap<(&str, &str), (usize, Reverse<usize>, &str)> = HashMap::new();
+        for (age, visit) in self.history.newest(profile).enumerate() {
+            let Some((scheme, host)) = site_of(&visit.url) else {
+                continue;
+            };
+            let bare = host.strip_prefix("www.").unwrap_or(host);
+            let text = if bare.starts_with(q) {
+                bare
+            } else if host.starts_with(q) {
+                host
+            } else {
+                continue;
+            };
+            sites
+                .entry((scheme, host))
+                .or_insert((0, Reverse(age), text))
+                .0 += 1;
+        }
+        let ((scheme, host), (_, _, text)) = sites
+            .into_iter()
+            .max_by_key(|&(_, (visits, newest, _))| (visits, newest))?;
+        Some(Autofill {
+            text: text.to_string(),
+            url: format!("{scheme}://{host}/"),
+        })
     }
 }
 
@@ -156,6 +224,7 @@ mod tests {
         }
         let found: Vec<(ResultKind, String)> = s
             .search("EXAMPLE.org")
+            .results
             .into_iter()
             .map(|r| (r.kind, r.url))
             .collect();
@@ -170,7 +239,7 @@ mod tests {
             visits,
             ["https://example.org/only", "https://example.org/old#x"]
         );
-        assert_eq!(s.search("  "), []);
+        assert_eq!(s.search("  "), Found::default());
     }
 
     #[test]
@@ -181,6 +250,7 @@ mod tests {
         s.history.record("https://work.example/", "", &work, 2);
         let found = |s: &AppState| {
             s.search(".example")
+                .results
                 .into_iter()
                 .map(|r| r.url)
                 .collect::<Vec<_>>()
@@ -197,8 +267,49 @@ mod tests {
             s.history
                 .record(&format!("https://visited.example/{i}"), "", "", i);
         }
-        let found = s.search("visited");
+        let found = s.search("visited").results;
         assert_eq!(found.len(), MAX_HISTORY);
         assert_eq!(found[0].url, "https://visited.example/19", "newest first");
+    }
+
+    #[test]
+    fn typed_text_completes_to_the_most_visited_site() {
+        let mut s = state();
+        for (url, at) in [
+            ("https://github.com/a/b", 1),
+            ("https://github.com/", 2),
+            ("https://github.com/c", 3),
+            ("https://gitlab.com/x", 4),
+            ("http://www.git-scm.com/docs", 5),
+            ("https://code.example/", 6),
+            ("https://codeberg.example/", 7),
+        ] {
+            s.history.record(url, "", "", at);
+        }
+        let fill = |q| {
+            let a = s.search(q).autofill?;
+            Some((a.text, a.url))
+        };
+        let site = |text: &str, url: &str| Some((text.to_string(), url.to_string()));
+        assert_eq!(fill("Git"), site("github.com", "https://github.com/"));
+        assert_eq!(fill("gitl"), site("gitlab.com", "https://gitlab.com/"));
+        assert_eq!(
+            fill("github.com"),
+            site("github.com", "https://github.com/")
+        );
+        // A `www.` site completes with or without it, and keeps its scheme.
+        assert_eq!(fill("git-"), site("git-scm.com", "http://www.git-scm.com/"));
+        assert_eq!(
+            fill("www.g"),
+            site("www.git-scm.com", "http://www.git-scm.com/")
+        );
+        assert_eq!(
+            fill("code"),
+            site("codeberg.example", "https://codeberg.example/"),
+            "a tie: the newer"
+        );
+        assert_eq!(fill("hub"), None, "only the start of the host");
+        assert_eq!(fill("github.com/a"), None);
+        assert_eq!(fill("git hub"), None);
     }
 }

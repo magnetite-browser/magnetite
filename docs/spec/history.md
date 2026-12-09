@@ -55,7 +55,8 @@ search with it. In a space of a private profile, and in the private space,
 the view is empty and says that such pages leave no history.
 
 The command bar finds the visits of the current space's profile too, below
-tabs and bookmarks (`command-bar.md`).
+tabs and bookmarks, and completes the start of a visited site's host
+(`command-bar.md`, "Completing a site").
 
 ## How long visits stay
 
