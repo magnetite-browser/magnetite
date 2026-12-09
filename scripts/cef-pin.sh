@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Pins magnetite-cef's newest build of the CEF version pinned now, once it is
 # built on a newer Chromium version of the branch (docs/design/security.md,
-# "Chromium's security fixes") or built again with changes of magnetite-cef's
-# own (a later revision, 156.0.31-21 after -20): RELEASE, NAME and the
-# SHA-256s in scripts/cef.sh, and the release and Chromium version that
-# THIRD_PARTY_NOTICES.md and docs/legal/license-compatibility.md name. Every
-# archive is downloaded and its attestation checked first (magnetite-cef's
-# README, "Checking a release"). Another CEF version needs its Rust bindings
-# (ADR-0001, "Our fork") and is pinned by hand.
+# "Chromium's security fixes") or built again on the same one (a later
+# revision, 156.0.31-21 after -20, as for a change of magnetite-cef's own):
+# RELEASE, NAME and the SHA-256s in scripts/cef.sh, and the release and
+# Chromium version that THIRD_PARTY_NOTICES.md and
+# docs/legal/license-compatibility.md name. Every archive is downloaded and
+# its attestation checked first (magnetite-cef's README, "Checking a
+# release"). Another CEF version needs its Rust bindings (ADR-0001, "Our
+# fork") and is pinned by hand.
 #
 #   scripts/cef-pin.sh        # pin it in this tree
 #   scripts/cef-pin.sh --pr   # pin it on the branch build/cef-<release> and open a pull request
@@ -39,7 +40,8 @@ cd "$ROOT"
 # Pinned now: 156.0.31-13 and 156.0.31+ge603d97+chromium-156.0.8078.126.
 old_release="$(sed -n 's/^RELEASE=//p' scripts/cef.sh)"
 old="$(sed -n 's/^NAME="cef_binary_\(.*\)"$/\1/p' scripts/cef.sh)"
-[[ -n $old_release && $old == *+chromium-*.*.*.* ]] || die "no RELEASE or NAME in scripts/cef.sh"
+[[ $old_release =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?$ && $old == *+chromium-*.*.*.* ]] ||
+  die "no RELEASE (like 156.0.31-20) or NAME in scripts/cef.sh"
 cef="${old%%+chromium-*}"
 old_chromium="${old##*+chromium-}"
 
@@ -61,7 +63,7 @@ read -r release chromium commit <<<"${pick:-- - -}"
 revision() { if [[ $1 == *-* ]]; then echo "${1##*-}"; else echo 1; fi; }
 if [[ $chromium != - ]] && newer "$chromium" "$old_chromium"; then
   change=chromium
-elif [[ $chromium == "$old_chromium" ]] && (($(revision "$release") > $(revision "$old_release"))); then
+elif [[ $chromium == "$old_chromium" ]] && ((10#$(revision "$release") > 10#$(revision "$old_release"))); then
   change=cef
 else
   echo "up to date: $old_release (Chromium $old_chromium) is the newest build of CEF ${cef%%+*}"
