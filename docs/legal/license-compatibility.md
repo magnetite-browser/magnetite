@@ -74,7 +74,7 @@ and arm64 (`TARGETS` in the script). `cargo deny check licenses` passes.
 
 | Binary | Crates | Licences |
 |---|---|---|
-| `magnetite` and `magnetite-helper` (one crate, same dependencies) | 131 | 84 MIT/Apache dual, 10 MIT, 15 Unicode-3.0 (ICU4X), 3 BSD-3-Clause, 3 ISC, 3 CC0-1.0, 1 Zlib, 1 CDLA-Permissive-2.0 (`webpki-roots`), 1 `Apache-2.0 AND ISC` (`ring`), 1 `(MIT OR Apache-2.0) AND Unicode-3.0`, 9 others offering MIT |
+| `magnetite` and `magnetite-helper` (one crate, same dependencies) | 185 | 112 MIT/Apache dual, 22 MIT, 15 Unicode-3.0 (ICU4X), 3 BSD-3-Clause, 3 ISC, 3 CC0-1.0, 2 Apache-2.0, 2 BSD-3-Clause/Apache dual, 1 Zlib, 1 MPL-2.0 (`adblock`), 1 CDLA-Permissive-2.0 (`webpki-roots`), 2 AND expressions of ISC, Apache-2.0, MIT and BSD-3-Clause (`aws-lc-rs`, `aws-lc-sys`), 1 `(MIT OR Apache-2.0) AND Unicode-3.0`, 17 others offering MIT |
 | `magnetite-import` (not distributed today) | 23 | all MIT or MIT/Apache dual; a subset of the app's crates |
 
 Platform-only crates: `objc2*`, `block2` and `libloading` on macOS;
@@ -93,11 +93,11 @@ expressions ship every text.
 | Licence | Verdict | Duty |
 |---|---|---|
 | MIT, ISC, BSD-3-Clause, Zlib, BSL-1.0 | compatible with obligations | keep copyright line and licence text with binaries |
-| Apache-2.0 (`sync_wrapper`, BoringSSL code in `ring`) | compatible with obligations | licence copy; keep notices; ship NOTICE files (none of our crates has one). The patent clause only ends the patent licence of someone who sues over patents in that code. That is a condition on the recipient, not a restriction on the EUPL. |
+| Apache-2.0 (`flatbuffers`, `gethostname`, AWS-LC code in `aws-lc-sys`) | compatible with obligations | licence copy; keep notices; ship NOTICE files (none of our crates has one). The patent clause only ends the patent licence of someone who sues over patents in that code. That is a condition on the recipient, not a restriction on the EUPL. |
 | Unicode-3.0 (ICU4X, `unicode-normalization`) | compatible with obligations | notice "with all copies … or in associated Documentation" |
 | CDLA-Permissive-2.0 (`webpki-roots`, Mozilla's CA list) | compatible with obligations | data licence: share "the text of this agreement with the shared Data" (§2.1); results of using the data are unrestricted (§3.1) |
 | CC0-1.0 (`bip39`, `bitcoin_hashes`, `hex-conservative`) | compatible | none |
-| MPL-2.0 | allowed by `deny.toml`, none shipped today | if one ships: name where its source is (crates.io), MPL-2.0 §3.2 |
+| MPL-2.0 (`adblock`) | compatible with obligations | name where its source is (crates.io), MPL-2.0 §3.2; `THIRD_PARTY_NOTICES.md` does |
 | GPL, LGPL, AGPL | denied by `deny.toml` | policy confirmed; no change needed |
 
 **Rust standard library.** It is compiled into every Rust binary: MIT OR

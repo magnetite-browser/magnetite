@@ -12,6 +12,12 @@ updates:
         patterns: ["cef", "cef-dll-sys"]
       cargo:
         patterns: ["*"]
+    ignore:
+      # Moves with webview2-com, by hand: our WebView2 code passes its COM
+      # types, so both must be built on the same `windows` version
+      # (crates/engine/Cargo.toml).
+      - dependency-name: windows
+        versions: [">= 0.63"]
 
   - package-ecosystem: npm
     directory: /crates/ui/web
