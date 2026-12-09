@@ -246,6 +246,16 @@ export function SettingsPage() {
           <Toggle label={t("settings.general.windows.panel_autoclose.label")} hint={t("settings.general.windows.panel_autoclose.hint")} checked={settings.panel_autoclose} onChange={(v) => update({ panel_autoclose: v })} />
           <Toggle label={t("settings.general.windows.auto_pip.label")} hint={t("settings.general.windows.auto_pip.hint")} checked={settings.auto_pip} onChange={(v) => update({ auto_pip: v })} />
           </Group>
+          <Group title={t("settings.general.sidebar.title")}>
+          <Field side label={t("settings.general.sidebar.library.label")} hint={t("settings.general.sidebar.library.hint")}>
+            <select className="field" value={settings.library_opens} onChange={(e) => update({ library_opens: e.target.value as Settings["library_opens"] })}>
+              <option value="archive">{t("settings.general.sidebar.library.archive")}</option>
+              <option value="downloads">{t("settings.general.sidebar.library.downloads")}</option>
+              <option value="bookmarks">{t("settings.general.sidebar.library.bookmarks")}</option>
+              <option value="history">{t("settings.general.sidebar.library.history")}</option>
+            </select>
+          </Field>
+          </Group>
           <Group title={t("settings.general.downloads.title")}>
             {/* Each sends its own part only: the other one may be newer than this page knows. */}
             <DownloadFolder folder={settings.downloads.folder} missing={info.download_folder_missing} reset={() => send({ cmd: "set_settings", settings: { downloads: { folder: "" } } }).then(reload)} chosen={reload} />
@@ -350,14 +360,6 @@ export function SettingsPage() {
                 <button key={order} data-on={settings.tab_order === order || undefined} aria-pressed={settings.tab_order === order} onClick={() => update({ tab_order: order })}>{label}</button>
               ))}
             </div>
-          </Field>
-          <Field side label={t("settings.tabs.getting_around.library.label")} hint={t("settings.tabs.getting_around.library.hint")}>
-            <select className="field" value={settings.library_opens} onChange={(e) => update({ library_opens: e.target.value as Settings["library_opens"] })}>
-              <option value="archive">{t("settings.tabs.getting_around.library.archive")}</option>
-              <option value="downloads">{t("settings.tabs.getting_around.library.downloads")}</option>
-              <option value="bookmarks">{t("settings.tabs.getting_around.library.bookmarks")}</option>
-              <option value="history">{t("settings.tabs.getting_around.library.history")}</option>
-            </select>
           </Field>
           </Group>
         </>

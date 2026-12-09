@@ -137,7 +137,8 @@ pub struct Settings {
     pub chromium_pins_seen: HashMap<String, Vec<String>>,
     /// Look for a new release at start and every five hours (`update.rs`).
     pub check_updates: bool,
-    /// What a click on the sidebar's archive and downloads button opens.
+    /// What a click on the sidebar's library button opens; the button shows
+    /// that view's icon.
     pub library_opens: LibraryView,
     /// What New Tab opens (⌘T, the New Tab row, "+" → New Tab): the command
     /// bar, or the page an extension shows in place of Chromium's new tab
@@ -733,8 +734,8 @@ pub enum NewTabOpens {
     CommandBar,
 }
 
-/// A view behind the sidebar's archive and downloads button. While something
-/// downloads, a click opens Downloads whatever the setting says.
+/// A view behind the sidebar's library button. While something downloads, a
+/// click opens Downloads whatever the setting says.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum LibraryView {

@@ -40,6 +40,7 @@ A section's name has no "&": "Tabs and archive".
 
 - **General** has what belongs to no feature of its own: windows (several
   windows, the private space's own window, web panels, playing videos),
+  what a click on the sidebar's library button opens (`archive.md`),
   where downloads are saved (`downloads.md`), Magnetite's language, spell
   check and the languages websites are asked for, the quick search from
   anywhere and the welcome page.
@@ -61,8 +62,8 @@ A section's name has no "&": "Tabs and archive".
 - **Tabs and archive** has when tabs are archived and suspended, whether
   Clear keeps the tab you are on, how long the archive keeps them, what
   New Tab opens (only while an extension replaces the new tab page,
-  `extensions.md`), which end of Today new tabs go to, the order of
-  Ctrl+Tab and what the archive button opens.
+  `extensions.md`), which end of Today new tabs go to and the order of
+  Ctrl+Tab.
 - **Spaces** lists the spaces and has a page for each space (below).
 - **Profiles**, **Favorites** and **Bookmarks** are below too.
 - **Permissions** has the order of cameras and of microphones, and lists

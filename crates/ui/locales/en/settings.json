@@ -146,6 +146,17 @@
         "hint": "When you leave a tab with a playing video, it continues in a floating picture-in-picture window. Coming back puts it into the page again."
       }
     },
+    "sidebar": {
+      "title": "Sidebar",
+      "library": {
+        "label": "Clicking the library button opens",
+        "hint": "The button at the bottom left of the sidebar shows the icon of what a click opens; resting on it shows bookmarks, history, downloads and the archive. While a download runs, a click opens downloads.",
+        "archive": "the archive",
+        "downloads": "downloads",
+        "bookmarks": "bookmarks",
+        "history": "history"
+      }
+    },
     "downloads": {
       "title": "Downloads",
       "folder": {
@@ -316,14 +327,6 @@
         "hint_help": "By last use: hold {ctrl} and press Tab again to go further back.",
         "recent": "By last use",
         "sidebar": "In sidebar order"
-      },
-      "library": {
-        "label": "Clicking the archive button opens",
-        "hint": "The button at the bottom left of the sidebar; resting on it shows bookmarks, history, downloads and the archive. While a download runs, a click opens downloads.",
-        "archive": "the archive",
-        "downloads": "downloads",
-        "bookmarks": "bookmarks",
-        "history": "history"
       }
     }
   },

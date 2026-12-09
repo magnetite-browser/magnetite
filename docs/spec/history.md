@@ -37,7 +37,7 @@ followed, an address typed, a page restored when its tab loads again.
 The history view replaces the sidebar, like the archive. It opens from:
 
 - the footer button: rest on it and choose "History", or make history what
-  a click opens (Settings → Tabs and archive);
+  a click opens (Settings → General → Sidebar);
 - History → Show History in the menu bar, or `Cmd+Y`;
 - the command "Open history".
 

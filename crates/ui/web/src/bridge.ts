@@ -401,7 +401,7 @@ export interface Settings {
   pinned_extensions: string[];
   /** Look for a new release at start and every five hours. */
   check_updates: boolean;
-  /** What a click on the sidebar's archive and downloads button opens. */
+  /** What a click on the sidebar's library button opens, and the icon it shows (Settings → General). */
   library_opens: LibraryView;
   /** What New Tab opens: the command bar, or the page of the extension that replaces the new tab page in the space's profile (the command bar where there is none). */
   new_tab_opens: "command_bar" | "extension";
@@ -464,7 +464,7 @@ export interface DeviceConfig {
   save_data: boolean | null;
 }
 
-/** A full-height view behind the sidebar's archive and downloads button. */
+/** A full-height view behind the sidebar's library button. */
 export type LibraryView = "archive" | "downloads" | "bookmarks" | "history";
 
 /** A keyword, a space and a query in the command bar search `url` (`%s`: the query). */

@@ -146,6 +146,17 @@
         "hint": "Verlässt du einen Tab mit einem laufenden Video, läuft es in einem schwebenden Bild-in-Bild-Fenster weiter. Kehrst du zurück, wandert es wieder in die Seite."
       }
     },
+    "sidebar": {
+      "title": "Seitenleiste",
+      "library": {
+        "label": "Ein Klick auf die Bibliothekstaste öffnet",
+        "hint": "Die Taste unten links in der Seitenleiste zeigt das Symbol dessen, was ein Klick öffnet; beim Darüberfahren zeigt sie Lesezeichen, Verlauf, Downloads und Archiv. Während ein Download läuft, öffnet ein Klick die Downloads.",
+        "archive": "das Archiv",
+        "downloads": "die Downloads",
+        "bookmarks": "die Lesezeichen",
+        "history": "den Verlauf"
+      }
+    },
     "downloads": {
       "title": "Downloads",
       "folder": {
@@ -316,14 +327,6 @@
         "hint_help": "Nach letzter Nutzung: Halte {ctrl} gedrückt und drücke erneut Tab, um weiter zurückzugehen.",
         "recent": "Nach letzter Nutzung",
         "sidebar": "In Reihenfolge der Seitenleiste"
-      },
-      "library": {
-        "label": "Ein Klick auf die Archivtaste öffnet",
-        "hint": "Die Taste unten links in der Seitenleiste; beim Darüberfahren zeigt sie Lesezeichen, Verlauf, Downloads und Archiv. Während ein Download läuft, öffnet ein Klick die Downloads.",
-        "archive": "das Archiv",
-        "downloads": "die Downloads",
-        "bookmarks": "die Lesezeichen",
-        "history": "den Verlauf"
       }
     }
   },

@@ -709,7 +709,6 @@ button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
    a labelled menu just above it, so the spaces stay in view. */
 .library { position: relative; flex: none; }
 .library > .ib { position: relative; }
-.library-mini { width: 20px; height: 20px; overflow: visible; }
 .library-pop { position: absolute; left: -4px; bottom: calc(100% + 4px); z-index: 40; display: grid; gap: 2px; min-width: 172px; padding: 4px; border-radius: 11px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 12px 32px rgb(0 0 0 / calc(0.45 * var(--shade))); transform-origin: 20px 100%; opacity: 0; scale: 0.6; visibility: hidden; transition: opacity 120ms, scale 160ms, visibility 0s linear 160ms; }
 .library:hover .library-pop, .library:has(:focus-visible) .library-pop { opacity: 1; scale: 1; visibility: visible; transition: opacity 140ms 120ms, scale 180ms cubic-bezier(.2,.9,.3,1.2) 120ms, visibility 0s 120ms; }
 /* Bridges the gap to the button, so the pointer can travel up without closing the menu. */

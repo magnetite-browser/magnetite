@@ -409,7 +409,7 @@ export function App() {
       <CaptureToast />
       {edgeBox}
 
-      {/* Footer: archive and downloads left (one button), spaces centred, new right; the slim sidebar stacks them, with only the space in front */}
+      {/* Footer: the library button left, spaces centred, new right; the slim sidebar stacks them, with only the space in front */}
       <div className="footer flex h-12 shrink-0 items-center gap-1 px-2">
         <LibraryButton opens={state.settings.library_opens} keys={state.keys} onOpen={setPanel} menu={slimView ? openMenu : undefined} />
         <SpaceSwitcher spaces={state.sidebar.spaces} current={space.id} privateSpace={state.private_space} onMenu={spaceMenu} style={state.settings.appearance.space_switcher} slim={slimView} />

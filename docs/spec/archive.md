@@ -79,10 +79,12 @@ A restored tab returns to the top of Today in the space it came from, or in
 the current space if that space is gone. It becomes the active tab and its
 record leaves the archive.
 
-The footer button is shared with the bookmarks, the history and the
-downloads. A click opens the view chosen in Settings → Tabs and archive (the
-archive by default), or the downloads while a download runs; resting on the
-button offers all four and, below a line, Settings.
+The footer button, the library button, is shared with the bookmarks, the
+history and the downloads. A click opens the view chosen in Settings →
+General → Sidebar (the archive by default), or the downloads while a
+download runs, and the button shows that view's icon (the download's with a
+ring of its progress). Resting on the button offers all four and, below a
+line, Settings.
 
 The downloads have their own spec: [downloads.md](downloads.md).
 

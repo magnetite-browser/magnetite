@@ -8,7 +8,7 @@ all spaces at once.
 
 The footer button at the bottom left of the sidebar opens it: rest on the
 button and choose "Bookmarks", or make bookmarks what a click opens (Settings
-→ Tabs and archive). The command "Open bookmarks", Bookmarks → Show
+→ General → Sidebar). The command "Open bookmarks", Bookmarks → Show
 Bookmarks in the menu bar and `Cmd+B` do the same; a hidden sidebar is
 shown for it. The view takes the sidebar's place; the arrow at its top goes
 back.
