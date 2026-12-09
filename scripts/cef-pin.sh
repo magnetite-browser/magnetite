@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Pins magnetite-cef's newest build of the CEF version pinned now, once it is
 # built on a newer Chromium version of the branch (docs/design/security.md,
-# "Chromium's security fixes"): RELEASE, NAME and the SHA-256s in
-# scripts/cef.sh, and the release and Chromium version that
-# THIRD_PARTY_NOTICES.md and docs/legal/license-compatibility.md name. Every
-# archive is downloaded and its attestation checked first (magnetite-cef's
-# README, "Checking a release"). Another CEF version needs its Rust bindings
-# (ADR-0001, "Our fork") and is pinned by hand.
+# "Chromium's security fixes") or built again on the same one (a later
+# revision, 156.0.31-21 after -20, as for a change of magnetite-cef's own):
+# RELEASE, NAME and the SHA-256s in scripts/cef.sh, and the release and
+# Chromium version that THIRD_PARTY_NOTICES.md and
+# docs/legal/license-compatibility.md name. Every archive is downloaded and
+# its attestation checked first (magnetite-cef's README, "Checking a
+# release"). Another CEF version needs its Rust bindings (ADR-0001, "Our
+# fork") and is pinned by hand.
 #
 #   scripts/cef-pin.sh        # pin it in this tree
 #   scripts/cef-pin.sh --pr   # pin it on the branch build/cef-<release> and open a pull request
@@ -38,7 +40,8 @@ cd "$ROOT"
 # Pinned now: 156.0.31-13 and 156.0.31+ge603d97+chromium-156.0.8078.126.
 old_release="$(sed -n 's/^RELEASE=//p' scripts/cef.sh)"
 old="$(sed -n 's/^NAME="cef_binary_\(.*\)"$/\1/p' scripts/cef.sh)"
-[[ -n $old_release && $old == *+chromium-*.*.*.* ]] || die "no RELEASE or NAME in scripts/cef.sh"
+[[ $old_release =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?$ && $old == *+chromium-*.*.*.* ]] ||
+  die "no RELEASE (like 156.0.31-20) or NAME in scripts/cef.sh"
 cef="${old%%+chromium-*}"
 old_chromium="${old##*+chromium-}"
 
@@ -56,7 +59,13 @@ pick="$(jq -r --arg p "cef_binary_$cef+chromium-" --arg built "Built by https://
   | sort_by((.chromium | split(".") | map(tonumber)), (.tag | split("-")[1] // "1" | tonumber))
   | last // empty | "\(.tag) \(.chromium) \(.commit)"' <<<"$releases")"
 read -r release chromium commit <<<"${pick:-- - -}"
-if [[ $chromium == - ]] || ! newer "$chromium" "$old_chromium"; then
+# The revision of a release: 21 in 156.0.31-21, 1 without one.
+revision() { if [[ $1 == *-* ]]; then echo "${1##*-}"; else echo 1; fi; }
+if [[ $chromium != - ]] && newer "$chromium" "$old_chromium"; then
+  change=chromium
+elif [[ $chromium == "$old_chromium" ]] && ((10#$(revision "$release") > 10#$(revision "$old_release"))); then
+  change=cef
+else
   echo "up to date: $old_release (Chromium $old_chromium) is the newest build of CEF ${cef%%+*}"
   exit 0
 fi
@@ -180,11 +189,24 @@ git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
   push -q "https://github.com/$repo.git" "+HEAD:refs/heads/$branch"
 
 gitiles=https://chromium.googlesource.com/chromium/src
-body="## Problem
-
-Chromium $chromium has fixes that the pinned CEF build lacks ($old_release, Chromium $old_chromium): [$old_chromium..$chromium]($gitiles/+log/$old_chromium..$chromium). magnetite-cef released them as [$release](https://github.com/$cef_repo/releases/tag/$release)."
+release_link="[$release](https://github.com/$cef_repo/releases/tag/$release)"
+compare=""
 if [[ -n $old_commit && $commit != - && $commit != "$old_commit" ]]; then
-  body+=$'\n\n'"magnetite-cef's own code changed in between too: [${old_commit:0:7}..${commit:0:7}](https://github.com/$cef_repo/compare/$old_commit...$commit)."
+  compare="[${old_commit:0:7}..${commit:0:7}](https://github.com/$cef_repo/compare/$old_commit...$commit)"
+fi
+if [[ $change == chromium ]]; then
+  body="## Problem
+
+Chromium $chromium has fixes that the pinned CEF build lacks ($old_release, Chromium $old_chromium): [$old_chromium..$chromium]($gitiles/+log/$old_chromium..$chromium). magnetite-cef released them as $release_link."
+  if [[ -n $compare ]]; then body+=$'\n\n'"magnetite-cef's own code changed in between too: $compare."; fi
+elif [[ -n $compare ]]; then
+  body="## Problem
+
+The pinned CEF build ($old_release) lacks changes that magnetite-cef made since: $compare. magnetite-cef released them as $release_link, on the same Chromium $chromium."
+else
+  body="## Problem
+
+magnetite-cef built Chromium $chromium again as $release_link, a later revision than the pinned $old_release."
 fi
 body+="
 

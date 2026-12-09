@@ -12,8 +12,10 @@ This is an engineering review, not legal advice.
 ## Verdict
 
 Nothing found is incompatible with publishing Magnetite's source and binaries
-under the EUPL-1.2. Everything compiled into our own binaries is permissive.
-The copyleft code we ship (LGPL, MPL, APSL) lives inside the CEF library,
+under the EUPL-1.2. Everything compiled into our own binaries is permissive,
+except the ad blocker's `adblock` crate (MPL-2.0, copyleft per file only; the
+notices say where its source is). The other copyleft code we ship (LGPL,
+MPL, APSL) lives inside the CEF library,
 which keeps its own licences, and in one data file of the ad blocker
 (GPL-3.0, "Ad blocker's scriptlets"). We build the CEF library ourselves,
 with public changes ("CEF and Chromium").
@@ -22,8 +24,8 @@ Compatible does not mean free of duties. Two things must be done before the
 first binary release:
 
 1. **Ship the notice files in every package** (checklist below).
-   `THIRD_PARTY_NOTICES.md` contains the full MIT, BSD, ISC and Apache texts
-   with their copyright lines.
+   `THIRD_PARTY_NOTICES.md` contains the full MIT, BSD, ISC, Apache and MPL
+   texts with their copyright lines.
 2. **Corresponding source for the LGPL and MPL code in the CEF library**
    (FFmpeg, Blink's WebKit code, libusb, symphonia, Eigen, hunspell and
    others).
@@ -74,7 +76,7 @@ and arm64 (`TARGETS` in the script). `cargo deny check licenses` passes.
 
 | Binary | Crates | Licences |
 |---|---|---|
-| `magnetite` and `magnetite-helper` (one crate, same dependencies) | 131 | 84 MIT/Apache dual, 10 MIT, 15 Unicode-3.0 (ICU4X), 3 BSD-3-Clause, 3 ISC, 3 CC0-1.0, 1 Zlib, 1 CDLA-Permissive-2.0 (`webpki-roots`), 1 `Apache-2.0 AND ISC` (`ring`), 1 `(MIT OR Apache-2.0) AND Unicode-3.0`, 9 others offering MIT |
+| `magnetite` and `magnetite-helper` (one crate, same dependencies) | 185 | 112 MIT/Apache dual, 22 MIT, 15 Unicode-3.0 (ICU4X), 3 BSD-3-Clause, 3 ISC, 3 CC0-1.0, 2 Apache-2.0, 2 BSD-3-Clause/Apache dual, 1 Zlib, 1 MPL-2.0 (`adblock`), 1 CDLA-Permissive-2.0 (`webpki-roots`), 2 AND expressions of ISC, Apache-2.0, MIT and BSD-3-Clause (`aws-lc-rs`, `aws-lc-sys`), 1 `(MIT OR Apache-2.0) AND Unicode-3.0`, 17 others offering MIT |
 | `magnetite-import` (not distributed today) | 23 | all MIT or MIT/Apache dual; a subset of the app's crates |
 
 Platform-only crates: `objc2*`, `block2` and `libloading` on macOS;
@@ -85,19 +87,19 @@ shortest notice duty, and the notices file copies only the MIT text. That
 covers `MIT OR Apache-2.0`, `Zlib OR Apache-2.0 OR MIT`, `0BSD OR …`,
 `Unlicense OR MIT`, `Apache-2.0 OR ISC OR MIT` (`rustls`) and, for build tools,
 `… OR LGPL-2.1-or-later` (`r-efi`) and `Apache-2.0 WITH LLVM-exception OR …`.
-`ryu` (`Apache-2.0 OR BSL-1.0`) ships both texts; either option works. AND
-expressions ship every text.
+`moxcms` and `pxfm` (`BSD-3-Clause OR Apache-2.0`) ship both texts; either
+option works. AND expressions ship every text.
 
 **Verdicts.**
 
 | Licence | Verdict | Duty |
 |---|---|---|
-| MIT, ISC, BSD-3-Clause, Zlib, BSL-1.0 | compatible with obligations | keep copyright line and licence text with binaries |
-| Apache-2.0 (`sync_wrapper`, BoringSSL code in `ring`) | compatible with obligations | licence copy; keep notices; ship NOTICE files (none of our crates has one). The patent clause only ends the patent licence of someone who sues over patents in that code. That is a condition on the recipient, not a restriction on the EUPL. |
+| MIT, ISC, BSD-3-Clause, Zlib | compatible with obligations | keep copyright line and licence text with binaries |
+| Apache-2.0 (`flatbuffers`, `gethostname`, AWS-LC code in `aws-lc-sys`) | compatible with obligations | licence copy; keep notices; ship NOTICE files (none of our crates has one). The patent clause only ends the patent licence of someone who sues over patents in that code. That is a condition on the recipient, not a restriction on the EUPL. |
 | Unicode-3.0 (ICU4X, `unicode-normalization`) | compatible with obligations | notice "with all copies … or in associated Documentation" |
 | CDLA-Permissive-2.0 (`webpki-roots`, Mozilla's CA list) | compatible with obligations | data licence: share "the text of this agreement with the shared Data" (§2.1); results of using the data are unrestricted (§3.1) |
 | CC0-1.0 (`bip39`, `bitcoin_hashes`, `hex-conservative`) | compatible | none |
-| MPL-2.0 | allowed by `deny.toml`, none shipped today | if one ships: name where its source is (crates.io), MPL-2.0 §3.2 |
+| MPL-2.0 (`adblock`) | compatible with obligations | name where its source is (crates.io), MPL-2.0 §3.2; `THIRD_PARTY_NOTICES.md` does |
 | GPL, LGPL, AGPL | denied by `deny.toml` | policy confirmed; no change needed |
 
 **Rust standard library.** It is compiled into every Rust binary: MIT OR
@@ -233,7 +235,7 @@ plus CEF commit `e603d97dd5cb8b0e37d8f1daa2bc5c7eab1aa7a5`, which contains
 CEF's Chromium patches. Google's official tarballs are
 `chromium-<version>.tar.xz` (4.4 GB) and `…-lite.tar.xz` (2.0 GB) in
 `commondatastorage.googleapis.com/chromium-browser-official/`, but there is
-none for this version (checked 2026-12-08). For a version without one, we
+none for this version (checked 2026-12-09). For a version without one, we
 pack a full checkout of the tag (`gclient sync`, with all of its DEPS)
 ourselves. GitHub release files must stay under 2 GiB, so the full tarball
 cannot be a release asset.

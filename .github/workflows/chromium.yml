@@ -7,8 +7,9 @@
 # docs/design/security.md "Chromium's security fixes").
 #
 # Once magnetite-cef has released a build of the pinned CEF version on a
-# newer Chromium version (its own Chromium workflow starts those builds), it
-# opens the pull request that pins it (scripts/cef-pin.sh).
+# newer Chromium version (its own Chromium workflow starts those builds), or
+# a later build with changes of its own, it opens the pull request that pins
+# it (scripts/cef-pin.sh).
 #
 # Hourly: Chrome releases at any time, and the aim for a bug exploited in the
 # wild is a release within one day. GitHub runs the schedule far less often,
