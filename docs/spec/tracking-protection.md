@@ -99,6 +99,9 @@ on another network, such as the one a VPN hides, goes out as it is.
 - On, a direct connection takes the route the browser's other traffic takes
   and offers no local address at all, not under a made-up name either
   (Chromium's `default_public_interface_only`).
+- The route is the system's default one. A VPN that carries only some of
+  the traffic is not on it, so a connection can still go out past such a
+  VPN and show the address of the normal connection.
 - Two devices on the same network may then reach each other through the
   call's relay only, which can be slower.
 - It counts for every profile, for connections started from now on; one

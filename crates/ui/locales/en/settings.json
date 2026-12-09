@@ -452,8 +452,8 @@
       },
       "direct": {
         "label": "Hide my network addresses in calls",
-        "hint": "A call or another direct connection takes the same route as the rest of the browser, so a website cannot learn your address behind a VPN.",
-        "hint_help": "A website gets no address of your local network either. A call between two devices on the same network may then go through a relay, which can be slower. Applies to every profile, to connections started from now on."
+        "hint": "A call or another direct connection takes the route the rest of the browser takes by default, so a website does not learn the address your VPN hides.",
+        "hint_help": "A website gets no address of your local network either. A VPN that carries only part of your traffic does not help here: the connection can go out past it. A call between two devices on the same network may then go through a relay, which can be slower. Applies to every profile and to connections started from now on, not to pages shown in the system's own web engine."
       }
     },
     "told": {

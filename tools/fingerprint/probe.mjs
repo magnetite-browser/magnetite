@@ -16,13 +16,14 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const devtools = `http://127.0.0.1:${process.env.MAGNETITE_DEVTOOLS_PORT ?? 9333}`;
 const port = Number(process.env.PROBE_PORT ?? 8377);
 const wait = Number(process.env.WAIT_MS ?? 15000);
 const jsonAt = process.argv.indexOf("--json");
 const jsonFile = jsonAt > 0 ? process.argv[jsonAt + 1] : undefined;
-const here = path.dirname(new URL(import.meta.url).pathname);
+const here = path.dirname(fileURLToPath(import.meta.url));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Every hint a server may ask a browser for: the page then shows which of
@@ -50,19 +51,25 @@ const server = http.createServer((req, res) => {
 server.listen(port, "127.0.0.1");
 console.log(`probe page: http://127.0.0.1:${port}/probe.html`);
 
-/** What the probe page behind DevTools target `target` read. */
+/** What the probe page behind DevTools target `target` read. Fails when the
+ *  page closes first or has not answered after a minute. */
 async function read(target) {
   const ws = new WebSocket(target.webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => {
-    ws.addEventListener("open", resolve);
-    ws.addEventListener("error", reject);
-  });
-  const reply = new Promise((resolve) => ws.addEventListener("message", (m) => resolve(JSON.parse(m.data))));
-  // `__fp` settles with the result, also when the probe itself failed.
-  ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: "window.__fp", awaitPromise: true, returnByValue: true } }));
-  const { result } = await reply;
-  ws.close();
-  return result?.result?.value;
+  try {
+    const gone = new Promise((_, reject) => {
+      ws.addEventListener("error", () => reject(new Error("no connection to the page")));
+      ws.addEventListener("close", () => reject(new Error("the page closed")));
+      setTimeout(() => reject(new Error("no answer from the page")), 60_000).unref();
+    });
+    await Promise.race([new Promise((resolve) => ws.addEventListener("open", resolve)), gone]);
+    const reply = new Promise((resolve) => ws.addEventListener("message", (m) => resolve(JSON.parse(m.data))));
+    // `__fp` settles with the result, also when the probe itself failed.
+    ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: "window.__fp", awaitPromise: true, returnByValue: true } }));
+    const { result } = await Promise.race([reply, gone]);
+    return result?.result?.value;
+  } finally {
+    ws.close();
+  }
 }
 
 const probes = async () =>
@@ -74,10 +81,14 @@ await sleep(wait);
 
 const pages = [];
 for (const target of await probes()) {
-  const result = await read(target);
+  // One page that went away must not cost the others their result.
+  const result = await read(target).catch((e) => ({ fatal: e.message }));
   if (result) pages.push({ url: target.url, result });
 }
+// The pages keep their connections to the server open: end them, or this
+// script never ends.
 server.close();
+server.closeAllConnections();
 
 for (const { url, result: r } of pages) {
   if (r.fatal) {
@@ -85,20 +96,22 @@ for (const { url, result: r } of pages) {
     continue;
   }
   console.log(`\n${url}`);
+  // A part the page could not read arrives as its error text: show that.
+  const shown = (part, text) => (typeof part === "string" ? part : text(part));
   const rows = {
     "fingerprint": r.stableHash,
     "canvas": `${r.canvas.hash}${r.canvas.sameTwice ? "" : " (differs from read to read)"}`,
-    "WebGL": `${r.webgl.pixelHash}, ${r.webgl.unmaskedRenderer}`,
-    "audio": r.audio.hash,
+    "WebGL": shown(r.webgl, (w) => (w.none ? "none" : `${w.pixelHash}, ${w.unmaskedRenderer}`)),
+    "audio": shown(r.audio, (a) => a.hash),
     "fonts": `${r.fonts.count} of the list, ${r.fonts.hash}`,
-    "voices": `${r.voices.count}, ${r.voices.hash}`,
-    "hardware": `${r.navigator.hardwareConcurrency} cores, ${r.navigator.deviceMemory} GB, battery ${r.battery ? "readable" : "not readable"}`,
-    "keyboard": r.keyboard ? `layout readable (${r.keyboard.sample})` : "layout not readable",
+    "voices": shown(r.voices, (v) => `${v.count}, ${v.hash}`),
+    "hardware": `${r.navigator.hardwareConcurrency} cores, ${r.navigator.deviceMemory} GB, battery ${typeof r.battery === "object" && r.battery ? "readable" : "not readable"}`,
+    "keyboard": shown(r.keyboard, (k) => (k ? `layout readable (${k.sample})` : "layout not readable")),
     "languages": r.navigator.languages.join(", "),
-    "direct connections": r.webrtc.length ? r.webrtc.join("; ") : "no address offered",
-    "hints sent on request": Object.keys(r.headers).filter((h) => /^(sec-ch-|device-memory|dpr|viewport-width|downlink|ect|rtt)/.test(h)).length,
-    "changed built-ins": r.tells.nonNative.length ? r.tells.nonNative.join(", ") : "none",
-    "advertising interfaces": Object.entries(r.tells.adApis).filter(([, there]) => there).map(([name]) => name).join(", ") || "none",
+    "direct connections": shown(r.webrtc, (w) => (w.length ? w.join("; ") : "no address offered")),
+    "hints sent on request": shown(r.headers, (h) => Object.keys(h).filter((name) => /^(sec-ch-|device-memory|dpr|viewport-width|downlink|ect|rtt)/.test(name)).length),
+    "changed built-ins": shown(r.tells, (t) => (t.nonNative.length ? t.nonNative.join(", ") : "none")),
+    "advertising interfaces": shown(r.tells, (t) => Object.entries(t.adApis).filter(([, there]) => there).map(([name]) => name).join(", ") || "none"),
   };
   for (const [name, value] of Object.entries(rows)) console.log(`  ${name.padEnd(24)}${value}`);
 }

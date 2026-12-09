@@ -452,8 +452,8 @@
       },
       "direct": {
         "label": "Meine Netzwerkadressen bei Anrufen verbergen",
-        "hint": "Ein Anruf oder eine andere Direktverbindung nimmt denselben Weg wie der Rest des Browsers. So erfährt eine Website deine Adresse hinter einem VPN nicht.",
-        "hint_help": "Eine Website bekommt auch keine Adresse aus deinem lokalen Netzwerk. Ein Anruf zwischen zwei Geräten im selben Netzwerk läuft dann eventuell über einen Vermittlungsserver, was langsamer sein kann. Gilt für alle Profile und für Verbindungen, die ab jetzt aufgebaut werden."
+        "hint": "Ein Anruf oder eine andere Direktverbindung nimmt den Weg, den der Rest des Browsers standardmäßig nimmt. So erfährt eine Website die Adresse nicht, die dein VPN verbirgt.",
+        "hint_help": "Eine Website bekommt auch keine Adresse aus deinem lokalen Netzwerk. Ein VPN, das nur einen Teil deines Datenverkehrs überträgt, hilft hier nicht: Die Verbindung kann daran vorbeilaufen. Ein Anruf zwischen zwei Geräten im selben Netzwerk läuft dann eventuell über einen Vermittlungsserver, was langsamer sein kann. Gilt für alle Profile und für Verbindungen, die ab jetzt aufgebaut werden, nicht für Seiten in der Web-Engine des Systems."
       }
     },
     "told": {
