@@ -804,6 +804,8 @@ button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
 [data-miss] { display: none !important; }
 [data-dim] { opacity: 0.35; }
 [data-dim] [data-dim] { opacity: 1; }
+/* An open list shows in full, also in a row the search greyed out. */
+[data-dim]:has(.set-pick-list) { opacity: 1; }
 /* The typed words, where a found setting names them. */
 ::highlight(settings-search) { background: color-mix(in srgb, var(--accent) 38%, transparent); color: var(--fg); }
 .set-icon { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
@@ -847,7 +849,6 @@ button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
 .set-side { flex: none; max-width: 100%; }
 .set-side .field { max-width: 100%; }
 .set-side > .flex:has(.range) { width: 320px; max-width: 100%; }
-.set-side select.field { width: auto; min-width: 190px; padding-right: 30px; }
 .link-tile { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; border-radius: 9px; background: rgb(var(--ink) / 0.05); color: var(--secondary); }
 .link-tile:hover:not(:disabled) { background: rgb(var(--ink) / 0.09); color: var(--fg); }
 .link-tile:disabled { opacity: 0.45; }

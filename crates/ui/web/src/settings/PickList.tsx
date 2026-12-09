@@ -76,12 +76,22 @@ export function PickList<V extends string | number = string>({ options, chosen, 
     const away = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") return close(true);
-      // The arrow keys are the list's only while the keyboard is in it.
-      if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !root.current?.contains(document.activeElement)) return;
+      // The keys are the list's only while the keyboard is in it: the arrows,
+      // Home and End, and a letter for the next choice it starts with.
+      if (!root.current?.contains(document.activeElement) || e.metaKey || e.ctrlKey || e.altKey) return;
       const all = [...(list.current?.querySelectorAll("button") ?? [])];
       const at = all.indexOf(document.activeElement as HTMLButtonElement);
+      const letter = e.key.length === 1 && e.key !== " " ? e.key.toLocaleLowerCase() : undefined;
+      const to =
+        e.key === "ArrowDown" ? Math.min(all.length - 1, at + 1)
+        : e.key === "ArrowUp" ? Math.max(0, at - 1)
+        : e.key === "Home" ? 0
+        : e.key === "End" ? all.length - 1
+        : letter ? all.findIndex((b, i) => i > at && b.textContent?.trim().toLocaleLowerCase().startsWith(letter)) : undefined;
+      if (to === undefined) return;
       e.preventDefault();
-      all[Math.max(0, Math.min(all.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)))]?.focus();
+      // A letter after the last choice with it starts again at the top.
+      (all[to] ?? all.find((b) => letter && b.textContent?.trim().toLocaleLowerCase().startsWith(letter)))?.focus();
     };
     const blur = () => setOpen(false);
     document.addEventListener("pointerdown", away, true);
@@ -112,7 +122,13 @@ export function PickList<V extends string | number = string>({ options, chosen, 
   };
   return (
     <span ref={root} className="set-pick" data-fit={width === undefined || undefined} style={{ width }} onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
-      <button className="field set-pick-button" disabled={disabled} aria-haspopup="menu" aria-expanded={open} aria-label={`${label}: ${names || none || t("settings.pick.nothing")}`} title={more > 0 ? names : undefined} onClick={() => setOpen(!open)}>
+      <button className="field set-pick-button" disabled={disabled} aria-haspopup="menu" aria-expanded={open} aria-label={`${label}: ${names || none || t("settings.pick.nothing")}`} title={more > 0 ? names : undefined} onClick={() => setOpen(!open)} onKeyDown={(e) => {
+          // As a list of the system does: the arrows open it.
+          if (!open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}>
         {now.some((o) => o.color) ? (
           <>
             {tags.map((o) => (
@@ -146,7 +162,7 @@ export function PickList<V extends string | number = string>({ options, chosen, 
           {options.map((o) => (
             <span key={o.value} className="contents">
               {o.apart && <hr />}
-              {o.heading && <span className="set-pick-heading">{o.heading}</span>}
+              {o.heading && <span className="set-pick-heading" role="presentation">{o.heading}</span>}
               <button role={several ? "menuitemcheckbox" : "menuitemradio"} aria-checked={chosen.includes(o.value)} onClick={() => toggle(o.value)}>
                 <Check width={14} height={14} className="set-pick-check" />
                 {o.icon && <span className="set-pick-icon" style={{ color: o.color }}>{o.icon}</span>}

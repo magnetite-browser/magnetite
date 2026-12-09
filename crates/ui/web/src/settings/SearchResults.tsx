@@ -51,7 +51,8 @@ function filter(root: HTMLElement, query: string): string[] {
           // The buttons and notes of a setting (`.set-row`) only: a line of
           // a list has the same buttons as every other line of it.
           const what = row.matches(".set-row") ? "[data-search-name], button, .set-hint" : "[data-search-name]";
-          const names = [...row.querySelectorAll(what)].filter((n) => n.closest("[data-search-row]") === row);
+          // A list to choose from (`PickList`) is a button too: what it holds is not a name.
+          const names = [...row.querySelectorAll(what)].filter((n) => n.closest("[data-search-row]") === row && !n.closest(".set-pick"));
           return has(names.length > 0 ? names.map((n) => n.textContent).join(" ") : row.textContent);
         };
         let rows = 0;
