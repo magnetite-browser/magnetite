@@ -12,8 +12,10 @@ This is an engineering review, not legal advice.
 ## Verdict
 
 Nothing found is incompatible with publishing Magnetite's source and binaries
-under the EUPL-1.2. Everything compiled into our own binaries is permissive.
-The copyleft code we ship (LGPL, MPL, APSL) lives inside the CEF library,
+under the EUPL-1.2. Everything compiled into our own binaries is permissive,
+except the ad blocker's `adblock` crate (MPL-2.0, copyleft per file only; the
+notices say where its source is). The other copyleft code we ship (LGPL,
+MPL, APSL) lives inside the CEF library,
 which keeps its own licences, and in one data file of the ad blocker
 (GPL-3.0, "Ad blocker's scriptlets"). We build the CEF library ourselves,
 with public changes ("CEF and Chromium").
@@ -22,8 +24,8 @@ Compatible does not mean free of duties. Two things must be done before the
 first binary release:
 
 1. **Ship the notice files in every package** (checklist below).
-   `THIRD_PARTY_NOTICES.md` contains the full MIT, BSD, ISC and Apache texts
-   with their copyright lines.
+   `THIRD_PARTY_NOTICES.md` contains the full MIT, BSD, ISC, Apache and MPL
+   texts with their copyright lines.
 2. **Corresponding source for the LGPL and MPL code in the CEF library**
    (FFmpeg, Blink's WebKit code, libusb, symphonia, Eigen, hunspell and
    others).
@@ -85,14 +87,14 @@ shortest notice duty, and the notices file copies only the MIT text. That
 covers `MIT OR Apache-2.0`, `Zlib OR Apache-2.0 OR MIT`, `0BSD OR …`,
 `Unlicense OR MIT`, `Apache-2.0 OR ISC OR MIT` (`rustls`) and, for build tools,
 `… OR LGPL-2.1-or-later` (`r-efi`) and `Apache-2.0 WITH LLVM-exception OR …`.
-`ryu` (`Apache-2.0 OR BSL-1.0`) ships both texts; either option works. AND
-expressions ship every text.
+`moxcms` and `pxfm` (`BSD-3-Clause OR Apache-2.0`) ship both texts; either
+option works. AND expressions ship every text.
 
 **Verdicts.**
 
 | Licence | Verdict | Duty |
 |---|---|---|
-| MIT, ISC, BSD-3-Clause, Zlib, BSL-1.0 | compatible with obligations | keep copyright line and licence text with binaries |
+| MIT, ISC, BSD-3-Clause, Zlib | compatible with obligations | keep copyright line and licence text with binaries |
 | Apache-2.0 (`flatbuffers`, `gethostname`, AWS-LC code in `aws-lc-sys`) | compatible with obligations | licence copy; keep notices; ship NOTICE files (none of our crates has one). The patent clause only ends the patent licence of someone who sues over patents in that code. That is a condition on the recipient, not a restriction on the EUPL. |
 | Unicode-3.0 (ICU4X, `unicode-normalization`) | compatible with obligations | notice "with all copies … or in associated Documentation" |
 | CDLA-Permissive-2.0 (`webpki-roots`, Mozilla's CA list) | compatible with obligations | data licence: share "the text of this agreement with the shared Data" (§2.1); results of using the data are unrestricted (§3.1) |
