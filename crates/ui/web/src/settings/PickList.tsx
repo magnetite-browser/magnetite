@@ -58,8 +58,12 @@ export function PickList({ options, chosen, several, none, label, width = 170, a
   }, [open]);
   useEffect(() => {
     if (!open) return;
-    // The keys start at what is chosen.
-    (list.current?.querySelector<HTMLElement>('[aria-checked="true"]') ?? list.current?.querySelector("button"))?.focus();
+    // The keys start at what is chosen, and the list scrolls to it. The page
+    // does not: this runs before the list has turned upwards, so a focus
+    // that scrolled to it would scroll the page.
+    const at = list.current?.querySelector<HTMLElement>('[aria-checked="true"]') ?? list.current?.querySelector("button");
+    at?.focus({ preventScroll: true });
+    if (at && list.current) list.current.scrollTop = at.offsetTop - (list.current.clientHeight - at.offsetHeight) / 2;
     const away = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") return close(true);
