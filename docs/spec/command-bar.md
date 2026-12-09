@@ -93,8 +93,9 @@ the current space's profile has visited the site (`history.md`): `git`
 becomes `github.com` and Enter opens `https://github.com/`, the site's
 start page, never one of the pages visited there. Of several sites, the
 one with the most visits is filled in; on a tie, the one visited last. The
-`www.` of a host need not be typed, and the start page keeps the scheme
-and host the site was visited with (`http://www.example.org/`).
+`www.` of a host need not be typed, other subdomains must be: `en.w`
+completes `en.wikipedia.org`, `wiki` does not. The start page keeps the
+scheme and host the site was visited with (`http://www.example.org/`).
 
 - Typing on along the filled-in text keeps it; any other character
   replaces it. Right arrow puts the caret behind it, to type on after the
