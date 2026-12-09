@@ -24,8 +24,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 # README, "Checking a release"). THIRD_PARTY_NOTICES.md and
 # docs/legal/license-compatibility.md name what is pinned here (the release,
 # its Chromium version, the CEF commit): change them with it.
-RELEASE=156.0.31-21
-NAME="cef_binary_156.0.31+ge603d97+chromium-156.0.8078.147"
+RELEASE=156.0.31-22
+NAME="cef_binary_156.0.31+ge603d97+chromium-156.0.8078.151"
 
 case ${1:-} in
   "" | -h | --help) sed -n '/^set -euo/q; 2,$p' "$0"; exit 0 ;;
@@ -33,23 +33,23 @@ esac
 case "$(host_os)-$(host_arch)" in
   macos-aarch64)
     ARCHIVE="${NAME}_macosarm64_minimal.tar.bz2"
-    SHA256=7ba05419fd2aac4f095fb748e4769fecf5c127ac54311d5b61563828b73d6314
+    SHA256=1225f3f7d7cf9e15dfc0657e6b412b81a4a608c9f68d54daaf45dde77b76dafb
     ;;
   macos-x86_64)
     ARCHIVE="${NAME}_macosx64_minimal.tar.bz2"
-    SHA256=84b85d97d3adc6893de59b5d08bb0f398c6a353c9edaa7726f3e1966ab967de9
+    SHA256=14f1b05b45cea7b00633dc4fa775bde1203015e22c2ffd9e2b8e60abaffa63d0
     ;;
   linux-x86_64)
     ARCHIVE="${NAME}_linux64_minimal.tar.bz2"
-    SHA256=feca4e1d33919a81babda1bc952e518c012482bdc74e8e747cbcb7ae1b72bed7
+    SHA256=a1aa0533a36e4551bb4964963f40641396bdfa8087ccfe53f7e31084d8e7ff86
     ;;
   linux-aarch64)
     ARCHIVE="${NAME}_linuxarm64_minimal.tar.bz2"
-    SHA256=b7ad19b2b08ad21f5ccc1fd172f8d64381d548aa15993554757537566c084eb7
+    SHA256=12df1ec6a2938c2ea649ead2e7b9428faec6f598c63544f05bb5ade0e96e3063
     ;;
   windows-x86_64)
     ARCHIVE="${NAME}_windows64_minimal.tar.bz2"
-    SHA256=c199183989bd4371041e170c585badfceb7802f15e7cfe8ddc1507a712ef985f
+    SHA256=2ec281100c5a8154456509aded88241a9607fe6a68007b0e22dade743b3c0c95
     ;;
   *) die "Magnetite's own CEF build is for macOS, Linux on x86_64 and arm64, and Windows on x86_64 only" ;;
 esac
