@@ -188,6 +188,19 @@ pub(crate) fn can_clear_host_caches() -> bool {
     })
 }
 
+/// The patch to CEF that changes what websites of a profile read back from
+/// a canvas, from audio and about the computer (Magnetite's CEF).
+const FINGERPRINT_PATCH: &str = "fingerprint-protection.patch";
+
+/// Whether the CEF in use can protect a profile against fingerprinting
+/// (`FINGERPRINT_PATCH`, `fingerprint.rs`).
+pub(crate) fn can_protect_fingerprints() -> bool {
+    static PATCHED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *PATCHED.get_or_init(|| {
+        cef_patches().is_some_and(|patches| lists_patch(&patches, FINGERPRINT_PATCH))
+    })
+}
+
 /// The patch to CEF that lets the client pin or unpin a page's tab in
 /// Chromium (Magnetite's CEF).
 const PINNED_PATCH: &str = "tab-strip-pinned.patch";

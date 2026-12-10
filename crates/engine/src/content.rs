@@ -28,6 +28,8 @@ pub(crate) struct ContentState {
     /// The context lives in memory only (a private profile): nothing about
     /// the page may reach the disk.
     pub ephemeral: bool,
+    /// Websites in the context get protection against fingerprinting.
+    pub protected: bool,
     /// Keeps the `DevTools` observer of this page alive (see `devtools.rs`).
     pub devtools: Option<Registration>,
     /// The area the page fills when alone; docked DevTools take part of it.
@@ -320,6 +322,7 @@ impl Engine {
                 shadow: None,
                 profile: profile.map(|p| p.id.clone()).unwrap_or_default(),
                 ephemeral: profile.is_some_and(|p| p.ephemeral),
+                protected: profile.is_some_and(|p| p.protected),
                 devtools: None,
                 slot: None,
                 tab_target: None,
@@ -385,6 +388,7 @@ impl Engine {
             crate::ContextProfile {
                 id: page.profile.clone(),
                 ephemeral: page.ephemeral,
+                protected: page.protected,
             }
         };
         self.new_tab_page(Some(&profile))
@@ -440,12 +444,12 @@ impl Engine {
                 .find(|c| {
                     c.view.is(&mut target) || c.shadow.as_ref().is_some_and(|s| s.is(&mut target))
                 })
-                .map(|c| (c.profile.clone(), c.ephemeral));
+                .map(|c| (c.profile.clone(), c.ephemeral, c.protected));
             let id = inner.next_id;
             inner.next_id += 1;
             (tab, opener, id)
         };
-        let Some((profile, ephemeral)) = opener else {
+        let Some((profile, ephemeral, protected)) = opener else {
             return false;
         };
         crate::trace(&format!("adopted tab: content #{id}"));
@@ -464,6 +468,7 @@ impl Engine {
                 shadow: None,
                 profile: profile.clone(),
                 ephemeral,
+                protected,
                 devtools: None,
                 slot: None,
                 tab_target: None,

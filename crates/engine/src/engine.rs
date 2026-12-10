@@ -36,6 +36,9 @@ pub struct ContextProfile {
     pub id: String,
     /// In memory only: logins and storage are gone when Magnetite quits.
     pub ephemeral: bool,
+    /// Websites in it get protection against fingerprinting
+    /// (`fingerprint.rs`).
+    pub protected: bool,
 }
 
 /// Identifies one of Magnetite's main windows (a frame with its sidebar
@@ -742,7 +745,7 @@ impl Engine {
                 ..Default::default()
             }
         };
-        let mut handler = ContextSetup::new(profile.id.clone());
+        let mut handler = ContextSetup::new(profile.id.clone(), profile.protected);
         let ctx = request_context_create_context(Some(&settings), Some(&mut handler))?;
         self.lock().contexts.insert(profile.id.clone(), ctx.clone());
         Some(ctx)
@@ -1015,11 +1018,17 @@ pub(crate) fn prepare_context(ctx: &RequestContext) -> bool {
 wrap_request_context_handler! {
     struct ContextSetup {
         profile: String,
+        protected: bool,
     }
     impl RequestContextHandler {
         fn on_request_context_initialized(&self, request_context: Option<&mut RequestContext>) {
             if let Some(ctx) = request_context {
                 prepare_context(ctx);
+                // Before the context's first page: Chromium reads it when
+                // it starts a process for one.
+                if self.protected {
+                    crate::fingerprint::protect(ctx);
+                }
             }
             Engine::global().context_ready(&self.profile);
         }

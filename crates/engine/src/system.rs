@@ -160,6 +160,7 @@ impl Engine {
     ) {
         let profile_id = profile.map(|p| p.id.clone()).unwrap_or_default();
         let ephemeral = profile.is_some_and(|p| p.ephemeral);
+        let protected = profile.is_some_and(|p| p.protected);
         if !backend::create(id, url, &self.config().data_dir, &profile_id, ephemeral) {
             crate::trace(&format!("create_content #{id}: no system page"));
             self.emit(EngineEvent::ContentClosed { id });
@@ -183,6 +184,7 @@ impl Engine {
                 }),
                 profile: profile_id,
                 ephemeral,
+                protected,
                 devtools: None,
                 slot: None,
                 tab_target: None,
@@ -231,6 +233,7 @@ impl Engine {
         let profile = (!old.profile.is_empty() || old.ephemeral).then(|| ContextProfile {
             id: old.profile.clone(),
             ephemeral: old.ephemeral,
+            protected: old.protected,
         });
         // Not before the old page is out of the table: the new one takes
         // its place there.
@@ -257,6 +260,7 @@ impl Engine {
         (!c.profile.is_empty() || c.ephemeral).then(|| ContextProfile {
             id: c.profile.clone(),
             ephemeral: c.ephemeral,
+            protected: c.protected,
         })
     }
 
