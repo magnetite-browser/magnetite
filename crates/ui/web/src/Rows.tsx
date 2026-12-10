@@ -535,9 +535,8 @@ const TabRowInner = memo(
     const [over, setOver] = useState<"before" | "after" | Side | null>(null);
     // The user picks a time of their own to snooze until, in the title's place.
     const [pickingTime, setPickingTime] = useState(false);
-    // Closed with the row's button or a middle click: it stays "close" until
-    // the pointer has left, so a double click neither removes nor reopens
-    // the tab.
+    // A pinned tab unloaded with a middle click keeps its minus until the
+    // pointer has left, so a double middle click does not remove it.
     const [justClosed, setJustClosed] = useState(false);
     const hover = useRef<number | undefined>(undefined);
     // A row that goes away while the pointer rests on its button opens no menu.
@@ -550,10 +549,11 @@ const TabRowInner = memo(
     const awayFromHome = section !== "today" && !!tab.home_url && tab.home_url !== tab.url;
     // A pinned tab without a page, at its pinned page, has nothing to unload:
     // its button is a × that removes it (not a smart item, which only
-    // snoozes). One away from that page goes back to it first.
+    // snoozes). One away from that page keeps the minus, and a middle click
+    // takes it back there first.
     const removable = section === "pinned" && !rt?.loaded && !awayFromHome && !justClosed && !snoozable;
-    // The row's close (its button, a middle click): unloads a page, archives
-    // a Today tab, or removes a pinned tab without a page.
+    // The row's close (its ×, a middle click): unloads a page, archives a
+    // Today tab, or removes a pinned tab without a page.
     const close = (e: React.MouseEvent) => {
       // Only a Today row goes away when closed, so only there is a quick
       // second click meant for the next tab.
@@ -780,13 +780,18 @@ const TabRowInner = memo(
               <Close width={14} height={14} />
             </button>
           ) : section === "pinned" ? (
-            // A minus: the page is unloaded and the row stays.
+            // A minus: the tab is unpinned and goes to the top of Today with
+            // its page, as "Unpin tab" in its menu. The rows below move up,
+            // so the second click of a double click unpins no other tab.
             <button
-              key="unload"
+              key="unpin"
               className="close"
-              title={t("sidebar.tab_row.unload")}
-              aria-label={t("sidebar.tab_row.unload")}
-              onClick={(e) => { e.stopPropagation(); close(e); }}
+              title={t("sidebar.tab_menu.unpin")}
+              aria-label={t("sidebar.tab_menu.unpin")}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!movedUnder(e)) send({ cmd: "unpin", id: tab.id });
+              }}
             >
               <Minus width={14} height={14} />
             </button>

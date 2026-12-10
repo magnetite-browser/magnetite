@@ -157,7 +157,6 @@
     "expand_branch_other": "{count} Tabs darunter zeigen",
     "share_instead": "Stattdessen diesen Tab teilen",
     "archive": "Archivieren",
-    "unload": "Seite entladen: Der Tab bleibt",
     "isolated_forgotten": "Isolierter Tab: eigene Cookies und eigener Speicher, mit keinem anderen Tab geteilt und beim Schließen vergessen",
     "isolated_kept": "Isolierter Tab: eigene Cookies und eigener Speicher, mit keinem anderen Tab geteilt und aufbewahrt"
   },

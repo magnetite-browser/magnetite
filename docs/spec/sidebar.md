@@ -85,9 +85,9 @@ the row turns the icon into a back arrow that takes the page back.
 - A row shows the icon, the title, a speaker button while the tab plays or
   is muted, a red screen mark while the tab is being shared (below), and a
   button on hover: a × where the row goes away (a Today tab, which is
-  archived), a minus where only the page is unloaded and the row stays (a
-  pinned tab). The speaker, the screen mark and a console error count stay
-  on hover: they move left of the hover buttons. A bold title marks a tab
+  archived), a minus on a pinned tab, which unpins it: the tab goes to the
+  top of Today with its page, as "Unpin tab" in its menu. The speaker, the
+  screen mark and a console error count stay on hover: they move left of the hover buttons. A bold title marks a tab
   that opened in the background and was not viewed yet. An isolated tab's icon
   sits in a dashed frame (`spaces.md`, "Isolated tabs").
 - Unread counts: chat and mail sites put the number of unread messages
@@ -185,20 +185,20 @@ the row turns the icon into a back arrow that takes the page back.
   until then.
 - A pinned tab without a loaded page, at its pinned page, has nothing to
   unload: on hover its row shows a × in place of the minus, which
-  removes the tab from the space. (Away from its pinned page, the minus
-  takes it back there first.) It goes to the archive at its pinned
-  page, under its own title if its page is loaded there, else that page's
+  removes the tab from the space. (Away from its pinned page, it keeps
+  the minus, and a middle click takes it back there first.) It goes to
+  the archive at its pinned page, under its own title if its page is loaded there, else that page's
   title from its profile's history, never the title of another page it was left on,
   and comes back from there as a Today tab (`archive.md`). One of
   Magnetite's own pages or of a private profile just closes, also from the
-  menu, and is gone for good. A row whose page was just unloaded with its
-  button or a middle click keeps the minus until the pointer leaves.
+  menu, and is gone for good. A row whose page was just unloaded with a
+  middle click keeps the minus until the pointer leaves.
 - After a click that takes a row away, the rows below move up under the
   pointer. The second click of a double click that lands on another
   element than the first does nothing on a pinned tab (minus, ×,
   middle click), on "Clear" and "Hide pinned", on a folder row and its buttons, on a snoozed
   item's "Wake now", on a split row's cell and on a tab of another device.
-  So a double click removes one pinned tab and never unloads the next
+  So a double click removes or unpins one pinned tab and never the next
   one, archives all of Today, opens a folder for renaming, breaks up a
   split or takes over another device's tab. A double click on one element
   works as before, and quick clicks in one place on Today tabs close one
@@ -208,9 +208,10 @@ the row turns the icon into a back arrow that takes the page back.
   row; the same entry lets the tab sleep again. Closing the tab ends it.
 - Double-click renames a tab; "Use page title" in the context menu undoes
   it. A favorite is renamed from its context menu, in a row under the
-  tiles of its list. Middle-click does what the row's close button or
-  minus does; on an item a smart folder got from its source it closes,
-  which does nothing without a loaded page (such an item snoozes instead).
+  tiles of its list. Middle-click closes the row: it archives a Today
+  tab, unloads a pinned tab or favorite, and does what the × does on a
+  pinned tab without a loaded page; on an item a smart folder got from
+  its source it closes, which does nothing without a loaded page (such an item snoozes instead).
   It does nothing on a row while it is being renamed or a snooze time is
   being picked.
 - The context menu has the actions that fit the tab, in the groups and

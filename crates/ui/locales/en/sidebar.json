@@ -157,7 +157,6 @@
     "expand_branch_other": "Show {count} tabs below",
     "share_instead": "Share this tab instead",
     "archive": "Archive",
-    "unload": "Unload page: the tab stays",
     "isolated_forgotten": "Isolated tab: its own cookies and storage, shared with no other tab and forgotten when it closes",
     "isolated_kept": "Isolated tab: its own cookies and storage, shared with no other tab and kept"
   },
