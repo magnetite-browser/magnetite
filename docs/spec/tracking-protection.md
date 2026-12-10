@@ -152,13 +152,14 @@ saved or copied from a canvas with the page's menu is the unchanged one.
 A profile's pages in the system's own web engine (`protected-video.md`)
 are not changed at all.
 
-What it is good for: a script that takes what it reads as it is, as the
-fingerprinting scripts in use do, gets a value that tells it little about
-the computer. A script written against this protection can still get
-behind the change, for one by enlarging a drawing before it reads it, or
-by comparing many drawings; no change that leaves a picture usable
-prevents that. An isolated tab that is kept gets a new change with every
-start of Magnetite, like the private space.
+What it is good for: a script that takes these values as it reads them,
+as the fingerprinting scripts in use do, learns little about the computer
+from them. What is listed as not covered below it reads as before. A
+script written against this protection can still get behind the change,
+for one by enlarging a drawing before it reads it, or by comparing many
+drawings; no change that leaves a picture usable prevents that. An
+isolated tab that is kept gets a new change with every start of
+Magnetite, like the private space.
 
 Not covered: installed fonts, the sizes of text and elements, the screen's
 size, what the browser tells a server that asks about it (client hints),
