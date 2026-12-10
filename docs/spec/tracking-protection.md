@@ -145,14 +145,15 @@ a site is meant not to know the browser again, Magnetite does:
 
 It needs no setting: it follows the profile. The other profiles read
 everything as it is. In a protected profile, canvas and audio are changed
-for websites only, not for Magnetite's own pages and extensions' pages;
-the other points count for every page of the profile. A picture saved or
-copied from a canvas with the page's menu is the unchanged one. A
-profile's pages in the system's own web engine (`protected-video.md`) are
-not changed at all.
+for websites only, not for Magnetite's own pages and extensions' pages
+(what an extension puts into a website as a frame is changed like the
+website); the other points count for every page of the profile. A picture
+saved or copied from a canvas with the page's menu is the unchanged one.
+A profile's pages in the system's own web engine (`protected-video.md`)
+are not changed at all.
 
 What it is good for: a script that takes what it reads as it is, as the
-fingerprinting scripts in use do, gets a value that tells it nothing about
+fingerprinting scripts in use do, gets a value that tells it little about
 the computer. A script written against this protection can still get
 behind the change, for one by enlarging a drawing before it reads it, or
 by comparing many drawings; no change that leaves a picture usable
