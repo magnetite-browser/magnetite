@@ -66,7 +66,10 @@ async function read(target) {
     // `__fp` settles with the result, also when the probe itself failed.
     ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: "window.__fp", awaitPromise: true, returnByValue: true } }));
     const { result } = await Promise.race([reply, gone]);
-    return result?.result?.value;
+    const value = result?.result?.value;
+    // A page read before its script ran has no `__fp` yet.
+    if (value === undefined) throw new Error("the page had no result yet");
+    return value;
   } finally {
     ws.close();
   }
@@ -83,7 +86,7 @@ const pages = [];
 for (const target of await probes()) {
   // One page that went away must not cost the others their result.
   const result = await read(target).catch((e) => ({ fatal: e.message }));
-  if (result) pages.push({ url: target.url, result });
+  pages.push({ url: target.url, result });
 }
 // The pages keep their connections to the server open: end them, or this
 // script never ends.
