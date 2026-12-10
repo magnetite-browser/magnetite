@@ -3,6 +3,10 @@
 <title>probe</title>
 <body>
 <script>
+// A name for this copy of the page, shown in its tab and in the report: the
+// same address open in two profiles is told apart by it.
+document.title = `probe ${Math.random().toString(36).slice(2, 6)}`;
+document.body.textContent = document.title;
 // What a website can read about the browser and the computer without asking
 // for any permission. tools/fingerprint/probe.mjs serves this page and reads
 // the result from window.__fp; nothing leaves this computer.

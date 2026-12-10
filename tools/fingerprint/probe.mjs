@@ -10,6 +10,7 @@
 // profile. Open it in more places (an isolated tab, the private space,
 // `http://localhost:8377/probe.html` as a second website) to compare: the
 // line "same browser" names the pages a website could tell are one browser.
+// Each copy shows a name of its own ("probe k3f9"), which the report repeats.
 // `--json FILE` also writes everything read. Ends once the pages open after
 // WAIT_MS (default 15000) are read. Needs Node 22 or later and a
 // development build (release builds ignore the port).
@@ -67,8 +68,10 @@ async function read(target) {
     ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression: "window.__fp", awaitPromise: true, returnByValue: true } }));
     const { result } = await Promise.race([reply, gone]);
     const value = result?.result?.value;
-    // A page read before its script ran has no `__fp` yet.
+    // A page read before its script ran has no `__fp` yet, and another page
+    // at this address may have one of its own.
     if (value === undefined) throw new Error("the page had no result yet");
+    if (typeof value !== "object" || value === null || !(value.fatal || value.stableHash)) throw new Error("not a result of the probe page");
     return value;
   } finally {
     ws.close();
@@ -86,19 +89,20 @@ const pages = [];
 for (const target of await probes()) {
   // One page that went away must not cost the others their result.
   const result = await read(target).catch((e) => ({ fatal: e.message }));
-  pages.push({ url: target.url, result });
+  // The title carries the name the page gave itself.
+  pages.push({ url: target.url, name: `${target.url} (${target.title})`, result });
 }
 // The pages keep their connections to the server open: end them, or this
 // script never ends.
 server.close();
 server.closeAllConnections();
 
-for (const { url, result: r } of pages) {
+for (const { name, result: r } of pages) {
   if (r.fatal) {
-    console.log(`\n${url}\n  the probe failed: ${r.fatal}`);
+    console.log(`\n${name}\n  the probe failed: ${r.fatal}`);
     continue;
   }
-  console.log(`\n${url}`);
+  console.log(`\n${name}`);
   // A part the page could not read arrives as its error text: show that.
   const shown = (part, text) => (typeof part === "string" ? part : text(part));
   const rows = {
@@ -121,6 +125,6 @@ for (const { url, result: r } of pages) {
 
 const byPrint = Map.groupBy(pages.filter((p) => !p.result.fatal), (p) => p.result.stableHash);
 for (const [print, same] of byPrint) {
-  if (same.length > 1) console.log(`\nsame browser (${print}): ${same.map((p) => p.url).join(", ")}`);
+  if (same.length > 1) console.log(`\nsame browser (${print}): ${same.map((p) => p.name).join(", ")}`);
 }
 if (jsonFile) fs.writeFileSync(jsonFile, JSON.stringify(pages, null, 1));
