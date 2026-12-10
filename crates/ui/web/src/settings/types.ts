@@ -11,7 +11,7 @@ export interface Info {
   profiles: { id: string; name: string; is_default: boolean; ephemeral?: boolean; isolated?: boolean; color?: Color; synced: boolean }[];
   /** `synced` false: kept on this device alone ("Only on this device"). */
   /** `keys`: the keys that go to the space (Settings → Shortcuts), null without. `shortcut`: the keys saved for it, which may not count here (fixed on this system, or something else has them). */
-  spaces: { id: string; title: string; icon?: string; icon_image?: string | null; accent?: Color | null; profile_id: string; bookmarks: number; bookmark_tree: boolean; pinned: number; synced: boolean; keys: string | null; shortcut: string | null }[];
+  spaces: { id: string; title: string; icon?: string; icon_image?: string | null; accent?: Color | null; profile_id: string; bookmarks: number; bookmark_tree: boolean; pinned: number; synced: boolean; keys: string | null; shortcut: string | null; auto_archive_hours: number | null }[];
   active_space: string;
   /** `url`: the page a favorite shows now; `home`: the address it is a favorite of. */
   favorites: { id: string; title: string; url: string; home?: string | null; profile_id?: string | null; only_in: string[] }[];

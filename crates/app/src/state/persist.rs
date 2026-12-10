@@ -112,6 +112,7 @@ pub(super) fn default_sidebar() -> SidebarSnapshot {
         }),
         profile_id: "default".into(),
         shortcut: None,
+        auto_archive_hours: None,
         pinned: vec![],
         // No tab: a new installation contacts no site before the user
         // opens one.

@@ -14,6 +14,7 @@ by all spaces unless it is for some only (`sidebar.md`). The profile decides whi
 | `accent` | The space colour. It tints the sidebar and outlines the focused page in split view. |
 | `profile_id` | The profile the space's pages run in. |
 | `shortcut` | The keys that go to the space, if it has some of its own (`shortcuts.md`). |
+| `auto_archive_hours` | When its Today tabs are archived, if the space has a time of its own (`archive.md`). |
 | `pinned`, `today` | The pinned tree (tabs and folders) and the Today list (`sidebar.md`). |
 
 ## Create, change, delete

@@ -42,18 +42,23 @@ previous one if it was the last.
 ## Auto-archive
 
 Once a minute Magnetite archives every Today tab that has been off screen
-for longer than the auto-archive period. A tab that was never shown counts
+for longer than the auto-archive period of its space. A tab that was never shown counts
 from its creation, an imported tab from the import. The pages on screen (all
 of a split's) and the tab each other space returns to are never archived.
 
 | Setting | Options | Default |
 |---|---|---|
 | Settings → Tabs and archive → "Archive Today tabs after" | 12 hours, 24 hours, 7 days, 30 days, Never | 12 hours |
+| Settings → Spaces → a space's page → "Archive Today tabs after" | Default (the period in Tabs and archive), 12 hours, 24 hours, 7 days, 30 days, Never | Default |
 
-With "Never" no tab is archived by itself; Today tabs stay until they are
+The period in Tabs and archive counts for every space without one of its
+own. With "Never" no tab of those spaces is archived by itself; Today tabs stay until they are
 closed. Their pages are still unloaded (`sidebar.md`). Auto-archive skips the active tab of each space,
 tabs with media, playing or paused, and tabs kept active (`sidebar.md`).
-The period is one of the settings that sync (`sync.md`).
+The period in Tabs and archive is one of the settings that sync (`sync.md`);
+a space's own period is part of the space and syncs with it, unless the
+space is only on this device. A version that does not know a space's own
+period keeps it in the space and uses the period of Tabs and archive.
 
 ## Finding and restoring
 

@@ -280,7 +280,7 @@
       "hint": "Was Magnetite mit Tabs macht, die du nicht anrührst. Archivierte Tabs lassen sich wieder öffnen, solange das Archiv sie aufbewahrt.",
       "archive_after": {
         "label": "Heute-Tabs archivieren nach",
-        "hint": "Angeheftete Tabs und Favoriten bleiben, wo sie sind."
+        "hint": "Angeheftete Tabs und Favoriten bleiben, wo sie sind. Ein Space kann eine eigene Zeit haben, auf seiner Seite unter „Spaces“."
       },
       "clear_keeps_current": {
         "label": "„Leeren“ behält den aktuellen Tab",

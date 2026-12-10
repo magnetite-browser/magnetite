@@ -24,3 +24,6 @@ export const ARCHIVE_AFTER = [
   { label: t("settings.times.days", { count: 30 }), hours: 720 },
   { label: t("settings.times.never"), hours: NEVER_ARCHIVE },
 ];
+
+/** What an auto-archive time is called, also one not in `ARCHIVE_AFTER`. */
+export const archiveAfterLabel = (hours: number) => ARCHIVE_AFTER.find((a) => a.hours === hours)?.label ?? t("settings.times.hours", { count: hours });

@@ -280,7 +280,7 @@
       "hint": "What Magnetite does with tabs you leave alone. An archived tab can be opened again for as long as the archive keeps it.",
       "archive_after": {
         "label": "Archive Today tabs after",
-        "hint": "Pinned tabs and favorites are left where they are."
+        "hint": "Pinned tabs and favorites are left where they are. A space can have its own time, on its page in Spaces."
       },
       "clear_keeps_current": {
         "label": "Clear keeps the tab you are on",

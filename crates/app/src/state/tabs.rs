@@ -665,24 +665,43 @@ impl AppState {
         (self.runtime.get(id)).is_some_and(|r| r.media.is_some() || r.shared)
     }
 
-    /// The Today tabs to archive now: out of sight for longer than the
-    /// auto-archive period (counted from creation if never shown). Not the
-    /// tabs in `active` (on screen, or the one a space returns to), not
-    /// those with media or being shared, and not those kept active. None
-    /// with auto-archive turned off (`NEVER_ARCHIVE`).
+    /// The Today tabs to archive now: out of sight for longer than their
+    /// space's auto-archive period (`archive_seconds`; counted from creation
+    /// if never shown). Not the tabs in `active` (on screen, or the one a
+    /// space returns to), not those with media or being shared, and not
+    /// those kept active. None of a space whose period is "never".
     pub fn stale_today_tabs(&self, now: UnixSeconds, active: &HashSet<Id>) -> Vec<Id> {
-        if self.settings.auto_archive_hours == NEVER_ARCHIVE {
-            return Vec::new();
-        }
-        let period = i64::from(self.settings.auto_archive_hours) * 3600;
         (self.sidebar.spaces.iter())
-            .flat_map(|space| space.today.iter())
-            .filter(|t| !t.keep_active && !active.contains(&t.id) && !self.in_use(&t.id))
-            .filter(|t| {
-                now.saturating_sub(t.last_active_at.or(t.created_at).unwrap_or(now)) > period
+            .filter_map(|space| Some((space, self.archive_seconds(space)?)))
+            .flat_map(|(space, period)| {
+                space.today.iter().filter(move |t| {
+                    now.saturating_sub(t.last_active_at.or(t.created_at).unwrap_or(now)) > period
+                })
             })
+            .filter(|t| !t.keep_active && !active.contains(&t.id) && !self.in_use(&t.id))
             .map(|t| t.id.clone())
             .collect()
+    }
+
+    /// After how many seconds out of sight a Today tab of `space` is
+    /// archived: the space's own time if it has one, else Settings'. None
+    /// for never (`NEVER_ARCHIVE`).
+    fn archive_seconds(&self, space: &Space) -> Option<i64> {
+        let hours = space
+            .auto_archive_hours
+            .unwrap_or(self.settings.auto_archive_hours);
+        (hours != NEVER_ARCHIVE).then(|| i64::from(hours.max(1)) * 3600)
+    }
+
+    /// Give space `id` its own auto-archive time in hours (`NEVER_ARCHIVE`
+    /// for never), or None to follow Settings again. False if there is no
+    /// such space.
+    pub fn set_space_archive_hours(&mut self, id: &str, hours: Option<u32>) -> bool {
+        let Some(space) = self.space_mut(id) else {
+            return false;
+        };
+        space.auto_archive_hours = hours.map(|h| h.max(1));
+        true
     }
 
     /// The tabs to load at start (Settings: `load_pinned_at_start`), in
@@ -1025,6 +1044,7 @@ impl AppState {
             }),
             profile_id,
             shortcut: None,
+            auto_archive_hours: None,
             pinned: vec![],
             today: vec![],
             bookmarks: vec![],
@@ -1654,6 +1674,22 @@ mod tests {
         // Turned off, no tab is archived however long it was left alone.
         s.settings.auto_archive_hours = NEVER_ARCHIVE;
         assert_eq!(s.stale_today_tabs(i64::MAX, &active), [] as [Id; 0]);
+        s.settings.auto_archive_hours = 12;
+        // A space's own time counts over Settings' for its tabs, either way.
+        let space = s.sidebar.spaces[0].id.clone();
+        assert!(s.set_space_archive_hours(&space, Some(NEVER_ARCHIVE)));
+        assert_eq!(s.stale_today_tabs(i64::MAX, &active), [] as [Id; 0]);
+        s.settings.auto_archive_hours = NEVER_ARCHIVE;
+        assert!(s.set_space_archive_hours(&space, Some(24)));
+        assert_eq!(s.stale_today_tabs(now(), &active), ["a"]);
+        assert!(s.set_space_archive_hours(&space, Some(72)));
+        assert_eq!(
+            s.stale_today_tabs(now(), &active),
+            [] as [Id; 0],
+            "two days is not three"
+        );
+        assert!(s.set_space_archive_hours(&space, None));
+        assert!(!s.set_space_archive_hours("gone", Some(24)));
         s.settings.auto_archive_hours = 12;
         assert_eq!(s.tabs_to_unload(now(), &active), ["a"]);
         // Let go again, it goes the way of the others.

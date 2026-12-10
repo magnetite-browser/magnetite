@@ -1300,6 +1300,7 @@ mod tests {
             accent: None,
             profile_id: "default".into(),
             shortcut: None,
+            auto_archive_hours: None,
             pinned: vec![],
             today: vec![],
             bookmarks: Vec::new(),

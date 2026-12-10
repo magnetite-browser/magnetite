@@ -128,6 +128,8 @@ export interface Space {
   profile_id: Id;
   /** The keys saved for the space; those that count are in `UiState.space_keys`. */
   shortcut?: string;
+  /** The space's own auto-archive time in hours (`NEVER_ARCHIVE`: never); none follows `Settings.auto_archive_hours`. It syncs with the space. */
+  auto_archive_hours?: number;
   pinned: SidebarNode[];
   today: TabItem[];
   /** Saved addresses in folders. No tabs: one opens as a new tab of this space. */
@@ -827,6 +829,8 @@ export type Command =
   /** Settings' slider for the hover distance stands at `points` (0: Auto); with `show` the docked sidebar shows the strip along the window's edge for a moment. */
   | { cmd: "hover_distance"; points: number; show?: boolean }
   | { cmd: "set_space_color"; id: Id; color: Color | null }
+  /** `hours` null: the space follows Settings again. */
+  | { cmd: "set_space_archive"; id: Id; hours: number | null }
   | { cmd: "set_space_icon_image"; id: Id; data: string | null }
   | { cmd: "set_folder_icon"; id: Id; icon: string | null }
   | { cmd: "toggle_devtools" }

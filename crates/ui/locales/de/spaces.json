@@ -44,6 +44,13 @@
       "shared": "Wird auch von {spaces} genutzt. Nach einem Wechsel werden die Seiten dieses Spaces mit den Anmeldungen des anderen Profils neu geladen.",
       "change": "Nach einem Wechsel werden die Seiten dieses Spaces mit den Anmeldungen des anderen Profils neu geladen."
     },
+    "tidying": {
+      "title": "Aufräumen",
+      "archive_after": "Heute-Tabs archivieren nach",
+      "same": "Standard ({time})",
+      "same_hint": "Folgt „Tabs und Archiv“, der Zeit für jeden Space ohne eigene.",
+      "own_hint": "Die eigene Zeit dieses Spaces, anstelle der unter „Tabs und Archiv“."
+    },
     "bookmarks": {
       "title": "Lesezeichen",
       "none": "Keine Lesezeichen",

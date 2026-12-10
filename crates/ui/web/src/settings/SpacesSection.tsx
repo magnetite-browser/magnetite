@@ -1,6 +1,7 @@
 // Settings → Spaces: every space in the order of the sidebar, to add, name
 // and sort, and a page per space with all that is the space's own (name,
-// icon, look, profile, what stays on this device, keys). Settings →
+// icon, look, profile, when its Today tabs are archived, what stays on
+// this device, keys). Settings →
 // Profiles: the profiles, each with the spaces and the favorites that share
 // its logins. Settings → Favorites: the favorites.
 import { useEffect, useLayoutEffect, useState, useRef } from "react";
@@ -15,6 +16,7 @@ import { ColourSwatches, OwnImage, SpaceLookFields } from "./AppearanceSection";
 import { PickList, type PickOption } from "./PickList";
 import { Field, Group, Switch } from "./fields";
 import { keysLabel } from "./shortcutKeys";
+import { ARCHIVE_AFTER, archiveAfterLabel } from "./tabTimes";
 import { useSorting } from "./sorting";
 import type { Info, SettingsPatch } from "./types";
 
@@ -167,6 +169,9 @@ export function ProfilePick({ info, profiles, value, onChoose }: { info: Info; p
   return <PickList options={profiles.map((p) => profileOption(info, p))} chosen={value ? [value] : []} label={t("spaces.profile_label")} width={220} align="right" onChoose={([to]) => to && onChoose(to)} />;
 }
 
+/** The choice "follow Settings" of a space's auto-archive time: no time is 0 hours. */
+const SAME_AS_SETTINGS = 0;
+
 /** All of one space. */
 function SpacePage({ info, space, update, reload, open }: { info: Info; space: Space; update: (patch: SettingsPatch) => void; reload: () => Promise<unknown>; open: (section: string, item?: string) => void }) {
   const [name, setName] = useState(space.title);
@@ -181,6 +186,10 @@ function SpacePage({ info, space, update, reload, open }: { info: Info; space: S
   const sharing = info.spaces.filter((s) => s.id !== space.id && s.profile_id === space.profile_id).map((s) => s.title);
   const rules = info.settings.link_rules.filter((r) => r.space === space.id);
   const current = space.id === info.active_space;
+  const archiveOptions: PickOption<number>[] = [
+    { value: SAME_AS_SETTINGS, label: t("spaces.page.tidying.same", { time: archiveAfterLabel(info.settings.auto_archive_hours) }) },
+    ...ARCHIVE_AFTER.map((a, i) => ({ value: a.hours, label: a.label, apart: i === 0 })),
+  ];
   // The own picture shown in place of the glyph, and the glyph marked while there is none.
   const ownIcon = space.icon_image ? iconUrl(space.icon_image) : null;
   const glyph = ownIcon == null ? glyphFor(space.icon) : null;
@@ -222,6 +231,18 @@ function SpacePage({ info, space, update, reload, open }: { info: Info; space: S
           hint={sharing.length > 0 ? t("spaces.page.profile.shared", { spaces: sharing.join(", ") }) : t("spaces.page.profile.change")}
         >
           <ProfileChoice info={info} item="space" current={space.profile_id} name={space.title} label={t("spaces.profile_of", { name: space.title })} width={220} assign={(to) => send({ cmd: "set_space_profile", id: space.id, profile: to }).then(reload)} />
+        </Field>
+      </Group>
+      <Group title={t("spaces.page.tidying.title")}>
+        <Field side label={t("spaces.page.tidying.archive_after")} hint={space.auto_archive_hours == null ? t("spaces.page.tidying.same_hint") : t("spaces.page.tidying.own_hint")}>
+          <PickList
+            options={archiveOptions}
+            chosen={[space.auto_archive_hours ?? SAME_AS_SETTINGS]}
+            label={t("spaces.page.tidying.archive_after")}
+            width={220}
+            align="right"
+            onChoose={([to]) => to !== undefined && void send({ cmd: "set_space_archive", id: space.id, hours: to === SAME_AS_SETTINGS ? null : to }).then(reload)}
+          />
         </Field>
       </Group>
       <Group title={t("spaces.page.bookmarks.title")}>

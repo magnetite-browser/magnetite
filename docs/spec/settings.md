@@ -187,7 +187,7 @@ the space's own icon and name, with a line that says the page is about
 this space alone. "All spaces", above the name, and the browser's Back
 lead to the list. The page has all that is the space's own: its name and
 icon (a glyph, or a picture of your own), its look (`spaces.md`), its
-profile, how many bookmarks it has (with a button to Bookmarks, opened
+profile, when its Today tabs are archived (`archive.md`), how many bookmarks it has (with a button to Bookmarks, opened
 at this space), whether it stays on this device (`sync.md`), where its
 keys and its links from other apps are set, and "Delete space…".
 

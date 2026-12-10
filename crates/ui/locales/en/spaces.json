@@ -44,6 +44,13 @@
       "shared": "Shared with {spaces}. Changing it loads this space's pages again, signed in as the other profile is.",
       "change": "Changing it loads this space's pages again, signed in as the other profile is."
     },
+    "tidying": {
+      "title": "Tidying up",
+      "archive_after": "Archive Today tabs after",
+      "same": "Default ({time})",
+      "same_hint": "Follows Tabs and archive, the time for every space without its own.",
+      "own_hint": "This space's own time, in place of the one in Tabs and archive."
+    },
     "bookmarks": {
       "title": "Bookmarks",
       "none": "No bookmarks",

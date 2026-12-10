@@ -182,6 +182,7 @@ fn new_space(ids: &mut Ids, title: &str) -> Result<Space, ImportError> {
         accent: None,
         profile_id: DEFAULT_PROFILE.into(),
         shortcut: None,
+        auto_archive_hours: None,
         pinned: Vec::new(),
         today: Vec::new(),
         bookmarks: Vec::new(),
