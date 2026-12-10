@@ -1026,9 +1026,7 @@ wrap_request_context_handler! {
                 prepare_context(ctx);
                 // Before the context's first page: Chromium reads it when
                 // it starts a process for one.
-                if self.protected {
-                    crate::fingerprint::protect(ctx);
-                }
+                crate::fingerprint::apply(ctx, self.protected);
             }
             Engine::global().context_ready(&self.profile);
         }

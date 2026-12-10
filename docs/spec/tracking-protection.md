@@ -134,8 +134,9 @@ a site is meant not to know the browser again, Magnetite does:
   audio is changed a little, too little to see or hear. The change is
   fixed for one website, one profile and one run of Magnetite and different
   for every other, so the same site gets another picture in another
-  isolated tab, after a restart, and from another site's pages. Reading
-  twice gives the same result, so the change cannot be averaged out.
+  isolated tab, after a restart, and from another site's pages. The same
+  content reads back the same every time, whole or in parts. Areas of one
+  colour stay exact.
 - The number of processor cores is told as 2, 4 or 8, the memory as 8 GB at
   most, the graphics chip not at all.
 - The battery reads as that of a computer without one, the keyboard layout
@@ -143,16 +144,30 @@ a site is meant not to know the browser again, Magnetite does:
   ones are listed.
 
 It needs no setting: it follows the profile. The other profiles read
-everything as it is. A profile's pages in the system's own web engine
-(`protected-video.md`) and Magnetite's own pages are not changed, nor are
-extensions' pages.
+everything as it is. In a protected profile, canvas and audio are changed
+for websites only, not for Magnetite's own pages and extensions' pages;
+the other points count for every page of the profile. A picture saved or
+copied from a canvas with the page's menu is the unchanged one. A
+profile's pages in the system's own web engine (`protected-video.md`) are
+not changed at all.
+
+What it is good for: a script that takes what it reads as it is, as the
+fingerprinting scripts in use do, gets a value that tells it nothing about
+the computer. A script written against this protection can still get
+behind the change, for one by enlarging a drawing before it reads it, or
+by comparing many drawings; no change that leaves a picture usable
+prevents that. An isolated tab that is kept gets a new change with every
+start of Magnetite, like the private space.
 
 Not covered: installed fonts, the sizes of text and elements, the screen's
 size, what the browser tells a server that asks about it (client hints),
-WebGPU, and a few rarer ways to read a drawing back (a WebGL 2 pixel
-buffer, a video frame of a canvas). A site that draws exact data into a
-canvas and reads it back (a picture editor, a calculation in WebGL) gets
-it a step off in a protected profile.
+WebGPU, a few rarer ways to read a drawing back (a WebGL 2 pixel buffer, a
+video frame of a canvas) or a sound (an analyser's byte data, a script
+processor). A worker shared between tabs counts as its own website, so an
+embedded site that uses one reads the same change under every website of
+the profile. A site that draws exact data into a canvas and reads it back
+(a picture editor, a calculation in WebGL) gets it a step off in a
+protected profile.
 
 Needs Magnetite's CEF with the change `fingerprint-protection`
 (`magnetite-patches.txt`); with another CEF nothing is changed.
