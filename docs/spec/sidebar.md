@@ -85,9 +85,9 @@ the row turns the icon into a back arrow that takes the page back.
 - A row shows the icon, the title, a speaker button while the tab plays or
   is muted, a red screen mark while the tab is being shared (below), and a
   button on hover: a × where the row goes away (a Today tab, which is
-  archived), a minus on a pinned tab, which unpins it: the tab goes to the
-  top of Today with its page, as "Unpin tab" in its menu. The speaker, the
-  screen mark and a console error count stay on hover: they move left of the hover buttons. A bold title marks a tab
+  archived), a minus on a pinned tab, which unpins it as "Unpin tab" in
+  its menu does: the tab goes to the top of Today at the page it is on, and
+  a loaded page stays loaded. The speaker, the screen mark and a console error count stay on hover: they move left of the hover buttons. A bold title marks a tab
   that opened in the background and was not viewed yet. An isolated tab's icon
   sits in a dashed frame (`spaces.md`, "Isolated tabs").
 - Unread counts: chat and mail sites put the number of unread messages
