@@ -92,6 +92,8 @@ mod splitui;
 mod stray;
 mod strings;
 mod system;
+#[cfg(target_os = "linux")]
+mod system_aac;
 mod tabshare;
 mod trackers;
 mod trash;
