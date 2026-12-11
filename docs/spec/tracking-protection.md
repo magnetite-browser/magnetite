@@ -65,9 +65,9 @@ calls with the cookies of another (Microsoft Teams on
 
 - Both show only while third-party cookies are blocked. No site is
   allowed from the start.
-- The switch does not show in the private space or in an isolated tab
-  that keeps nothing: an allowed site is kept. Sites allowed elsewhere
-  count there too.
+- The switch does not show in a private profile (the private space, a
+  private favorite, an isolated tab that keeps nothing): an allowed site
+  is kept. Sites allowed elsewhere count there too.
 - A site is the registrable domain of the page in the tab, with its
   subdomains (an address alone). Its pages get the cookies of every site,
   as if the block were off; on all other sites the same cookies stay
@@ -91,8 +91,7 @@ site, as the switch does) and a close button.
   is turned off.
 - Closed, it does not come again for that site until Magnetite starts
   again.
-- Peeks, mini windows, the private space and isolated tabs that keep
-  nothing get no bar.
+- Peeks, mini windows and tabs of a private profile get no bar.
 
 ## Trackers in links you open
 

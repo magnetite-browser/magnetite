@@ -176,7 +176,9 @@ fn watched(browser: Option<&Browser>, request: Option<&Request>) -> Option<Strin
     }
     let page = cookie_site_of(&CefString::from(&request.first_party_for_cookies()).to_string())
         .or_else(|| cookie_site_of(&CefString::from(&browser.main_frame()?.url()).to_string()))?;
-    let target = cookie_site_of(&CefString::from(&request.url()).to_string())?;
+    // Any other site, a public suffix too: only the page's site is allowed.
+    let origin = origin_of(&CefString::from(&request.url()).to_string())?;
+    let target = registrable_domain(host_of_origin(&origin));
     (page != target && !allowed(&page)).then_some(page)
 }
 
