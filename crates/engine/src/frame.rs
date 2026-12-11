@@ -125,6 +125,17 @@ impl Engine {
         ids
     }
 
+    /// Take New Window out of the menu bar, or put it back (the app's single
+    /// window mode). Its key still reaches the app as before, also with the
+    /// last window closed, when it brings that window back.
+    #[allow(clippy::unused_self)] // an Engine method like its siblings
+    pub fn hide_new_window_item(&self, hidden: bool) {
+        #[cfg(target_os = "macos")]
+        crate::menubar::set_hidden(crate::events::Shortcut::NewWindow, hidden);
+        #[cfg(not(target_os = "macos"))]
+        let _ = hidden;
+    }
+
     /// Make `win` the current window. False if there is no such window.
     pub fn enter(&self, win: WindowId) -> bool {
         let mut inner = self.lock();

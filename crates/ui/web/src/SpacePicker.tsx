@@ -8,7 +8,8 @@ import { MaskIcon } from "./Icons";
 import { IS_MAC, accentCss, profileName, send, type Space, type UiState } from "./bridge";
 import { useDismiss } from "./dismiss";
 import { keysLabel } from "./settings/shortcutKeys";
-import { rich, t } from "./i18n";
+import { t } from "./i18n";
+import { rich } from "./textMarkup";
 
 export function SpacePicker({ state, onClose }: { state: UiState; onClose: () => void }) {
   const { spaces, profiles } = state.sidebar;

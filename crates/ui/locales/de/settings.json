@@ -128,10 +128,10 @@
   "general": {
     "windows": {
       "title": "Fenster",
-      "several": {
-        "label": "Mehrere Fenster",
-        "hint": "„Neues Fenster“ öffnet ein weiteres Fenster mit derselben Seitenleiste. Neu und unter macOS und Windows noch nicht getestet.",
-        "hint_help": "Wählst du einen Tab in einem Fenster aus, wechselt er dorthin. Nach einem Neustart öffnen sich die Fenster wieder."
+      "single": {
+        "label": "Ein-Fenster-Modus",
+        "hint": "Alles bleibt in einem Fenster. Die Tastenkombination für „Neues Fenster“ öffnet stattdessen einen neuen Tab.",
+        "hint_help": "Ohne ihn öffnet „Neues Fenster“ ein weiteres Fenster mit derselben Seitenleiste: Wählst du einen Tab in einem Fenster aus, wechselt er dorthin, und nach einem Neustart öffnen sich die Fenster wieder. Fenster, die schon offen sind, bleiben, bis du sie schließt."
       },
       "private_window": {
         "label": "Privater Space im eigenen Fenster",
@@ -348,12 +348,12 @@
     },
     "custom": {
       "label": "Eigene Suchadresse",
-      "hint": "%s steht für den Suchbegriff. Die Adresse gilt, sobald sie mit https:// beginnt und %s enthält.",
-      "invalid": "Nicht gespeichert: Die Adresse muss mit https:// beginnen und %s enthalten."
+      "hint": "<code>%s</code> steht für den Suchbegriff. Die Adresse gilt, sobald sie mit <code>https://</code> beginnt und <code>%s</code> enthält.",
+      "invalid": "Nicht gespeichert: Die Adresse muss mit <code>https://</code> beginnen und <code>%s</code> enthalten."
     },
     "sites": {
       "label": "Website-Suche",
-      "hint": "Gib in der Befehlsleiste ein Kürzel und ein Leerzeichen (oder Tab) ein, dann den Suchbegriff: „gh rust“ durchsucht GitHub. In der Adresse steht %s für den Suchbegriff.",
+      "hint": "Gib in der Befehlsleiste ein Kürzel und ein Leerzeichen (oder Tab) ein, dann den Suchbegriff: „gh rust“ durchsucht GitHub. In der Adresse steht <code>%s</code> für den Suchbegriff.",
       "keyword_placeholder": "Kürzel",
       "keyword": "Kürzel",
       "name": "Name",

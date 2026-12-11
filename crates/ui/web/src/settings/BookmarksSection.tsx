@@ -4,7 +4,8 @@
 import { useState } from "react";
 import { send } from "../bridge";
 import { useArmed } from "../dismiss";
-import { rich, t } from "../i18n";
+import { t } from "../i18n";
+import { rich } from "../textMarkup";
 import { Field, Group } from "./fields";
 import { ExportBookmarks, ImportBookmarksFile } from "./ImportBrowsers";
 import { PickList } from "./PickList";

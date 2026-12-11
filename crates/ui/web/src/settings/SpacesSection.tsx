@@ -12,6 +12,7 @@ import { Forward, Trash } from "../Icons";
 import { accentCss, hostOf, profileName, send } from "../bridge";
 import { useArmed } from "../dismiss";
 import { t } from "../i18n";
+import { rich } from "../textMarkup";
 import { ColourSwatches, OwnImage, SpaceLookFields } from "./AppearanceSection";
 import { PickList, type PickOption } from "./PickList";
 import { Field, Group, Switch } from "./fields";
@@ -234,7 +235,7 @@ function SpacePage({ info, space, update, reload, open }: { info: Info; space: S
         </Field>
       </Group>
       <Group title={t("spaces.page.tidying.title")}>
-        <Field side label={t("spaces.page.tidying.archive_after")} hint={space.auto_archive_hours == null ? t("spaces.page.tidying.same_hint") : t("spaces.page.tidying.own_hint")}>
+        <Field side label={t("spaces.page.tidying.archive_after")} hint={space.auto_archive_hours == null ? rich("spaces.page.tidying.same_hint") : rich("spaces.page.tidying.own_hint")}>
           <PickList
             options={archiveOptions}
             chosen={[space.auto_archive_hours ?? SAME_AS_SETTINGS]}

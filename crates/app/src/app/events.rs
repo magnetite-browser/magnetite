@@ -25,6 +25,7 @@ impl EngineDelegate for MagnetiteApp {
                         s.settings.autofill,
                     )
                 });
+                engine.hide_new_window_item(self.with_state(|s| s.settings.single_window));
                 // Also registers the quick search's keys system-wide.
                 self.apply_shortcut_keys(engine);
                 engine.set_site_code(self.with_state(|s| s.settings.site_code.clone()));

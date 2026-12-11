@@ -13,11 +13,20 @@ points, the page scrolls sideways.
 A setting says in one short line what it does, and what follows from it
 where something does. What is wanted once and not at every visit (how it
 works underneath, the exceptions) is behind "More about this" at the end of
-that line, as is more about a section under its heading: a click shows it in
-a bubble over the page, so nothing below moves, and a click beside it, on
-the link again or Esc closes it. The search finds a setting by that text
-too. A switch with such a link is turned by its name and by itself, not by
-its line.
+that line, or where the line places it, as is more about a section under its
+heading: a click shows it in a bubble over the page, so nothing below moves,
+and a click beside it, on the link again or Esc closes it. The search finds
+a setting by that text too. A switch with such a link is turned by its name
+and by itself, not by its line.
+
+A line may link to another setting by its name ("Follows Tabs and archive"
+on a space's page): a click opens that setting's section, without a search,
+brings the setting into the middle of the page with its control focused,
+and marks its row for a moment. The address names that setting:
+`magnetite://ui/settings#archive_after`; a setting link outside Settings
+opens it in a new tab. A line may also link to a page on the web, such as
+Magnetite's website, which opens in a new tab, and show what is typed as is
+(`%s`, `https://`) in code type.
 
 A choice from a list is a list of Magnetite's own, not the system's: a
 button says what is chosen, and a click opens the list under it, or above
@@ -46,11 +55,21 @@ and has four named groups after them:
 
 A section's name has no "&": "Tabs and archive".
 
-- **General** has what belongs to no feature of its own: windows (several
-  windows, the private space's own window, web panels, playing videos),
+- **General** has what belongs to no feature of its own: windows (single
+  window mode, the private space's own window, web panels, playing videos),
   what a click on the sidebar's library button opens (`archive.md`),
   where downloads are saved (`downloads.md`), Magnetite's language, spell
   check and the languages websites are asked for, and the welcome page.
+  - **Single window mode** is off unless turned on: New Window (`Cmd+N`)
+    opens another window on the same sidebar. Every window shows the same
+    spaces and tabs, a tab is on screen in one window at most (choosing it
+    in another window moves it there), and the windows open again at the
+    next start (`closing-and-quitting.md`). On, everything stays in one
+    window: the keys for New Window open a new tab, and the macOS menu bar
+    has no New Window item. Windows open at that moment stay
+    until they are closed, and only one window opens at the next start.
+    An installation from before the mode keeps one window, unless several
+    windows were turned on there. This device's own, never synced.
 - **Appearance** starts with the **Color mode**: System (the default)
   follows the computer's light or dark setting and its changes; Light and
   Dark keep Magnetite in one of them. It goes for Magnetite's pages and

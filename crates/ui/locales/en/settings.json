@@ -128,10 +128,10 @@
   "general": {
     "windows": {
       "title": "Windows",
-      "several": {
-        "label": "Several windows",
-        "hint": "New Window opens another window on the same sidebar. New, and untested on macOS and Windows.",
-        "hint_help": "Choosing a tab in one window moves it there. Windows open again after a restart."
+      "single": {
+        "label": "Single window mode",
+        "hint": "Everything stays in one window. The keys for New Window open a new tab instead.",
+        "hint_help": "Without it, New Window opens another window on the same sidebar: choosing a tab in one window moves it there, and the windows open again after a restart. Windows that are already open stay until you close them."
       },
       "private_window": {
         "label": "Private space in its own window",
@@ -348,12 +348,12 @@
     },
     "custom": {
       "label": "Custom search address",
-      "hint": "Use %s where the query goes. Takes effect when it starts with https:// and contains %s.",
-      "invalid": "Not saved: the address must start with https:// and contain %s."
+      "hint": "Use <code>%s</code> where the query goes. Takes effect when it starts with <code>https://</code> and contains <code>%s</code>.",
+      "invalid": "Not saved: the address must start with <code>https://</code> and contain <code>%s</code>."
     },
     "sites": {
       "label": "Site search",
-      "hint": "Type a keyword and a space (or Tab) in the command bar, then what to look for: “gh rust” searches GitHub. Use %s where the query goes.",
+      "hint": "Type a keyword and a space (or Tab) in the command bar, then what to look for: “gh rust” searches GitHub. Use <code>%s</code> where the query goes.",
       "keyword_placeholder": "keyword",
       "keyword": "Keyword",
       "name": "Name",

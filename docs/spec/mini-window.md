@@ -13,6 +13,7 @@ a tab.
 | The quick search's keys (`Ctrl+Option+Cmd+Space`), in any app | The quick search (below); Enter opens the pick in a mini window |
 | File → New Mini Window | The same, from Magnetite's menu bar, which shows the same keys |
 | "Open Link in New Window" in a page's menu | A mini window with that link, in the page's profile |
+| "Open Image in New Window" in a page's menu | A mini window with that image, in the page's profile |
 
 - A new installation opens links from other apps in a mini window; the
   welcome page asks (`first-start.md`). "A new tab in the current space"

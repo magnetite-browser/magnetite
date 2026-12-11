@@ -28,6 +28,7 @@ import { SmartFoldersSection } from "./settings/SmartFoldersSection";
 import { SyncSection, type SyncJob } from "./settings/SyncSection";
 import type { Info, SettingsPatch } from "./settings/types";
 import { t } from "./i18n";
+import { isSettingName, OpenSetting, SETTING_LINKS, type SettingName, rich } from "./textMarkup";
 
 /** The Chrome Web Store's extensions section. */
 
@@ -87,9 +88,13 @@ const GROUPS: { label: string; sections: Section[] }[] = [
 const SECTIONS = GROUPS.flatMap((g) => g.sections);
 
 
-/** The section the page's address names (General without one), and what in it to show. */
-function fromHash(): { id: string; item?: string } {
-  const [id, item] = location.hash.slice(1).split("=");
+/** A section, what in it to show (`item`), and a setting in it a link led to. */
+type Place = { id: string; item?: string; setting?: SettingName };
+
+/** The section the page's address names (General without one) and what in it to show, or a setting by its name (`#archive_after`). */
+function fromHash(): Place {
+  const [id = "", item] = location.hash.slice(1).split("=");
+  if (isSettingName(id)) return { id: SETTING_LINKS[id], setting: id };
   return { id: SECTIONS.find((s) => s.id === id)?.id ?? "general", item: item ? decoded(item) : undefined };
 }
 
@@ -108,8 +113,8 @@ const SETTINGS_CHANGED = "magnetite-settings-changed";
 
 export function SettingsPage() {
   const [info, setInfo] = useState<Info | null>(null);
-  // The address names the section, and after "=" what in it to show: `#code=example.org`.
-  const [place, setPlace] = useState(fromHash);
+  // The address names the section, and after "=" what in it to show: `#code=example.org`; or a setting: `#archive_after`.
+  const [place, setPlace] = useState<Place>(fromHash);
   const sectionId = place.id;
   // What is typed into the search field; while there is any, the page shows
   // the matching settings of all sections instead of one section.
@@ -154,6 +159,35 @@ export function SettingsPage() {
     // A page of its own starts at its top.
     document.querySelector("main")?.scrollTo(0, 0);
   };
+  // A link to a setting (`<setting:name>` in a text): its section, without
+  // a search, and the setting brought into view (below).
+  const openSetting = useCallback((name: SettingName) => {
+    setQuery("");
+    setPicked(false);
+    setPlace({ id: SETTING_LINKS[name], setting: name });
+    if (location.hash !== `#${name}`) history.pushState(null, "", `#${name}`);
+  }, []);
+  // That setting in the middle of the page, its control focused and the
+  // row marked for a moment; again at every link to it. Once the settings
+  // have come, the first time.
+  const loaded = info !== null;
+  useEffect(() => {
+    const row = place.setting && loaded ? document.querySelector<HTMLElement>(`[data-setting="${place.setting}"]`) : null;
+    if (!row) return;
+    row.scrollIntoView({ block: "center" });
+    row.querySelector<HTMLElement>("button:not(.set-more), input, select, textarea")?.focus({ preventScroll: true });
+    // Off and on again, so a mark still fading starts over; off once faded.
+    row.removeAttribute("data-flash");
+    void row.offsetWidth;
+    row.setAttribute("data-flash", "");
+    const faded = (e: AnimationEvent) => e.animationName === "set-flash" && row.removeAttribute("data-flash");
+    row.addEventListener("animationend", faded);
+    // Left before the mark faded (another section): it goes with it.
+    return () => {
+      row.removeEventListener("animationend", faded);
+      row.removeAttribute("data-flash");
+    };
+  }, [place, loaded]);
   // Changes made on this page. What the app answered to a question from
   // before the last one is older than what the page shows: asked again.
   const edits = useRef(0);
@@ -169,7 +203,7 @@ export function SettingsPage() {
   useEffect(() => {
     const follow = () => {
       // No section named (Back to the address Settings opened with) is General.
-      if (location.hash !== "" && !SECTIONS.some((s) => `#${s.id}` === location.hash.split("=")[0])) return;
+      if (location.hash !== "" && !SECTIONS.some((s) => `#${s.id}` === location.hash.split("=")[0]) && !isSettingName(location.hash.slice(1))) return;
       // The section asked for, not what a search was showing.
       setQuery("");
       setPicked(false);
@@ -241,8 +275,8 @@ export function SettingsPage() {
       {sectionId === "general" && (
         <>
           <Group title={t("settings.general.windows.title")}>
-          <Toggle label={t("settings.general.windows.several.label")} hint={t("settings.general.windows.several.hint")} help={t("settings.general.windows.several.hint_help")} checked={settings.several_windows} onChange={(v) => update({ several_windows: v })} />
-          {settings.several_windows && <Toggle label={t("settings.general.windows.private_window.label")} hint={t("settings.general.windows.private_window.hint")} checked={settings.private_window} onChange={(v) => update({ private_window: v })} />}
+          <Toggle label={t("settings.general.windows.single.label")} hint={t("settings.general.windows.single.hint")} help={t("settings.general.windows.single.hint_help")} checked={settings.single_window} onChange={(v) => update({ single_window: v })} />
+          {!settings.single_window && <Toggle label={t("settings.general.windows.private_window.label")} hint={t("settings.general.windows.private_window.hint")} checked={settings.private_window} onChange={(v) => update({ private_window: v })} />}
           <Toggle label={t("settings.general.windows.panel_autoclose.label")} hint={t("settings.general.windows.panel_autoclose.hint")} checked={settings.panel_autoclose} onChange={(v) => update({ panel_autoclose: v })} />
           <Toggle label={t("settings.general.windows.auto_pip.label")} hint={t("settings.general.windows.auto_pip.hint")} checked={settings.auto_pip} onChange={(v) => update({ auto_pip: v })} />
           </Group>
@@ -325,7 +359,7 @@ export function SettingsPage() {
       {sectionId === "tabs" && (
         <>
           <Group title={t("settings.tabs.tidying.title")} hint={t("settings.tabs.tidying.hint")}>
-          <Field side label={t("settings.tabs.tidying.archive_after.label")} hint={t("settings.tabs.tidying.archive_after.hint")}>
+          <Field side anchor="archive_after" label={t("settings.tabs.tidying.archive_after.label")} hint={t("settings.tabs.tidying.archive_after.hint")}>
             <PickList options={ARCHIVE_AFTER.map((a) => ({ value: a.hours, label: a.label }))} chosen={[settings.auto_archive_hours]} label={t("settings.tabs.tidying.archive_after.label")} align="right" onChoose={([to]) => to !== undefined && update({ auto_archive_hours: to })} />
           </Field>
           <Toggle label={t("settings.tabs.tidying.clear_keeps_current.label")} hint={t("settings.tabs.tidying.clear_keeps_current.hint")} checked={settings.clear_keeps_current} onChange={(v) => update({ clear_keeps_current: v })} />
@@ -501,6 +535,7 @@ export function SettingsPage() {
   );
 
   return (
+    <OpenSetting.Provider value={openSetting}>
     <div className="set-page" style={{ background: "var(--bg)" }}>
       <div className="set-layout">
       <nav className="set-nav scroll w-[232px] shrink-0 border-r border-[var(--line)] p-3">
@@ -584,6 +619,7 @@ export function SettingsPage() {
       </main>
       </div>
     </div>
+    </OpenSetting.Provider>
   );
 }
 
@@ -596,7 +632,7 @@ export function SettingsPage() {
 function SearchAddress({ saved, save }: { saved: string; save: (template: string) => void }) {
   const [ignored, setIgnored] = useState(false);
   return (
-    <Field label={t("settings.search.custom.label")} hint={t("settings.search.custom.hint")}>
+    <Field label={t("settings.search.custom.label")} hint={rich("settings.search.custom.hint")}>
       <input
         className="field"
         defaultValue={saved}
@@ -610,7 +646,7 @@ function SearchAddress({ saved, save }: { saved: string; save: (template: string
         }}
         spellCheck={false}
       />
-      {ignored && <p className="set-hint" style={{ color: "var(--danger)" }}>{t("settings.search.custom.invalid")}</p>}
+      {ignored && <p className="set-hint" style={{ color: "var(--danger)" }}>{rich("settings.search.custom.invalid")}</p>}
     </Field>
   );
 }
@@ -986,7 +1022,7 @@ function SiteSearches({ saved, save }: { saved: SiteSearch[]; save: (sites: Site
     commit(next);
   };
   return (
-    <Field label={t("settings.search.sites.label")} hint={t("settings.search.sites.hint")}>
+    <Field label={t("settings.search.sites.label")} hint={rich("settings.search.sites.hint")}>
       <div className="space-y-2">
         {rows.map((s, i) => {
           // A row just added says nothing until something is typed.

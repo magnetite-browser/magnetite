@@ -10,7 +10,8 @@ import { Back, Close, Forward, Maximize, Minus, Reload, SidebarIcon, SplitIcon }
 import { PinnedExtensions, SLOT } from "./PinnedExtensions";
 import { windowBackground } from "./backgrounds";
 import { IS_LINUX, IS_MAC, accentCss, applyAppearance, dockedSide, findTab, hostOf, keyLabel, lookOf, onRecord, send, subscribe, type UiState } from "./bridge";
-import { rich, t } from "./i18n";
+import { t } from "./i18n";
+import { rich } from "./textMarkup";
 import { keysHint } from "./settings/shortcutKeys";
 import { useSidebarShortcuts } from "./useSidebarShortcuts";
 

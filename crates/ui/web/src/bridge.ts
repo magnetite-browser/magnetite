@@ -386,7 +386,8 @@ export interface Settings {
   keep_unpacked_extensions: boolean;
   appearance: Appearance;
   auto_pip: boolean;
-  several_windows: boolean;
+  /** One window only: no New Window in the menu bar, its key opens a new tab; this device's own choice. */
+  single_window: boolean;
   /** With several windows, the private space opens in a window of its own; this device's own choice. */
   private_window: boolean;
   strip_trackers: boolean;

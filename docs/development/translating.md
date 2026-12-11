@@ -26,16 +26,17 @@ is `"keep_active"` in the group `"tab_menu"` of `sidebar.json`.
    `fr`, `pt-BR`, `zh-Hans`. Chromium's own dialogs follow it when Chromium
    has that language too.
 2. Translate the texts. Keep every `{placeholder}` and `<tag>…</tag>`; their
-   place in the sentence may change. A text left out shows in English, so a
-   language can start small.
+   place in the sentence may change ("Markup in texts", below). Only
+   `{more}` is the language's own choice. A text left out shows in English,
+   so a language can start small.
 3. A plural text has a key per form: `tabs_one`, `tabs_other`, and `_zero`,
    `_two`, `_few` or `_many` where the language has them (the CLDR plural
    rules, as `Intl.PluralRules` names them).
 4. Check it: `cd crates/ui/web && pnpm locales`. It lists what the
    translation still leaves out and fails on what would show wrongly: a key
    English does not have, a placeholder or tag that differs, a plural form
-   the language does not use. The UI's typecheck and build run the same
-   check.
+   the language does not use, a `{more}` where no link goes. The UI's
+   typecheck and build run the same check.
 5. Linux: add `GenericName[<tag>]` and `Comment[<tag>]` to
    `packaging/linux/magnetite.desktop`.
 
@@ -50,15 +51,20 @@ Write the English text into the area's file, never into the code. Keys are
 numbered. A sentence is one text with placeholders, not pieces joined in
 code: word order differs between languages.
 
-In the web UI (`crates/ui/web/src/i18n.tsx`):
+In the web UI (`t` in `crates/ui/web/src/i18n.tsx`, `rich` in
+`crates/ui/web/src/textMarkup.tsx`):
 
 ```tsx
 t("common.cancel")
 t("settings.language.system", { language: "Deutsch" })
 t("sidebar.tabs", { count: 3 })            // tabs_one, tabs_other, …
 rich("welcome.hint", { b: (s) => <b>{s}</b> })   // a text with <b>…</b>
+rich("about.updates.unavailable")          // a text with markup of its own (below)
 new Date(at).toLocaleString(language)      // dates and numbers
 ```
+
+`t` takes only texts without tags; a text with tags goes through `rich`,
+or the typecheck fails.
 
 In Rust (`magnetite-ui`):
 
@@ -72,6 +78,41 @@ A text of Settings that explains more than its line should (`hint`,
 `intro_help`. Settings shows it on demand, behind "More about this"
 (`Hint` in `settings/fields.tsx`); a blank line in it starts a new
 paragraph. A language that leaves a `_help` text empty has no link there.
+The link follows the line, unless the line places it with `{more}`.
+
+### Markup in texts
+
+Two kinds of marks, as in ICU MessageFormat, which translation tools know:
+`{name}` is a value put in its place, `<name>…</name>` wraps words. A tag is
+not HTML: it is a name the code knows, and one it does not know fails the
+typecheck or `pnpm locales`. A tag closes with its name alone, `</link>`
+for `<link:website>`, in order; `pnpm locales` fails on one left open or
+closed wrongly.
+
+| In the text | Shows |
+| --- | --- |
+| `{space}`, `<b>…</b>` | what the code gives for it (`t`, `rich`) |
+| `<code>%s</code>` | the words in code type, as typed: `%s`, `https://`, `state.json` |
+| `<link:website>Magnetite's website</link>` | a link to a page on the web, opened in a new tab |
+| `<setting:archive_after>Tabs and archive</setting>` | a link to a setting: Settings shows it and marks it for a moment |
+| `{more}` | the "More about this" link of a hint or intro with a `_help` text |
+
+These need nothing from the code that shows the text: `rich(key)` draws
+them. The names after `link:` and `setting:` are in
+`crates/ui/web/src/textMarkup.tsx`:
+
+- `WEB_LINKS`: `website`, `repository`, `releases`. Add a page there, by a
+  name and its address; the address is the same for every language.
+- `SETTING_LINKS`: a setting's name and its Settings section. To link to a
+  setting, add it there and give its row the name:
+  `<Field anchor="archive_after" …>` (`Toggle` and `Group` take it too).
+  Its address is then `magnetite://ui/settings#archive_after`.
+
+`{more}` is a language's own: one language may place the link mid-sentence
+while another leaves it at the end. It goes once, in a `hint` or `intro`
+with a `_help` beside it, and not where the language left that `_help`
+empty: there is no link then, and the check fails.
+
 
 Keys and placeholders are checked from English: in TypeScript by the
 typecheck, in Rust by the compiler. Rust has no plural texts. A translation
