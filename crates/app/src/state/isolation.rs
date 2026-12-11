@@ -75,6 +75,7 @@ impl AppState {
             to: ContextProfile {
                 id: new_id(),
                 ephemeral: !preserve,
+                protected: true,
             },
         })
     }

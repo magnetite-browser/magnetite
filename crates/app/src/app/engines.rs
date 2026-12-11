@@ -153,6 +153,7 @@ impl MagnetiteApp {
                     (!p.is_default).then(|| ContextProfile {
                         id: p.id.clone(),
                         ephemeral: p.ephemeral,
+                        protected: p.ephemeral || p.isolated,
                     })
                 })
                 .collect()

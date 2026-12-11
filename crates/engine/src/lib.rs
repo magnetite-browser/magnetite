@@ -49,6 +49,7 @@ mod events;
 mod extensions;
 mod favicon;
 mod find;
+mod fingerprint;
 mod floatbar;
 mod floattop;
 mod frame;

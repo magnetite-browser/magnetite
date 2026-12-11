@@ -251,6 +251,9 @@ impl AppState {
         (!p.is_default).then(|| magnetite_engine::ContextProfile {
             id: p.id.clone(),
             ephemeral: p.ephemeral,
+            // Where the user asked for more privacy: the private space
+            // and isolated tabs (`tracking-protection.md`).
+            protected: p.ephemeral || p.isolated,
         })
     }
 
@@ -622,7 +625,8 @@ mod tests {
             s.context(Some("used")),
             Some(magnetite_engine::ContextProfile {
                 id: "used".into(),
-                ephemeral: true
+                ephemeral: true,
+                protected: true
             })
         );
         assert!(

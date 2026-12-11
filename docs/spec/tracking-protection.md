@@ -122,17 +122,69 @@ An isolated tab (`spaces.md`, "Isolated tabs") has a profile of its own:
 whatever a site sets there is seen in that tab only, and forgotten with it
 unless its data is kept.
 
+## Fingerprinting
+
+A website can recognise a browser without storing anything, by what it
+reads about it: how the computer draws a picture or renders a sound, how
+many processor cores it has, which voices are installed. Chromium does
+nothing against that. In the private space and in an isolated tab, where
+a site is meant not to know the browser again, Magnetite does:
+
+- What a site reads back from a canvas (2D and WebGL) and from rendered
+  audio is changed a little, too little to see or hear. The change is
+  fixed for one website, one profile and one run of Magnetite and different
+  for every other, so the same site gets another picture in another
+  isolated tab, after a restart, and from another site's pages. The same
+  content reads back the same every time, whole or in parts. Areas of one
+  colour stay exact.
+- The number of processor cores is told as 2, 4 or 8, the memory as 8 GB at
+  most, the graphics chip not at all.
+- The battery reads as that of a computer without one, the keyboard layout
+  cannot be read, and of the installed voices only the system's default
+  ones are listed.
+
+It needs no setting: it follows the profile. The other profiles read
+everything as it is. In a protected profile, canvas and audio are changed
+for websites only, not for Magnetite's own pages and extensions' pages
+(what an extension puts into a website as a frame is changed like the
+website); the other points count for every page of the profile. A picture
+saved or copied from a canvas with the page's menu is the unchanged one.
+A profile's pages in the system's own web engine (`protected-video.md`)
+are not changed at all.
+
+What it is good for: a script that takes these values as it reads them,
+as the fingerprinting scripts in use do, learns little about the computer
+from them. What is listed as not covered below it reads as before. A
+script written against this protection can still get behind the change,
+for one by enlarging a drawing before it reads it, or by comparing many
+drawings; no change that leaves a picture usable prevents that. An
+isolated tab that is kept gets a new change with every start of
+Magnetite, like the private space.
+
+Not covered: installed fonts, the sizes of text and elements, the screen's
+size, what the browser tells a server that asks about it (client hints),
+WebGPU, a few rarer ways to read a drawing back (a WebGL 2 pixel buffer, a
+video frame of a canvas) or a sound (an analyser's byte data, a script
+processor). A worker shared between tabs counts as its own website, so an
+embedded site that uses one reads the same change under every website of
+the profile. A site that draws exact data into a canvas and reads it back
+(a picture editor, a calculation in WebGL) gets it a step off in a
+protected profile.
+
+Needs Magnetite's CEF with the change `fingerprint-protection`
+(`magnetite-patches.txt`); with another CEF nothing is changed.
+`tools/fingerprint/probe.mjs` shows what a site reads in each profile.
+
 ## Not built yet
 
 - An exception for one site, as the site panel has for permissions.
 - Clearing the storage an embedded site keeps for a website when its last
   tab closes.
-- Protection against fingerprinting (canvas, fonts, hardware details): a
-  site can still recognise the browser in an isolated tab or the private
-  space by what it reads there. `tools/fingerprint/probe.mjs` shows what.
+- Fingerprinting protection in the other profiles, with a switch for one
+  site, and for what is listed as not covered above.
 
 Code: `crates/engine/src/cookies.rs`, `crates/engine/src/trackers.rs`
-(the list: `crates/core/src/links.rs`), `crates/engine/src/direct.rs`,
+(the list: `crates/core/src/links.rs`), `crates/engine/src/direct.rs`, `crates/engine/src/fingerprint.rs`,
 `crates/engine/src/cef_app.rs` (`AD_INTERFACES`); the partitioning is Chromium's own
 (`ThirdPartyStoragePartitioning`, the split HTTP cache and network state
 partitioning, which Chrome's start-up turns on and CEF keeps).
