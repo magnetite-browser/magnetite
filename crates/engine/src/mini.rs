@@ -7,7 +7,8 @@
 //! its page. "Open in" keeps the window: the row goes, and the window is
 //! attached to the frame like a tab's (`mini_to_tab`), so the page does not
 //! reload. CEF never learns of that parent, so the window is attached again
-//! whenever it is shown (`keep_attached`).
+//! whenever it is shown (`keep_attached`). Linux cannot do this
+//! (`can_adopt_minis`): there the page is made again in a tab's window.
 
 use cef::*;
 
@@ -477,6 +478,16 @@ impl Engine {
         if let Some(w) = window {
             w.set_title(Some(&CefString::from(title)));
         }
+    }
+
+    /// Whether a mini window can become a tab's page window (`mini_to_tab`).
+    /// Not on Linux: a window made top-level stays one there (under Wayland
+    /// an `xdg_toplevel`, never a subsurface of the frame), and even
+    /// `window-reparent.patch` moves only windows that began as children.
+    /// There the mini window closes and the tab makes its page again.
+    #[allow(clippy::unused_self)] // an Engine method like its siblings
+    pub fn can_adopt_minis(&self) -> bool {
+        !cfg!(target_os = "linux")
     }
 
     /// Mini window `id` becomes a tab's page window: its row goes, and it

@@ -58,8 +58,9 @@ impl MagnetiteApp {
     }
 
     /// "Open in": mini window `id`'s page becomes a Today tab of `space`
-    /// (the active space when `None`), reusing its window, and the main
-    /// window comes to the front with it.
+    /// (the active space when `None`), reusing its window where the engine
+    /// can (`can_adopt_minis`; elsewhere the window closes and the tab loads
+    /// its page again), and the main window comes to the front with it.
     pub(super) fn mini_to_tab(&self, engine: &Engine, id: ContentId, space: Option<&str>) {
         let tab = self.with_state(|s| {
             let space = space.map_or_else(|| s.active_space.clone(), str::to_owned);
@@ -68,10 +69,16 @@ impl MagnetiteApp {
         let Some(tab) = tab else {
             return;
         };
-        engine.mini_to_tab(id);
+        if engine.can_adopt_minis() {
+            engine.mini_to_tab(id);
+        } else if let Some(c) = self.with_state(|s| s.detach_content(&tab)) {
+            engine.close_content(c);
+        }
         self.activate_tab(engine, &tab);
         engine.activate_frame();
-        engine.focus_content(id);
+        if let Some(c) = self.with_state(|s| s.runtime.get(&tab).and_then(|r| r.content)) {
+            engine.focus_content(c);
+        }
     }
 
     /// Enter in mini window `id`'s address field: its page goes to `input`,
