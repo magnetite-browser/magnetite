@@ -50,8 +50,7 @@ A section's name has no "&": "Tabs and archive".
   windows, the private space's own window, web panels, playing videos),
   what a click on the sidebar's library button opens (`archive.md`),
   where downloads are saved (`downloads.md`), Magnetite's language, spell
-  check and the languages websites are asked for, the quick search from
-  anywhere and the welcome page.
+  check and the languages websites are asked for, and the welcome page.
 - **Appearance** starts with the **Color mode**: System (the default)
   follows the computer's light or dark setting and its changes; Light and
   Dark keep Magnetite in one of them. It goes for Magnetite's pages and

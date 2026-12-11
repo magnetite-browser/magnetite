@@ -186,13 +186,6 @@
         "refused": "Nicht gespeichert: Das hat nicht geklappt. Verlasse das Feld noch einmal, dann versucht Magnetite es erneut."
       }
     },
-    "command_bar": {
-      "title": "Befehlsleiste",
-      "quick_search": {
-        "label": "Schnellsuche von überall ({keys})",
-        "hint": "Öffnet die Befehlsleiste über jeder App. Was du dort auswählst, öffnet sich in einem Mini-Fenster. Magnetite empfängt nur diese Tastenkombination, keine anderen Eingaben."
-      }
-    },
     "first_start": {
       "title": "Erster Start",
       "welcome": {
@@ -708,6 +701,7 @@
       "find_next": "Nächster Treffer",
       "find_previous": "Vorheriger Treffer",
       "print": "Seite drucken",
+      "quick_search": "Schnellsuche (Mini-Fenster)",
       "bookmarks": "Lesezeichen",
       "history": "Verlauf",
       "downloads": "Downloads",
@@ -733,12 +727,15 @@
     },
     "reset": {
       "title": "Zurücksetzen auf {keys}, {first}",
+      "title_keys": "Zurücksetzen auf {keys}",
       "no_keys": "keine Tasten",
       "page_first": "Seite zuerst"
     },
     "go_to_space": "Zu {space} wechseln",
     "the_space": "dem Space",
     "recording": "Neue Tasten drücken · Esc bricht ab",
+    "system_wide": "In jeder App",
+    "system_wide_hint": "Das System gibt diese Tasten in jeder App an Magnetite weiter, auch in Magnetites eigenen Fenstern. Magnetite empfängt nur diese Tastenkombination, keine anderen Eingaben.",
     "unused": "{keys}, hier nicht genutzt",
     "unused_hint": "Diese Tasten sind auf diesem Gerät fest vergeben oder werden schon anderweitig genutzt",
     "no_keys": "Keine Tasten",
@@ -764,7 +761,7 @@
     "reset_all": {
       "label": "Alle Kurzbefehle zurücksetzen",
       "hint": "Geänderte Kurzbefehle werden mit deinen anderen Geräten synchronisiert, die Tasten eines Space zusammen mit dem Space.",
-      "hint_help": "Neu laden, Zurück, Vorwärts, Zoom, die Ziffern zur Auswahl eines Tabs oder Space und die Schnellsuche von überall behalten ihre Tasten.",
+      "hint_help": "Neu laden, Zurück, Vorwärts, Zoom und die Ziffern zur Auswahl eines Tabs oder Space behalten ihre Tasten.",
       "title": "Alle Kurzbefehle erhalten wieder ihre Standardtasten und ihren ursprünglichen Vorrang – auf allen Websites. Spaces haben danach keine eigenen Tasten mehr",
       "button": "Alle zurücksetzen"
     }

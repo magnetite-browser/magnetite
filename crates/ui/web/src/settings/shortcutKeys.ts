@@ -9,7 +9,7 @@ export const SHORTCUT_GROUPS = [
   { id: "tabs", actions: ["new_tab", "new_isolated_tab", "focus_address", "close_tab", "reopen_closed", "next_tab", "prev_tab", "toggle_pin", "toggle_tree", "new_split"] },
   { id: "windows", actions: ["new_window", "close_window", "new_space", "private_space", "close_private_space", "hide_private_space", "next_space", "prev_space", "space_picker", "toggle_sidebar", "web_panel"] },
   { id: "page", actions: ["site_panel", "copy_link", "bookmark_page", "capture", "find", "find_next", "find_previous", "print"] },
-  { id: "magnetite", actions: ["bookmarks", "history", "downloads", "archive", "settings"] },
+  { id: "magnetite", actions: ["quick_search", "bookmarks", "history", "downloads", "archive", "settings"] },
   { id: "developer", actions: ["toggle_dev_tools", "dev_console", "dev_picker", "dev_network", "dev_reset"] },
 ] as const;
 

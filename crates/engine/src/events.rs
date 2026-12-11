@@ -103,8 +103,9 @@ pub enum Shortcut {
     /// Menu bar, `Cmd+Shift+B`: save the active tab's page to the bookmarks
     /// of its space (the page may claim the key).
     BookmarkPage,
-    /// `Cmd+Option+N`, system-wide or from the menu bar: the quick search,
-    /// whose pick opens in a mini window.
+    /// The quick search's keys, system-wide (`Action::QuickSearch`), or
+    /// File → New Mini Window: the quick search, whose pick opens in a mini
+    /// window.
     NewMini,
 }
 

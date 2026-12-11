@@ -2589,12 +2589,13 @@ impl MagnetiteApp {
                             "name": magnetite_engine::Engine::system_engine_name().0,
                             "about": magnetite_engine::Engine::system_engine_name().1,
                         },
-                        "shortcuts": magnetite_engine::Action::ALL.iter().map(|action| json!({
+                        "shortcuts": (magnetite_engine::Action::ALL.iter()).filter(|a| a.on_this_system()).map(|action| json!({
                             "action": action,
                             "keys": s.settings.shortcuts.combo_of(*action).map(|c| c.to_string()),
                             "default": action.default_combo().map(|c| c.to_string()),
                             "first": s.settings.shortcut_priority.first(*action),
                             "default_first": action.default_first(),
+                            "system_wide": action.system_wide(),
                         })).collect::<Vec<_>>(),
                     })
                 }));
@@ -2761,7 +2762,6 @@ impl MagnetiteApp {
                 }
                 self.settle_private_engines();
                 engine.set_system_engine_sites(self.system_engine_sites());
-                engine.set_quick_search_key(settings.quick_search);
                 self.dev_settings_changed(engine);
                 // Open pages get changed CSS at once.
                 if code_changed {

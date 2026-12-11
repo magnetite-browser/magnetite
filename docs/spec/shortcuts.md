@@ -15,8 +15,9 @@ with the keys it has now, and then the spaces ("Keys for a space" below).
 | "Reset" | at the end of the row: the shortcut gets its default keys back, and goes first to whom it does by default |
 | "Reset all" | every shortcut gets its default keys back, and goes first to whom it does by default |
 
-- While the page waits for keys, no shortcut runs and the menu bar's items
-  have no keys, so the keys pressed reach the page. This ends with the key
+- While the page waits for keys, no shortcut runs, the menu bar's items
+  have no keys and the system has none of the quick search's, so the keys
+  pressed reach the page. This ends with the key
   press, with Esc, and by itself after 20 seconds.
 - Keys another shortcut has: the page names that shortcut and asks. "Use
   here" gives the keys to the new one; the other has none from then on.
@@ -49,12 +50,34 @@ has none until it is given some.
   fixed here, or that a shortcut or an earlier space has here, do nothing
   on this device.
 
+## Keys from every app
+
+"Quick search (New Mini Window)", in the group "Magnetite", has keys that
+the system hands to Magnetite while any app is in front, Magnetite
+included (`mini-window.md`, "Quick search"): `Ctrl+Option+Cmd+Space` on
+macOS and `Ctrl+Alt+Space` on Windows until the user changes them.
+
+- Its keys are changed, removed and reset like any shortcut's; without
+  keys there is no quick search. File → New Mini Window shows the same
+  keys.
+- The defaults take nothing from macOS, which has Space with `Cmd`
+  (Spotlight), `Option+Cmd` (Finder search), `Ctrl` and `Ctrl+Option`
+  (input sources). On Windows they are no `Ctrl+Alt` with a letter: that
+  is `AltGr` typing a letter on many keyboard layouts (`ń` on a Polish
+  one).
+- In place of who gets the keys first the row says "In every app": the
+  keys never reach a page.
+- On macOS the keys are looked up on the keyboard layout in use when they
+  are registered (at start and when they change), so `Z` is where the
+  keyboard has it.
+- Linux hands no keys of other apps over: Settings does not list the
+  shortcut there.
+
 ## Keys that cannot be changed
 
 Reload, back, forward and zoom (the engine's own), `Cmd+1` to `Cmd+9` (a tab
-by its place) and `Ctrl+1` to `Ctrl+9` (a space by its place), the quick
-search from anywhere (`mini-window.md`), `F12`, and the keys inside a peek
-(`peek.md`).
+by its place) and `Ctrl+1` to `Ctrl+9` (a space by its place), `F12`, and
+the keys inside a peek (`peek.md`).
 
 ## Who gets a key first
 
@@ -76,7 +99,8 @@ in Settings → Shortcuts has a choice for that:
 - A choice counts at once, in every window. "Reset" takes the choice of its
   shortcut back along with its keys, "Reset all" every choice.
 - The keys that cannot be changed and the keys of a space have no choice:
-  Magnetite gets them first.
+  Magnetite gets them first. The quick search's keys have none either
+  ("Keys from every app").
 
 ### A site that gets them all
 
@@ -142,6 +166,7 @@ have no Cmd, Ctrl or Option (a function key), each press switches at once.
   none).
 
 Code: `crates/engine/src/keymap.rs` (defaults, checks), `keys.rs` (matching
-key presses), `menubar.rs` (`apply_keys`),
+key presses, `apply_system_keys`), `menubar.rs` (`apply_keys`),
+`mac/hotkey.rs`, `win/hotkey.rs`,
 `crates/app/src/app/shortcuts.rs`,
 `crates/ui/web/src/settings/{ShortcutsSection.tsx,shortcutKeys.ts}`.

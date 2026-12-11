@@ -186,13 +186,6 @@
         "refused": "Not saved: that did not work. Leave the field again to try once more."
       }
     },
-    "command_bar": {
-      "title": "Command bar",
-      "quick_search": {
-        "label": "Quick search from anywhere ({keys})",
-        "hint": "Opens the command bar over any app; what you pick opens in a mini window. Only that key combination reaches Magnetite, no other typing."
-      }
-    },
     "first_start": {
       "title": "First start",
       "welcome": {
@@ -708,6 +701,7 @@
       "find_next": "Next match",
       "find_previous": "Previous match",
       "print": "Print the page",
+      "quick_search": "Quick search (New Mini Window)",
       "bookmarks": "Bookmarks",
       "history": "History",
       "downloads": "Downloads",
@@ -733,12 +727,15 @@
     },
     "reset": {
       "title": "Back to {keys}, {first}",
+      "title_keys": "Back to {keys}",
       "no_keys": "no keys",
       "page_first": "page first"
     },
     "go_to_space": "Go to {space}",
     "the_space": "the space",
     "recording": "Press the new keys · Esc cancels",
+    "system_wide": "In every app",
+    "system_wide_hint": "The system hands these keys to Magnetite in every app, Magnetite's own windows included. Only this key combination reaches Magnetite, no other typing.",
     "unused": "{keys}, not used here",
     "unused_hint": "These keys are fixed on this device, or something else has them",
     "no_keys": "No keys",
@@ -764,7 +761,7 @@
     "reset_all": {
       "label": "Reset all shortcuts",
       "hint": "Changed shortcuts sync to your other devices, a space's keys with the space.",
-      "hint_help": "Reload, back, forward, zoom, the digits that choose a tab or a space, and the quick search from anywhere keep their keys.",
+      "hint_help": "Reload, back, forward, zoom, and the digits that choose a tab or a space keep their keys.",
       "title": "Every shortcut gets its default keys back and goes first to whom it did, on every site; the spaces have no keys of their own",
       "button": "Reset all"
     }

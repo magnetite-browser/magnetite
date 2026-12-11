@@ -81,9 +81,11 @@ pub struct Settings {
     /// shortcut first, whatever the shortcut's own choice (the site panel,
     /// Settings → Shortcuts). Synced.
     pub shortcut_sites: Vec<String>,
-    /// The system-wide quick search key (⌥⌘N) is registered. This
-    /// device's own choice, never synced.
-    pub quick_search: bool,
+    /// The switch of the system-wide quick search key, as versions from
+    /// before its keys were a shortcut saved it (this device's own): off
+    /// reads as no keys (`with_current_defaults`). Never written.
+    #[serde(skip_serializing)]
+    pub quick_search: Option<bool>,
     /// Show Chrome's toolbar row in pages (extension buttons).
     pub chrome_toolbar: bool,
     /// Unpacked extensions stay on while Chromium's Developer mode is off
@@ -1090,10 +1092,14 @@ impl Settings {
     /// that changed since they were saved: pages unloaded after 30 minutes
     /// off screen, which read as slow tabs. That time may have been chosen
     /// rather than kept; the two cannot be told apart, and Settings sets it
-    /// back.
+    /// back. A quick search switched off has no keys.
     pub fn with_current_defaults(mut self) -> Self {
         if self.defaults < 1 && self.unload_minutes == FIRST_UNLOAD_MINUTES {
             self.unload_minutes = Self::default().unload_minutes;
+        }
+        if self.quick_search.take() == Some(false) {
+            // No keys are never refused.
+            let _ = (self.shortcuts).set(magnetite_engine::Action::QuickSearch, None);
         }
         self.defaults = DEFAULTS;
         self
@@ -1173,7 +1179,7 @@ impl Default for Settings {
             shortcuts: magnetite_engine::Overrides::default(),
             shortcut_priority: magnetite_engine::Priorities::default(),
             shortcut_sites: Vec::new(),
-            quick_search: true,
+            quick_search: None,
             chrome_toolbar: false,
             keep_unpacked_extensions: false,
             appearance: Appearance::default(),
@@ -1542,6 +1548,37 @@ mod tests {
     }
 
     #[test]
+    fn a_quick_search_switched_off_before_it_had_keys_has_none() {
+        use magnetite_engine::Action::QuickSearch;
+        let saved = |json: serde_json::Value| -> Settings {
+            serde_json::from_value::<Settings>(json)
+                .unwrap()
+                .with_current_defaults()
+        };
+        let off = saved(serde_json::json!({ "quick_search": false }));
+        assert_eq!(off.shortcuts.combo_of(QuickSearch), None);
+        // Written as a shortcut without keys; the switch is gone.
+        let written = serde_json::to_value(&off).unwrap();
+        assert_eq!(
+            written["shortcuts"],
+            serde_json::json!({ "quick_search": null })
+        );
+        assert!(written.get("quick_search").is_none());
+        // On, it has the default keys like a new installation.
+        for on in [
+            serde_json::json!({ "quick_search": true }),
+            serde_json::json!({}),
+        ] {
+            let on = saved(on);
+            assert!(on.shortcuts.is_empty());
+            assert_eq!(
+                on.shortcuts.combo_of(QuickSearch),
+                QuickSearch.default_combo()
+            );
+        }
+    }
+
+    #[test]
     fn settings_from_the_page_or_another_device_are_checked() {
         let bad = Settings {
             auto_archive_hours: 0,
@@ -1565,9 +1602,6 @@ mod tests {
             };
             assert_eq!(s.sanitised().external_links, known);
         }
-        // Saved before the quick search existed: it starts on.
-        let older: Settings = serde_json::from_str(r#"{"external_links":"peek"}"#).unwrap();
-        assert!(older.quick_search);
         let fine = Settings {
             search_template: "https://kagi.com/search?q=%s".into(),
             ..Settings::default()

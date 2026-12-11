@@ -331,7 +331,7 @@ export const extensionIcon = (id: string) => `/ext-icons/${id}`;
 
 export type Axis = "row" | "column";
 export type Side = "left" | "right" | "top" | "bottom";
-/** What the centred command palette opens for; every command-bar prompt uses it. `quick`: the quick search from anywhere (⌥⌘N), whose pick opens in a mini window. `spaces`: the list of all spaces, to go to one (`SpacePicker`). */
+/** What the centred command palette opens for; every command-bar prompt uses it. `quick`: the quick search from anywhere (its keys work in every app), whose pick opens in a mini window. `spaces`: the list of all spaces, to go to one (`SpacePicker`). */
 export const PALETTE_MODES = ["new", "split", "navigate", "new_space", "new_profile", "quick", "spaces", "isolated"] as const;
 export type PaletteMode = (typeof PALETTE_MODES)[number];
 export type SplitNode =
@@ -381,8 +381,6 @@ export interface Settings {
   link_rules: LinkRule[];
   /** The user's own CSS and JavaScript per site (Settings → User scripts and styles). */
   site_code: SiteCode[];
-  /** The system-wide quick search key (⌥⌘N) is on; this device's own choice. */
-  quick_search: boolean;
   chrome_toolbar: boolean;
   /** Unpacked extensions stay on while Developer mode is off; this device's own, applies at the next start. */
   keep_unpacked_extensions: boolean;

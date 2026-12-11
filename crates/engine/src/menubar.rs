@@ -382,7 +382,13 @@ pub fn install(mtm: MainThreadMarker) {
         S::ClosePrivateSpace,
     );
     b.command(t!("menu.file.new_split"), "=", SHIFT_CMD, S::NewSplit);
-    b.command(t!("menu.file.new_mini"), "n", OPT_CMD, S::NewMini);
+    // The quick search's keys, which the system hands over from every app.
+    b.command(
+        t!("menu.file.new_mini"),
+        " ",
+        OPT_CMD.union(CTRL),
+        S::NewMini,
+    );
     b.command(t!("menu.file.open_location"), "l", CMD, S::FocusAddress);
     b.separator();
     b.command(t!("menu.file.screenshot"), "2", SHIFT_CMD, S::Capture);

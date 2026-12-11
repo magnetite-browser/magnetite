@@ -119,12 +119,13 @@ const RECORDING: Duration = Duration::from_secs(20);
 
 impl crate::Engine {
     /// Use the user's keys for the shortcuts from now on (Settings →
-    /// Shortcuts), in the pages and in the menu bar, and hand a key pressed
-    /// in a page first to whom `priorities` says.
+    /// Shortcuts), in the pages, in the menu bar and system-wide, and hand
+    /// a key pressed in a page first to whom `priorities` says.
     pub fn set_shortcut_keys(&self, overrides: &Overrides, priorities: &Priorities) {
         set_overrides(overrides, priorities);
         #[cfg(target_os = "macos")]
         crate::menubar::apply_keys();
+        apply_system_keys();
     }
 
     /// The keys that spaces have of their own (Settings → Shortcuts).
@@ -143,6 +144,7 @@ impl crate::Engine {
         pause(until);
         #[cfg(target_os = "macos")]
         crate::menubar::apply_keys();
+        apply_system_keys();
         if let Some(until) = until {
             let end = move || {
                 // Still this recording, not a later one.
@@ -164,11 +166,28 @@ pub fn combo_of(action: Action) -> Option<Combo> {
     }
 }
 
+/// The action whose keys `combo` is, of those matched in pages and the
+/// sidebar: not one the system hands over (`Action::system_wide`).
 fn action_for(combo: Combo) -> Option<Action> {
-    match KEYS.read().ok()?.as_ref() {
+    let action = match KEYS.read().ok()?.as_ref() {
         Some(keys) => keys.action_for(combo),
         None => Overrides::default().action_for(combo),
-    }
+    };
+    action.filter(|a| !a.system_wide())
+}
+
+/// Register the keys of the quick search with the system, which then hands
+/// them over from every app; none while Settings records keys, so that
+/// they reach its page. Keys the system refuses stay unregistered (traced).
+/// UI thread only.
+fn apply_system_keys() {
+    let keys = combo_of(Action::QuickSearch).filter(|_| !paused());
+    #[cfg(target_os = "macos")]
+    crate::mac::set_quick_search_hotkey(keys);
+    #[cfg(target_os = "windows")]
+    crate::win::set_quick_search_hotkey(keys);
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let _ = keys;
 }
 
 /// The shortcut of the space that has `combo`, if one does.

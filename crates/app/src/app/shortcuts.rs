@@ -12,9 +12,10 @@ use crate::state::typed_site;
 use crate::url_policy;
 
 impl MagnetiteApp {
-    /// Hand the engine the keys the shortcuts have now and who gets them
-    /// first, by shortcut and by site (Settings → Shortcuts, the site
-    /// panel): at start, and whenever they change here or through sync.
+    /// Hand the engine the keys the shortcuts have now (the quick search's
+    /// it registers system-wide) and who gets them first, by shortcut and
+    /// by site (Settings → Shortcuts, the site panel): at start, and
+    /// whenever they change here or through sync.
     pub(super) fn apply_shortcut_keys(&self, engine: &Engine) {
         let (keys, first, sites) = self.with_state(|s| {
             let settings = &s.settings;

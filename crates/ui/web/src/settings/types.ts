@@ -49,7 +49,8 @@ export interface Info {
   system_engine: { available: boolean; known_sites: string[]; name: string; about: string };
   /** Every shortcut whose keys can be changed, with the keys it has and those it began with (null: none). */
   /** `first`: who gets the keys first when a page is in focus, and `default_first` who does until the user says otherwise. */
-  shortcuts: { action: ShortcutAction; keys: string | null; default: string | null; first: ShortcutFirst; default_first: ShortcutFirst }[];
+  /** The shortcuts this system has; `system_wide`: the system hands their keys over from every app, so who gets them first does not apply. */
+  shortcuts: { action: ShortcutAction; keys: string | null; default: string | null; first: ShortcutFirst; default_first: ShortcutFirst; system_wide: boolean }[];
   /** The cameras and microphones connected now, as the main page last read them. */
   media_devices: { cameras: MediaDevice[]; microphones: MediaDevice[] };
   /** Where Chromium keeps its encryption key: macOS Keychain, or its fixed test key (`--mock-keychain`). */

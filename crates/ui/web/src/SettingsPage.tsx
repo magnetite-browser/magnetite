@@ -272,9 +272,6 @@ export function SettingsPage() {
             <Toggle label={t("settings.general.languages.spellcheck.label")} hint={t("settings.general.languages.spellcheck.hint")} checked={settings.languages.spellcheck} onChange={(spellcheck) => void send({ cmd: "set_settings", settings: { languages: { spellcheck } } }).then(reload, reload).catch(() => {})} />
             <WebLanguages key={settings.languages.languages.join()} saved={settings.languages.languages} save={(languages) => send({ cmd: "set_settings", settings: { languages: { languages } } }).then(() => void reload().catch(() => undefined))} />
           </Group>
-          <Group title={t("settings.general.command_bar.title")}>
-          <Toggle label={t("settings.general.command_bar.quick_search.label", { keys: keyLabel("⌥⌘N") })} hint={t("settings.general.command_bar.quick_search.hint")} checked={settings.quick_search} onChange={(v) => update({ quick_search: v })} />
-          </Group>
           <Group title={t("settings.general.first_start.title")}>
           <Field side label={t("settings.general.first_start.welcome.label")} hint={t("settings.general.first_start.welcome.hint")}>
             <button className="btn" onClick={() => void send({ cmd: "new_tab", url: "magnetite://ui/welcome" })}>{t("settings.general.first_start.welcome.show")}</button>
