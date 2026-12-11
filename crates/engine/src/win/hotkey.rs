@@ -167,9 +167,7 @@ pub fn set_quick_search_hotkey(keys: Option<Combo>) {
         if RegisterHotKey(hwnd, QUICK_SEARCH, modifiers, key) != 0 {
             REGISTERED.set(Some(combo));
         } else {
-            crate::trace(&format!(
-                "the quick search key {combo} is taken by another program"
-            ));
+            crate::trace("the quick search key is taken by another program");
         }
     }
 }

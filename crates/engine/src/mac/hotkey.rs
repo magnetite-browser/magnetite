@@ -12,7 +12,7 @@ use std::ffi::c_void;
 use super::webkit::windows_key;
 use crate::engine::Engine;
 use crate::events::{EngineEvent, Shortcut};
-use crate::keymap::Combo;
+use crate::keymap::{Combo, refusal};
 
 type OsStatus = i32;
 type EventTargetRef = *mut c_void;
@@ -165,9 +165,26 @@ fn place(key: i32, typed: impl Fn(u16) -> Option<char>) -> Option<u16> {
     main().find(on_layout).or_else(|| main().find(on_us))
 }
 
+/// Whether `combo`, found at the key with code `code` (`place`), would
+/// take keys with a fixed meaning there: a key found by where a US keyboard
+/// has it may be another key on this layout (a German keyboard types `-`
+/// where a US one has `/`, and ⌘- zooms out; a French one types the
+/// apostrophe on the key of 4, and ⌘4 chooses a tab). A key counts as what
+/// it types and, a digit key, also as the digit where it lies, as pages
+/// read the digits that choose a tab.
+fn fixed_here(combo: Combo, code: u16, typed: impl Fn(u16) -> Option<char>) -> bool {
+    let readings = [windows_key(typed(code), code), windows_key(None, code)];
+    (readings.into_iter().flatten().filter_map(Combo::of_key)).any(|mut here| {
+        (here.primary, here.ctrl, here.alt, here.shift) =
+            (combo.primary, combo.ctrl, combo.alt, combo.shift);
+        here != combo && refusal(here).is_some()
+    })
+}
+
 /// The key code (`kVK_…`) of `combo`'s key on the current keyboard layout
-/// (`place`). A later switch of layout leaves the registered key where it
-/// was.
+/// (`place`); none where the layout has no such key, or where that key
+/// with these modifiers has a fixed meaning (`fixed_here`). A later switch
+/// of layout leaves the registered key where it was.
 fn key_code(combo: Combo) -> Option<u32> {
     // SAFETY: the input source is released below; its layout data lives
     // as long as it does and is only read.
@@ -183,9 +200,9 @@ fn key_code(combo: Combo) -> Option<u32> {
         } else {
             CFDataGetBytePtr(data).cast::<c_void>()
         };
-        let found = place(combo.key_code(), |code| {
-            (!layout.is_null()).then(|| typed(layout, code)).flatten()
-        });
+        let typed_here = |code| (!layout.is_null()).then(|| typed(layout, code)).flatten();
+        let found = place(combo.key_code(), typed_here)
+            .filter(|code| !fixed_here(combo, *code, typed_here));
         if !source.is_null() {
             CFRelease(source);
         }
@@ -212,7 +229,7 @@ pub fn set_quick_search_hotkey(keys: Option<Combo>) {
         return;
     };
     let Some(code) = key_code(combo) else {
-        crate::trace(&format!("no key for the quick search's {combo}"));
+        crate::trace("no key for the quick search on this keyboard layout");
         return;
     };
     let modifiers = [
@@ -264,15 +281,11 @@ pub fn set_quick_search_hotkey(keys: Option<Combo>) {
         );
         if status == 0 {
             HOT_KEY.set((hot_key, Some(combo)));
-            crate::trace(&format!(
-                "quick search key {combo} registered (key {code:#x})"
-            ));
+            crate::trace("quick search key registered");
         } else {
             // Why is not known: on macOS 27 the call succeeds even while
             // another app has registered the same keys.
-            crate::trace(&format!(
-                "quick search key {combo} not registered ({status})"
-            ));
+            crate::trace(&format!("quick search key not registered ({status})"));
         }
     }
 }
@@ -318,5 +331,23 @@ mod tests {
         for (name, code) in [("Z", 0x10), ("Y", 0x06), ("=", 0x18), ("/", 0x2C)] {
             assert_eq!(place(key(name), &german), Some(code), "{name}");
         }
+    }
+
+    #[test]
+    fn keys_that_are_a_fixed_shortcut_on_the_layout_are_left_alone() {
+        let combo = |keys: &str| keys.parse::<Combo>().unwrap();
+        let french = layout(&[(0x15, '\''), (0x27, 'ù')]);
+        let german = layout(&[(0x06, 'y'), (0x10, 'z'), (0x18, '´'), (0x2C, '-')]);
+        // ⌘' on the French key of 4 would be ⌘4; ⌘/ where German types `-` would be ⌘-.
+        assert!(fixed_here(combo("primary+'"), 0x15, &french));
+        assert!(fixed_here(combo("primary+/"), 0x2C, &german));
+        // Other modifiers, or the key itself: nothing fixed.
+        assert!(!fixed_here(combo("primary+ctrl+alt+'"), 0x15, &french));
+        assert!(!fixed_here(combo("primary+4"), 0x15, &french));
+        assert!(!fixed_here(
+            combo("primary+ctrl+alt+Space"),
+            0x31,
+            layout(&[])
+        ));
     }
 }
