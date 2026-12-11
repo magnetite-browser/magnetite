@@ -169,11 +169,12 @@ Settings.
   space, and keeps its profile. A page of a split view stays where it is.
   With the `windowId` of another window the tab shows in that window, and
   `chrome.windows.create` with `tabId` opens a new window showing it, with
-  the addresses it names as tabs after it. The tab stays in its window
-  with single window mode on, and on Windows, where a page cannot change
-  windows without loading again. `chrome.tabs.onDetached` and `onAttached`
-  come when a tab goes to another window this way, or is shown there by
-  hand.
+  the addresses it names as tabs after it. Where a tab cannot go to
+  another window, it stays where it is (with the addresses after it): with
+  single window mode on, on Windows, where a page cannot change windows
+  without loading again, and for a tab of the private space while that has
+  a window of its own. `chrome.tabs.onDetached` and `onAttached` come when
+  a tab goes to another window this way, or is shown there by hand.
 - To extensions, pinned tabs and favorites are pinned (`tab.pinned`,
   `chrome.tabs.query({pinned: true})`), and other tabs are not.
   `chrome.tabs.update` with `pinned` pins a tab at the top of its space's

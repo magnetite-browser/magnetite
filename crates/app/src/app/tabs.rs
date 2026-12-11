@@ -253,11 +253,12 @@ fn move_beside(s: &mut AppState, id: &str, beside: &str, side: Side) {
         }
     };
     // The page keeps its profile, which the extension's window is of: in a
-    // space of another one it has its own (a move by hand takes the space's).
+    // space of another one it gets it as its own, where a move by hand
+    // would give it the space's. One of its own that is gone stays.
     let profile = s.profile_for_tab(id);
     move_tab(s, id, &spot.destination());
     if let Some(p) = profile.filter(|p| s.profile_for_tab(id).as_ref() != Some(p))
-        && let Some(t) = s.find_tab_mut(id)
+        && let Some(t) = s.find_tab_mut(id).filter(|t| t.profile_id.is_none())
     {
         t.profile_id = Some(p);
     }
@@ -1583,10 +1584,12 @@ impl MagnetiteApp {
     /// `chrome.windows.create` with a tab): it goes beside the tab of page
     /// `beside` in the sidebar (`move_beside`) and shows in the window that
     /// page is in, when that is another one. `new_window` gives it a window
-    /// of its own. With single window mode on, and where a page cannot move
-    /// to another window as it is (`Engine::can_move_pages`), it stays in
-    /// its window (rather than load again). Chromium hears the new order with
-    /// `request`, which ends the extension's call.
+    /// of its own. A tab that cannot go to another window stays where it
+    /// is: with single window mode on, where a page cannot move to another
+    /// window as it is (`Engine::can_move_pages`) rather than load again,
+    /// and in the private space while that has a window of its own.
+    /// Chromium hears the new order with `request`, which ends the
+    /// extension's call.
     pub(super) fn extension_moved_tab(
         &self,
         engine: &Engine,
@@ -1595,12 +1598,20 @@ impl MagnetiteApp {
         new_window: bool,
         request: i32,
     ) {
-        let (tab, next_to, single) = self.with_state(|s| {
+        let (tab, next_to, stays) = self.with_state(|s| {
             let tab_of = |c: &ContentId| s.content_to_tab.get(c).cloned();
             let next_to = beside.and_then(|(c, side)| Some((tab_of(&c)?, side)));
-            (tab_of(&page), next_to, s.settings.single_window)
+            let tab = tab_of(&page);
+            let private_alone = s.private_window().is_some()
+                && tab.as_deref().is_some_and(|t| s.in_private_space(t));
+            (tab, next_to, s.settings.single_window || private_alone)
         });
-        if let Some(tab) = tab {
+        let stays = stays || !engine.can_move_pages();
+        let here = engine.content_window(page);
+        let to = beside
+            .map(|(c, _)| engine.content_window(c))
+            .filter(|win| *win != here);
+        if let Some(tab) = tab.filter(|_| !(stays && to.is_some())) {
             let ids = [tab.clone()];
             let ((), stale) = self.with_state(|s| {
                 moving(s, &ids, |s| {
@@ -1611,17 +1622,21 @@ impl MagnetiteApp {
             });
             // The other window first: Chromium then hears of the new place
             // and the new window at once, as one move.
-            let movable = engine.can_move_pages();
-            let to = beside
-                .map(|(c, _)| engine.content_window(c))
-                .filter(|win| movable && !single && *win != engine.content_window(page));
-            if new_window && !single && movable {
+            if new_window && !stays {
                 self.new_window(engine);
                 self.activate_tab(engine, &tab);
-            } else if let Some(win) = to {
-                engine.in_window(win, || self.activate_tab(engine, &tab));
+                self.show_moved(engine, &ids, stale);
+            } else {
+                // Seen from the page's window, which the move changed.
+                let stale = std::cell::Cell::new(stale);
+                let show = || {
+                    if let Some(win) = to {
+                        engine.in_window(win, || self.activate_tab(engine, &tab));
+                    }
+                    self.show_moved(engine, &ids, stale.take());
+                };
+                engine.in_window(here, show).unwrap_or_else(show);
             }
-            self.show_moved(engine, &ids, stale);
         }
         self.tell_tab_order(engine);
         engine.finish_tab_move(request);
