@@ -31,6 +31,7 @@ mod clipboard;
 mod color_mode;
 mod config;
 mod content;
+mod cookie_sites;
 mod cookies;
 mod default_browser;
 mod devdock;

@@ -140,7 +140,8 @@ pub(crate) fn strip(
 }
 
 // Takes the parameters off, then does what `then` would have done with the
-// request. The outermost handler: CEF asks only it about redirects.
+// request. CEF asks only the outermost handler about redirects; the one
+// around this (`cookie_sites::guard`) passes them on.
 wrap_resource_request_handler! {
     struct Strip {
         from: Option<String>,

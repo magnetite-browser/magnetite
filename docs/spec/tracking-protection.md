@@ -46,8 +46,46 @@ another site's page: an ad, a share button, an embedded video or sign-in.
   site that passes the user on to another site (a bounce) and has not been
   used itself in the last 45 days loses what it stored, an hour later at
   the earliest.
+- It holds for every request, also for those the ad blocker, the privacy
+  signal (`global-privacy-control.md`) or tracker removal change on their
+  way.
 - Off, Chromium's own default counts again: third-party cookies are allowed.
 - Not synced: each device has its own choice.
+
+### Sites allowed them
+
+Some web apps do not work without them: a page of one site signs in or
+calls with the cookies of another (Microsoft Teams on
+`teams.cloud.microsoft` with those of `microsoft.com`).
+
+| Setting | Values |
+|---|---|
+| Site panel → "Allow third-party cookies" | off (the default), on |
+| Settings → Data and privacy → "Sites allowed third-party cookies" | the allowed sites, each with "Block again" |
+
+- Both show only while third-party cookies are blocked. No site is
+  allowed from the start.
+- A site is the registrable domain of the page in the tab, with its
+  subdomains (an address alone). Its pages get the cookies of every site,
+  as if the block were off; on all other sites the same cookies stay
+  blocked. Chromium's own list of exceptions holds them, in every profile.
+- A change counts at once, and the page in front loads again.
+- Not synced, like the block.
+
+**The bar.** While third-party cookies are blocked, a page's script asks
+another site for data, that site refuses (401 or 403), and Magnetite holds
+cookies of that site that are meant for other sites' pages
+(`SameSite=None`): the block kept them back, and the page may not work. A
+bar above the tab's pages then says "<site> may not work while
+third-party cookies are blocked." with "Allow on this site" (allows the
+site, as the switch does) and a close button.
+
+- The bar belongs to its tab and shows while that tab is in front. It goes
+  when the tab leaves the site, when the site is allowed, or when the block
+  is turned off.
+- Closed, it does not come again for that site until Magnetite starts
+  again.
+- Peeks and mini windows get no bar.
 
 ## Trackers in links you open
 
@@ -124,14 +162,15 @@ unless its data is kept.
 
 ## Not built yet
 
-- An exception for one site, as the site panel has for permissions.
 - Clearing the storage an embedded site keeps for a website when its last
   tab closes.
 - Protection against fingerprinting (canvas, fonts, hardware details): a
   site can still recognise the browser in an isolated tab or the private
   space by what it reads there. `tools/fingerprint/probe.mjs` shows what.
 
-Code: `crates/engine/src/cookies.rs`, `crates/engine/src/trackers.rs`
+Code: `crates/engine/src/cookies.rs`, `crates/engine/src/cookie_sites.rs`
+(`crates/app/src/app/cookie_sites.rs`, `crates/ui/web/src/CookieBar.tsx`),
+`crates/engine/src/trackers.rs`
 (the list: `crates/core/src/links.rs`), `crates/engine/src/direct.rs`,
 `crates/engine/src/cef_app.rs` (`AD_INTERFACES`); the partitioning is Chromium's own
 (`ThirdPartyStoragePartitioning`, the split HTTP cache and network state

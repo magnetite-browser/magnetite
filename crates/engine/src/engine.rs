@@ -100,6 +100,9 @@ pub(crate) struct WindowState {
     /// The developer bar shows above this window's pages
     /// (`set_dev_bar_visible`).
     pub dev_bar_visible: bool,
+    /// The cookie bar shows above this window's pages
+    /// (`set_cookie_bar_visible`).
+    pub cookie_bar_visible: bool,
     /// The split view's dividers as last laid out (`update_dividers`),
     /// shown together with the docked DevTools' ones (`show_dividers`).
     pub split_dividers: Vec<magnetite_core::split::Divider>,
@@ -163,6 +166,7 @@ impl WindowState {
             sidebar_drag: Vec::new(),
             top_bar_drag: Vec::new(),
             dev_bar_visible: false,
+            cookie_bar_visible: false,
             split_dividers: Vec::new(),
             focused_pane: None,
             float_bar: None,
@@ -583,7 +587,8 @@ impl Engine {
             None
         };
         let dev_bar = self.dev_bar_browser();
-        for frame in [browser, top_bar, dev_bar]
+        let cookie_bar = self.cookie_bar_browser();
+        for frame in [browser, top_bar, dev_bar, cookie_bar]
             .into_iter()
             .flatten()
             .filter_map(|b| b.main_frame())
@@ -608,6 +613,7 @@ impl Engine {
             self.top_bar_browser(),
             self.float_top_bar_browser(),
             self.dev_bar_browser(),
+            self.cookie_bar_browser(),
             self.empty_browser(),
             overlay,
             strip,
@@ -661,6 +667,14 @@ impl Engine {
             .frame
             .as_ref()
             .and_then(|f| f.dev_bar_browser.clone())
+    }
+
+    pub(crate) fn cookie_bar_browser(&self) -> Option<Browser> {
+        self.lock()
+            .win
+            .frame
+            .as_ref()
+            .and_then(|f| f.cookie_bar_browser.clone())
     }
 
     /// The browser a dialog of the system's opens over: the sidebar's.
@@ -1039,6 +1053,11 @@ pub(crate) fn prepare_context(ctx: &RequestContext) -> bool {
         crate::trace("cannot set the third-party cookie preference");
     }
     crate::cookies::watch(ctx);
+    // And the sites allowed them all the same. Also none: a profile may
+    // still hold sites since taken off.
+    if !crate::cookie_sites::apply(ctx) {
+        crate::trace("cannot set the sites allowed cross-site cookies");
+    }
     // Direct connections as the user's settings have them. Also when they
     // are not limited: a profile may still hold the limit.
     let limited = Engine::global().lock().direct_connections_limited;

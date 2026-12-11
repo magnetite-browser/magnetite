@@ -177,6 +177,10 @@ pub struct Settings {
     /// profile (`tracking-protection.md`). On unless turned off. Not synced,
     /// as the other settings of this kind.
     pub block_third_party_cookies: bool,
+    /// The sites (registrable domains) whose pages may use third-party
+    /// cookies all the same: the web apps that need them. Not synced, as
+    /// the block itself.
+    pub cross_site_cookie_sites: Vec<String>,
     /// Direct connections (calls) take the browser's own route only and
     /// name no local address (`tracking-protection.md`). Not synced:
     /// networks differ from device to device.
@@ -1052,6 +1056,7 @@ impl Settings {
         self.appearance = self.appearance.clamped();
         self.adblock = self.adblock.sanitised();
         self.shortcut_sites = site_names(&self.shortcut_sites);
+        self.cross_site_cookie_sites = site_names(&self.cross_site_cookie_sites);
         self.developer = self.developer.sanitised();
         self.system_engine = self.system_engine.sanitised();
         if !usable_search(&self.search_template) {
@@ -1241,6 +1246,7 @@ impl Default for Settings {
             autofill: magnetite_engine::AutofillPrefs::default(),
             global_privacy_control: false,
             block_third_party_cookies: true,
+            cross_site_cookie_sites: Vec::new(),
             limit_direct_connections: false,
             system_dns: false,
             downloads: magnetite_engine::DownloadPrefs::default(),

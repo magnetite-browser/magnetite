@@ -1388,10 +1388,11 @@ wrap_drag_handler! {
             }
             let regions = regions.map(<[DraggableRegion]>::to_vec).unwrap_or_default();
             let engine = Engine::global();
-            // The developer bar drags nothing: it is no part of the frame's
-            // draggable area (`apply_drag_regions`).
+            // The developer bar and the cookie bar drag nothing: they are no
+            // part of the frame's draggable area (`apply_drag_regions`).
             let id = browser.as_ref().map(|b| b.identifier());
-            if id.is_some() && engine.dev_bar_browser().map(|b| b.identifier()) == id {
+            let bar = |b: Option<Browser>| id.is_some() && b.map(|b| b.identifier()) == id;
+            if bar(engine.dev_bar_browser()) || bar(engine.cookie_bar_browser()) {
                 return;
             }
             // The window whose sidebar or top bar this is, current or not.

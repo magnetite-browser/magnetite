@@ -453,6 +453,12 @@
         "hint_help": "Eine Website bekommt auch keine Adresse aus deinem lokalen Netzwerk. Ein VPN, das nur einen Teil deines Datenverkehrs überträgt, hilft hier nicht: Die Verbindung kann daran vorbeilaufen. Ein Anruf zwischen zwei Geräten im selben Netzwerk läuft dann eventuell über einen Vermittlungsserver, was langsamer sein kann. Gilt für alle Profile und für Verbindungen, die ab jetzt aufgebaut werden, nicht für Seiten in der Web-Engine des Systems."
       }
     },
+    "cookie_sites": {
+      "title": "Websites mit erlaubten Drittanbieter-Cookies",
+      "hint": "Ihre Seiten können die Cookies anderer Websites nutzen; überall sonst bleiben sie blockiert. Erlaubt im Website-Panel oder in der Leiste über einer Seite, die sie zu brauchen scheint.",
+      "none": "Keine.",
+      "block_again": "Wieder blockieren"
+    },
     "told": {
       "title": "Was Websites mitgeteilt wird",
       "gpc": {

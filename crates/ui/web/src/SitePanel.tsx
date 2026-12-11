@@ -1,6 +1,6 @@
 // Site panel: identity and connection, quick tools for the page (capture,
-// share, developer tools), then this site's permissions, zoom, ad blocking
-// and sound.
+// share, developer tools), then this site's permissions, zoom, ad blocking,
+// third-party cookies and sound.
 // Opens under the address row; Esc or a click outside closes it.
 import { useEffect, useRef, useState } from "react";
 import { useDismiss } from "./dismiss";
@@ -42,6 +42,26 @@ function BlockAds({ url }: { url: string }) {
     <label className="panel-row" title={t("page.site_panel.block_ads.hint", { site: ads.site ?? "" })}>
       <span className="flex-1">{t("page.site_panel.block_ads.label")}</span>
       <Switch label={t("page.site_panel.block_ads.switch")} checked={ads.blocking} onChange={set} />
+    </label>
+  );
+}
+
+/** Third-party cookies on this site, while they are blocked (Settings → Data and privacy): a web app that needs them can have them. Asked again when the allowed sites change (the cookie bar, Settings) while the panel is open. */
+function SiteCookies({ url, saved }: { url: string; saved: string[] }) {
+  const [cookies, setCookies] = useState<Reply<"site_cookies"> | null>(null);
+  const savedSites = saved.join(" ");
+  useEffect(() => {
+    void send({ cmd: "site_cookies", url }).then(setCookies);
+  }, [url, savedSites]);
+  if (!cookies?.blocking || !cookies.site) return null;
+  const set = (allowed: boolean) => {
+    setCookies({ ...cookies, allowed });
+    send({ cmd: "set_site_cookies", url, allowed });
+  };
+  return (
+    <label className="panel-row" title={t("page.site_panel.third_party_cookies.hint", { site: cookies.site })}>
+      <span className="flex-1">{t("page.site_panel.third_party_cookies.label")}</span>
+      <Switch label={t("page.site_panel.third_party_cookies.switch")} checked={cookies.allowed} onChange={set} />
     </label>
   );
 }
@@ -338,6 +358,7 @@ export function SitePanel({ state, item, rt, onClose, inWindow = false }: { stat
             </div>
             {/* Asked again when the tab goes to another site; the app takes the host from the address (without port). */}
             {!system && <BlockAds key={`${item.id} ${host}`} url={item.url} />}
+            {!system && <SiteCookies key={`${item.id} ${host} cookies`} url={item.url} saved={state.settings.cross_site_cookie_sites} />}
             {!system && (
               <button className="panel-row w-full" disabled={!rt?.loaded} onClick={() => send({ cmd: "set_muted", id: item.id, muted: !rt?.muted })}>
                 <span className="flex-1 text-left">{rt?.muted ? t("page.site_panel.unmute") : t("page.site_panel.mute")}</span>

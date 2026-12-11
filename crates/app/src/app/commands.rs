@@ -940,6 +940,22 @@ pub(super) enum UiCommand {
         url: String,
         page_first: bool,
     },
+    /// Site panel: whether third-party cookies are blocked, and whether the
+    /// site of the page at `url` may use them all the same.
+    SiteCookies {
+        url: String,
+    },
+    /// Site panel and the bar above a page: let the site of the page at
+    /// `url` use third-party cookies, or block them there again.
+    SetSiteCookies {
+        url: String,
+        allowed: bool,
+    },
+    /// The bar above a page: no more offers to allow third-party cookies on
+    /// `site` in this run.
+    CloseCookieOffer {
+        site: String,
+    },
     /// Site panel: block ads on the site of the page at `url` again, or not.
     SetSiteAds {
         url: String,
@@ -2728,6 +2744,8 @@ impl MagnetiteApp {
                 let devices_before = self.with_state(|s| s.settings.device_order.clone());
                 let dns_before = self.with_state(|s| s.settings.system_dns);
                 let cookies_before = self.with_state(|s| s.settings.block_third_party_cookies);
+                let cookie_sites_before =
+                    self.with_state(|s| s.settings.cross_site_cookie_sites.clone());
                 let (settings, code_changed) = self.with_state(|s| {
                     let settings = s.settings.patched(patch)?;
                     let code_changed = settings.site_code != s.settings.site_code;
@@ -2761,6 +2779,11 @@ impl MagnetiteApp {
                     engine.set_third_party_cookies_blocked(cookies_before);
                     self.with_state(|s| s.settings.block_third_party_cookies = cookies_before);
                 }
+                if settings.cross_site_cookie_sites != cookie_sites_before {
+                    self.apply_cookie_sites(engine);
+                }
+                // Turned off, or a site allowed: the offers that no longer hold go.
+                self.settle_cookie_offers();
                 // Only when it changed: see `set_system_dns`. Refused, the
                 // setting stays as it was (what Chromium took is undone), and
                 // the page hears so once the rest is applied.
@@ -3482,6 +3505,11 @@ impl MagnetiteApp {
                 lock(&self.capture).result = None;
             }
             UiCommand::SiteAds { url } => return Ok(self.site_ads(&url)),
+            UiCommand::SiteCookies { url } => return Ok(self.site_cookies(&url)),
+            UiCommand::SetSiteCookies { url, allowed } => {
+                self.set_site_cookies(engine, &url, allowed);
+            }
+            UiCommand::CloseCookieOffer { site } => self.close_cookie_offer(engine, site),
             UiCommand::SiteShortcuts { url } => return Ok(self.site_shortcuts(&url)),
             UiCommand::SetSiteShortcuts { url, page_first } => {
                 self.set_site_shortcuts(engine, &url, page_first);

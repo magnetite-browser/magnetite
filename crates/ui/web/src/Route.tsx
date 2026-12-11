@@ -2,6 +2,7 @@
 import { App } from "./App";
 import { CaptureOverlay } from "./CaptureOverlay";
 import { CommandPalette } from "./CommandPalette";
+import { CookieBar } from "./CookieBar";
 import { DevBar } from "./DevBar";
 import { DeviceBar } from "./DeviceBar";
 import { DownloadsPage } from "./DownloadsPage";
@@ -38,6 +39,7 @@ export function Route() {
   if (path.startsWith("/splitdrop")) return <SplitDrop />;
   if (path.startsWith("/switcher")) return <Switcher />;
   if (path.startsWith("/devbar")) return <DevBar />;
+  if (path.startsWith("/cookiebar")) return <CookieBar />;
   if (path.startsWith("/device")) return <DeviceBar />;
   if (path.startsWith("/smart-folder")) return <SmartFolderDialog />;
   if (path.startsWith("/space")) return <SpaceDialog />;

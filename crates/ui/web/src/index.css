@@ -967,6 +967,14 @@ textarea.field.code { display: block; width: 100%; height: auto; min-height: 96p
 .device-group { display: inline-flex; align-items: center; gap: 4px; }
 .device-bar .field.sm.device-size { width: 52px; padding: 0 4px; text-align: center; }
 
+/* cookie bar (CookieBar.tsx): across the top of the page area, above the
+   developer bar, while the tab in front seems to need third-party cookies */
+.cookiebar { height: 100%; padding: 6px 8px 0; }
+.cookiebar[data-buttons] { padding-left: 86px; }
+.cookie-row { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 3px 0 12px; border-radius: 9px; background: color-mix(in srgb, var(--warn) 16%, transparent); font-size: 12px; color: var(--fg); }
+.cookie-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cookie-row .btn.sm { flex: none; height: 24px; }
+
 /* developer bar (DevBar.tsx): across the top of the page area, for local pages */
 .devbar { height: 100%; padding: 6px 8px 0; }
 .devbar[data-buttons] { padding-left: 86px; }

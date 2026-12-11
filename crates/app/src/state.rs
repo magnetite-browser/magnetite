@@ -186,6 +186,10 @@ pub struct TabRuntime {
     /// The unread count the page shows in its title (`(3) WhatsApp`), for
     /// the bubble on its tab (`magnetite_core::unread`). Never saved.
     pub unread_count: Option<u32>,
+    /// The site the bar above the page offers to allow third-party cookies
+    /// on: the page seems to need them (`app/cookie_sites.rs`). Never saved.
+    #[serde(default)]
+    pub cookie_offer: Option<String>,
     /// The tab whose page opened this one and under which it was placed
     /// (`AppState::place_below_opener`). In memory only.
     #[serde(skip)]
@@ -196,7 +200,8 @@ impl TabRuntime {
     /// Forget the tab's page window (made again when the tab is shown): the
     /// tab is no longer loaded, loading or playing, nor muted, and nothing
     /// is known about its connection, its use of camera and microphone or
-    /// its unread count, and it is no longer shared or sharing.
+    /// its unread count, it is no longer shared or sharing, and the offer
+    /// to allow cross-site cookies goes.
     /// Returns the window for the caller to close.
     pub fn unload(&mut self) -> Option<ContentId> {
         self.loaded = false;
@@ -210,6 +215,7 @@ impl TabRuntime {
         self.sharing = false;
         self.dev = crate::dev::DevState::default();
         self.unread_count = None;
+        self.cookie_offer = None;
         self.content.take()
     }
 }

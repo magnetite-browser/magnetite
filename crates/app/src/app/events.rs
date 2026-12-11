@@ -44,6 +44,7 @@ impl EngineDelegate for MagnetiteApp {
                 engine.set_third_party_cookies_blocked(
                     self.with_state(|s| s.settings.block_third_party_cookies),
                 );
+                self.apply_cookie_sites(engine);
                 engine.set_direct_connections_limited(
                     self.with_state(|s| s.settings.limit_direct_connections),
                 );
@@ -164,6 +165,7 @@ impl EngineDelegate for MagnetiteApp {
                     }
                 });
                 self.dev_url_changed(engine, id, &url);
+                self.cookie_offer_moved(id, &url);
                 self.push_state(engine);
             }
             EngineEvent::FaviconChanged { id, url } => {
@@ -226,6 +228,12 @@ impl EngineDelegate for MagnetiteApp {
                 self.save_soon();
                 engine.set_third_party_cookies_blocked(block);
                 self.tell_settings_pages(engine);
+                if self.settle_cookie_offers() {
+                    self.push_state(engine);
+                }
+            }
+            EngineEvent::CrossSiteCookiesWanted { id, site } => {
+                self.cross_site_cookies_wanted(engine, id, site);
             }
             EngineEvent::AutofillChanged(autofill) => {
                 self.with_state(|s| s.settings.autofill = autofill);

@@ -68,6 +68,9 @@ focus returns to the chip.
   the click.
 - **Block ads:** shown while the ad blocker is on (`ad-blocking.md`). Off
   lets the whole site load everything and loads the page again.
+- **Allow third-party cookies:** shown while they are blocked
+  (`tracking-protection.md`, "Sites allowed them"). On lets the whole
+  site's pages use them and loads the page again.
 - **Mute tab:** mutes this tab's audio until unmuted or the tab is unloaded.
 - **Site's shortcuts first:** the whole site gets the keys of Magnetite's
   shortcuts before Magnetite does (`shortcuts.md`, "A site that gets them
@@ -412,6 +415,8 @@ has stored something.
 | What Magnetite copied last, on Linux (there the program that copied hands it to the one that pastes) | memory | the next copy in any program, or Magnetite quits (a clipboard manager of the desktop may keep it after that) |
 | Tracker removal, DevTools dock and size | `state.json` | changed |
 | Sites that get the shortcuts' keys first (`settings.shortcut_sites`) | `state.json`, and the synced settings | changed |
+| Sites allowed third-party cookies (`settings.cross_site_cookie_sites`) | `state.json`, and Chromium's preferences of every profile | changed |
+| Sites whose cookie bar the user closed | memory | Magnetite quits |
 | Own CSS and JavaScript per site (`settings.site_code`) | `state.json` | changed |
 
 ## Not built yet

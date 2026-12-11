@@ -17,6 +17,7 @@ use crate::{capture, lock};
 mod adblocking;
 mod addresses;
 mod commands;
+mod cookie_sites;
 mod dev;
 mod engines;
 mod events;
@@ -113,6 +114,9 @@ pub struct MagnetiteApp {
     /// The last short message for the notification panel and when it was
     /// sent (`panel_note`).
     panel_note: Mutex<Option<(Value, std::time::Instant)>>,
+    /// The sites whose offer to allow cross-site cookies the user closed
+    /// (`cookie_sites.rs`): for this run only.
+    cookie_offers_closed: Mutex<std::collections::BTreeSet<String>>,
 }
 
 /// The cameras and microphones connected now, as Chromium names them, for
@@ -319,6 +323,7 @@ impl MagnetiteApp {
             media_devices: Mutex::default(),
             menu_window: Mutex::default(),
             panel_note: Mutex::default(),
+            cookie_offers_closed: Mutex::default(),
         }
     }
 
@@ -504,6 +509,7 @@ impl MagnetiteApp {
         });
         engine.set_extension_menu(context, pinned);
         engine.set_dev_bar_visible(self.dev_bar_wanted());
+        engine.set_cookie_bar_visible(self.cookie_bar_wanted());
         // "Open in" of mini windows: the active space first.
         let spaces = self.with_state(|s| {
             // Not the private space: a page from elsewhere would not be

@@ -169,6 +169,8 @@ export interface TabRuntime {
   dev: DevState;
   /** The unread count the page shows in its title ("(3) WhatsApp"); its tab's title comes without it. */
   unread_count: number | null;
+  /** The site the bar above the page offers to allow third-party cookies on: the page seems to need them (CookieBar.tsx). */
+  cookie_offer?: string | null;
 }
 
 /** What a page is shown as instead of this computer's own settings (`dev.rs`). */
@@ -420,6 +422,8 @@ export interface Settings {
   global_privacy_control: boolean;
   /** Block the cookies of sites embedded in other sites' pages, in every profile (Settings → Data and privacy). */
   block_third_party_cookies: boolean;
+  /** The sites whose pages may use third-party cookies all the same (Settings → Data and privacy, the site panel, the cookie bar). */
+  cross_site_cookie_sites: string[];
   /** Direct connections (calls) take the browser's own route only and name no local address (Settings → Data and privacy). */
   limit_direct_connections: boolean;
   /** Look up website addresses with the system's resolver only, not Chromium's own DNS client or Secure DNS (Settings → Network). */
@@ -693,6 +697,9 @@ export type Command =
   | { cmd: "device_set"; page: number; config: DeviceConfig | null }
   | { cmd: "site_ads"; url: string }
   | { cmd: "set_site_ads"; url: string; blocking: boolean }
+  | { cmd: "site_cookies"; url: string }
+  | { cmd: "set_site_cookies"; url: string; allowed: boolean }
+  | { cmd: "close_cookie_offer"; site: string }
   | { cmd: "site_shortcuts"; url: string }
   /** The site of the page at `url`, or the site `url` names, gets the keys of every shortcut first from now on, or each shortcut's own choice counts there again. From the site panel and Settings only. */
   | { cmd: "set_site_shortcuts"; url: string; page_first: boolean }
@@ -1124,6 +1131,8 @@ interface Replies {
   device_get: DeviceConfig | null;
   /** `site`: the registrable domain of the page asked about; null for no web page. */
   site_ads: { site: string | null; enabled: boolean; blocking: boolean };
+  /** `site`: as for `site_ads`. `blocking`: third-party cookies are blocked (Settings → Data and privacy). `allowed`: the site's pages may use them all the same. */
+  site_cookies: { site: string | null; blocking: boolean; allowed: boolean };
   /** `site`: as for `site_ads`. `page_first`: its pages get the keys of every shortcut first. */
   site_shortcuts: { site: string | null; page_first: boolean };
   /** `site`: as for `site_ads`, and null also where the system has no engine to use. `known`: one of the services that always open there (Settings → Protected video). */

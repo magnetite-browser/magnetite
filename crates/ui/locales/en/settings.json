@@ -453,6 +453,12 @@
         "hint_help": "A website gets no address of your local network either. A VPN that carries only part of your traffic does not help here: the connection can go out past it. A call between two devices on the same network may then go through a relay, which can be slower. Applies to every profile and to connections started from now on, not to pages shown in the system's own web engine."
       }
     },
+    "cookie_sites": {
+      "title": "Sites allowed third-party cookies",
+      "hint": "Their pages can use the cookies of other sites; everywhere else they stay blocked. Allowed in the site panel, or in the bar above a page that seems to need them.",
+      "none": "None.",
+      "block_again": "Block again"
+    },
     "told": {
       "title": "What websites are told",
       "gpc": {

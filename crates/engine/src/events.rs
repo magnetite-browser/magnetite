@@ -377,6 +377,14 @@ pub enum EngineEvent {
     /// [`crate::Engine::set_third_party_cookies_blocked`], which sets every
     /// profile alike.
     ThirdPartyCookiesChanged(bool),
+    /// Page `id` may need third-party cookies, which are blocked: another
+    /// site refused it something its held-back cookies were meant for
+    /// (`cookie_sites.rs`). `site` is the page's site; allow it with
+    /// [`crate::Engine::set_cross_site_cookie_sites`].
+    CrossSiteCookiesWanted {
+        id: ContentId,
+        site: String,
+    },
     /// A download started, moved on (about every percent), finished or failed.
     Download(DownloadReport),
     /// A page asks for a permission; answer with
@@ -552,6 +560,7 @@ impl EngineEvent {
             Self::ExtensionPinsChanged => "ExtensionPinsChanged",
             Self::AutofillChanged(_) => "AutofillChanged",
             Self::ThirdPartyCookiesChanged(_) => "ThirdPartyCookiesChanged",
+            Self::CrossSiteCookiesWanted { .. } => "CrossSiteCookiesWanted",
             Self::Download(_) => "Download",
             Self::PermissionPrompt(_) => "PermissionPrompt",
             Self::PermissionPromptClosed { .. } => "PermissionPromptClosed",

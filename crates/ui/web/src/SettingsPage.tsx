@@ -497,6 +497,7 @@ export function SettingsPage() {
             <ThirdPartyCookiesToggle on={settings.block_third_party_cookies} update={update} reload={reload} />
             <Toggle label={t("settings.data.tracking.direct.label")} hint={t("settings.data.tracking.direct.hint")} help={t("settings.data.tracking.direct.hint_help")} checked={settings.limit_direct_connections} onChange={(v) => update({ limit_direct_connections: v })} />
           </Group>
+          {settings.block_third_party_cookies && <CookieSites sites={settings.cross_site_cookie_sites} update={update} />}
           <Group title={t("settings.data.told.title")}>
             <Toggle label={t("settings.data.told.gpc.label")} hint={t("settings.data.told.gpc.hint")} help={t("settings.data.told.gpc.hint_help")} checked={settings.global_privacy_control} onChange={(v) => update({ global_privacy_control: v })} />
           </Group>
@@ -746,6 +747,26 @@ function ThirdPartyCookiesToggle({ on, update, reload }: { on: boolean; update: 
     });
   };
   return <Toggle label={t("settings.data.tracking.third_party_cookies.label")} hint={refused ? `${t("settings.data.tracking.third_party_cookies.refused")} ${hint}` : hint} help={t("settings.data.tracking.third_party_cookies.hint_help")} checked={on} onChange={change} />;
+}
+
+/** The sites whose pages may use third-party cookies while they are blocked: allowed in the site panel or the cookie bar, taken back here. */
+function CookieSites({ sites, update }: { sites: string[]; update: (patch: { cross_site_cookie_sites: string[] }) => Promise<unknown> }) {
+  return (
+    <Group title={t("settings.data.cookie_sites.title")} hint={t("settings.data.cookie_sites.hint")}>
+      {sites.length === 0 ? (
+        <p className="set-row set-hint" style={{ marginTop: 0 }}>{t("settings.data.cookie_sites.none")}</p>
+      ) : (
+        <ul>
+          {sites.map((site) => (
+            <li key={site} className="set-row flex items-center gap-3" data-search-row>
+              <span className="flex-1 truncate">{site}</span>
+              <button className="btn sm" onClick={() => void update({ cross_site_cookie_sites: sites.filter((s) => s !== site) })}>{t("settings.data.cookie_sites.block_again")}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Group>
+  );
 }
 
 /** The switch for the system's DNS. Chromium can refuse the change; the app then keeps the setting as it was, and the hint says so until the next try. */

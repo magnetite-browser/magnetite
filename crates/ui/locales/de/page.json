@@ -96,6 +96,11 @@
       "switch": "Werbung auf dieser Website blockieren",
       "hint": "Gilt für ganz {site}. Die Seite wird neu geladen."
     },
+    "third_party_cookies": {
+      "label": "Drittanbieter-Cookies erlauben",
+      "switch": "Drittanbieter-Cookies auf dieser Website erlauben",
+      "hint": "Gilt für ganz {site}: Ihre Seiten können die Cookies anderer Websites nutzen, die eine Web-App eventuell braucht. Die Seite wird neu geladen."
+    },
     "site_shortcuts": {
       "label": "Vorrang für Website-Kurzbefehle",
       "switch": "Tasten von Kurzbefehlen gehen zuerst an diese Website",
@@ -184,5 +189,11 @@
     "previous": "Vorheriger Treffer ({keys})",
     "next": "Nächster Treffer ({keys})",
     "close": "Schließen (Esc)"
+  },
+  "cookie_bar": {
+    "text": "{site} funktioniert eventuell nicht, solange Drittanbieter-Cookies blockiert sind.",
+    "allow": "Für diese Website erlauben",
+    "hint": "Ihre Seiten können dann die Cookies anderer Websites nutzen, wie manche Web-Apps es zum Anmelden oder für Anrufe brauchen. Zurücknehmen kannst du das im Website-Panel oder unter Einstellungen → Daten und Datenschutz.",
+    "close": "Schließen. Für diese Website fragt Magnetite erst nach einem Neustart wieder."
   }
 }

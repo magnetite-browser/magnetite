@@ -59,11 +59,15 @@ pub(crate) struct FrameState {
     /// The top bar's view, made the first time it is turned on.
     pub top_bar_view: Option<BrowserView>,
     pub top_bar_browser: Option<Browser>,
-    /// Beside the sidebar: the developer bar above the content panel.
+    /// Beside the sidebar: the cookie bar and the developer bar above the
+    /// content panel.
     pub pages_column: Panel,
     /// The developer bar's view, made the first time it shows.
     pub dev_bar_view: Option<BrowserView>,
     pub dev_bar_browser: Option<Browser>,
+    /// The cookie bar's view, made the first time it shows.
+    pub cookie_bar_view: Option<BrowserView>,
+    pub cookie_bar_browser: Option<Browser>,
     pub content_panel: Panel,
     pub sidebar_browser: Option<Browser>,
     /// The hint in the content panel for a window without a page.
@@ -208,6 +212,7 @@ impl Engine {
                 .or_else(|| is(empty.as_ref()))
                 .or_else(|| is(frame.and_then(|f| f.top_bar_browser.as_ref())))
                 .or_else(|| is(frame.and_then(|f| f.dev_bar_browser.as_ref())))
+                .or_else(|| is(frame.and_then(|f| f.cookie_bar_browser.as_ref())))
                 .or_else(|| is(float.as_ref()))
                 .or_else(|| is(float_top.as_ref()))
                 .or_else(|| is(strip.as_ref()))
@@ -246,6 +251,8 @@ impl Engine {
     pub const TOP_BAR_HEIGHT: i32 = 42;
     /// Height of the developer bar (`magnetite://ui/devbar`).
     pub const DEV_BAR_HEIGHT: i32 = 36;
+    /// Height of the cookie bar (`magnetite://ui/cookiebar`).
+    pub const COOKIE_BAR_HEIGHT: i32 = 36;
 
     /// Keep the current window's drag strip along the top of its page area,
     /// above the page windows (see `mac::set_grab_strip`).
@@ -530,7 +537,12 @@ impl Engine {
         } else {
             0
         };
-        let y = top_bar + Self::caption_height(&inner) + dev_bar;
+        let cookie_bar = if inner.win.cookie_bar_visible {
+            Self::COOKIE_BAR_HEIGHT
+        } else {
+            0
+        };
+        let y = top_bar + Self::caption_height(&inner) + dev_bar + cookie_bar;
         Rect {
             x,
             y,
@@ -646,36 +658,61 @@ impl Engine {
     /// Show the developer bar above the current window's pages, or hide it.
     /// Its page is made the first time. The pages move down by its height.
     pub fn set_dev_bar_visible(&self, visible: bool) {
+        self.set_pages_bar_visible(PagesBar::Dev, visible);
+    }
+
+    /// Show the cookie bar above the current window's pages (and above the
+    /// developer bar), or hide it: the tab in front seems to need
+    /// third-party cookies (`cookie_sites.rs`). Its page is made the first
+    /// time. The pages move down by its height.
+    pub fn set_cookie_bar_visible(&self, visible: bool) {
+        self.set_pages_bar_visible(PagesBar::Cookies, visible);
+    }
+
+    fn set_pages_bar_visible(&self, bar: PagesBar, visible: bool) {
         let frame = {
             let mut inner = self.lock();
-            if std::mem::replace(&mut inner.win.dev_bar_visible, visible) == visible {
+            let shown = match bar {
+                PagesBar::Dev => &mut inner.win.dev_bar_visible,
+                PagesBar::Cookies => &mut inner.win.cookie_bar_visible,
+            };
+            if std::mem::replace(shown, visible) == visible {
                 return;
             }
             let frame = inner.win.frame.as_ref();
             frame.map(|f| {
-                (
-                    f.window.clone(),
-                    f.pages_column.clone(),
-                    f.dev_bar_view.clone(),
-                    f.caption.is_some(),
-                )
+                let view = match bar {
+                    PagesBar::Dev => f.dev_bar_view.clone(),
+                    PagesBar::Cookies => f.cookie_bar_view.clone(),
+                };
+                // Below the row of the window's buttons, if there is one,
+                // and the developer bar below the cookie bar.
+                let above = i32::from(f.caption.is_some())
+                    + i32::from(bar == PagesBar::Dev && f.cookie_bar_view.is_some());
+                (f.window.clone(), f.pages_column.clone(), view, above)
             })
         };
-        let Some((window, column, view, caption)) = frame else {
+        let Some((window, column, view, above)) = frame else {
             return;
         };
         match view {
             Some(view) => View::from(&view).set_visible(visible.into()),
             None if visible => {
-                let Some(view) = create_bar_view("devbar", Self::DEV_BAR_HEIGHT) else {
+                let (path, height) = match bar {
+                    PagesBar::Dev => ("devbar", Self::DEV_BAR_HEIGHT),
+                    PagesBar::Cookies => ("cookiebar", Self::COOKIE_BAR_HEIGHT),
+                };
+                let Some(view) = create_bar_view(path, height) else {
                     return;
                 };
                 // Before the view is added, as for the top bar.
                 if let Some(f) = self.lock().win.frame.as_mut() {
-                    f.dev_bar_view = Some(view.clone());
+                    match bar {
+                        PagesBar::Dev => f.dev_bar_view = Some(view.clone()),
+                        PagesBar::Cookies => f.cookie_bar_view = Some(view.clone()),
+                    }
                 }
-                // Below the row of the window's buttons, if there is one.
-                column.add_child_view_at(Some(&mut View::from(&view)), caption.into());
+                column.add_child_view_at(Some(&mut View::from(&view)), above);
             }
             None => {}
         }
@@ -1193,6 +1230,13 @@ wrap_browser_view_delegate! {
     }
 }
 
+/// A bar of our own across the top of the pages column.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PagesBar {
+    Dev,
+    Cookies,
+}
+
 /// The top bar's view: our UI at `magnetite://ui/topbar`, full width.
 /// The view of a bar of Magnetite's own UI at `path` (`topbar`, `devbar`),
 /// `height` points high.
@@ -1405,6 +1449,8 @@ wrap_window_delegate! {
                 pages_column: pages,
                 dev_bar_view: None,
                 dev_bar_browser: None,
+                cookie_bar_view: None,
+                cookie_bar_browser: None,
                 empty,
                 caption,
                 content_panel: content,
