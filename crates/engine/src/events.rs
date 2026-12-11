@@ -496,7 +496,7 @@ pub enum EngineEvent {
         argv: Vec<String>,
         cwd: Option<std::path::PathBuf>,
     },
-    /// The user asked to quit (Quit in a menu, the second Cmd+Q, SIGTERM;
+    /// The user asked to quit (Quit in a menu, Cmd+Q, SIGTERM;
     /// on Linux and Windows also closing the last window). The delegate
     /// should save state and call [`crate::Engine::quit`].
     QuitRequested,

@@ -144,6 +144,10 @@
       "auto_pip": {
         "label": "Laufende Videos als Bild-in-Bild",
         "hint": "Verlässt du einen Tab mit einem laufenden Video, läuft es in einem schwebenden Bild-in-Bild-Fenster weiter. Kehrst du zurück, wandert es wieder in die Seite."
+      },
+      "ask_before_quitting": {
+        "label": "Vor dem Beenden nachfragen",
+        "hint": "Das erste ⌘Q zeigt nur „Zum Beenden erneut ⌘Q drücken“; erst ein zweites beendet Magnetite. Ist die Option aus, beendet ⌘Q sofort."
       }
     },
     "sidebar": {

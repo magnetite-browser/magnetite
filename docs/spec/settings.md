@@ -56,7 +56,9 @@ and has four named groups after them:
 A section's name has no "&": "Tabs and archive".
 
 - **General** has what belongs to no feature of its own: windows (single
-  window mode, the private space's own window, web panels, playing videos),
+  window mode, the private space's own window, web panels, playing videos,
+  and on macOS whether `Cmd+Q` asks for a second press,
+  `closing-and-quitting.md`),
   what a click on the sidebar's library button opens (`archive.md`),
   where downloads are saved (`downloads.md`), Magnetite's language, spell
   check and the languages websites are asked for, and the welcome page.

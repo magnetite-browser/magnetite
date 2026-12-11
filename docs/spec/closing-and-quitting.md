@@ -1,7 +1,8 @@
 # Closing and quitting
 
 Closing a window and quitting Magnetite are two things. On macOS closing the
-last window leaves Magnetite running, and one stray `Cmd+Q` ends nothing.
+last window leaves Magnetite running, and by default one stray `Cmd+Q` ends
+nothing.
 
 ## Closing the last window (macOS)
 
@@ -32,13 +33,17 @@ On Linux and Windows closing the last window quits Magnetite.
 |---|---|
 | "Quit Magnetite" in the menu bar, chosen with the pointer | Quits at once |
 | Quit in the Dock icon's menu, log-out, another app asking | Quits at once |
-| `Cmd+Q` | Quits on the second press |
+| `Cmd+Q` | Quits on the second press; at once with "Ask before quitting" off |
 
-The first `Cmd+Q` shows "Press ⌘Q again to quit" in the middle of the screen
-for 1.5 seconds. A second press within that time quits; a later one counts
-as a first press again. Holding the keys down does not count as a second
-press. The hint shows above every window, full-screen ones included, and
-never takes a click. It works the same with no window open.
+"Ask before quitting" is in Settings → General, on unless turned off. While
+it is on, the first `Cmd+Q` shows "Press ⌘Q again to quit" in the middle of
+the screen for 1.5 seconds. A second press within that time quits; a later
+one counts as a first press again. Holding the keys down does not count as
+a second press, and held keys never quit, with the setting off too. The
+hint shows above every window, full-screen ones included, and never takes a
+click. It works the same with no window open.
+On Linux and Windows Magnetite has no quit key of its own, and so no such
+setting.
 
 `Cmd+Q` is one of the keys that cannot be given to a shortcut
 (`shortcuts.md`).
@@ -72,7 +77,8 @@ size and place while not maximized, and whether it is maximized. It is read
 an animation never count.
 
 Whether the last window is closed, and the time of the first `Cmd+Q`, live
-in memory only.
+in memory only. "Ask before quitting" is kept in `state.json`
+(`settings.ask_before_quitting`), on this device only: it is not synced.
 
 Code: `crates/engine/src/frame.rs` (`can_close`, `hide_frame`,
 `show_frame`, `create_frame`, `place_frame`), `placement.rs`,
@@ -84,5 +90,4 @@ Code: `crates/engine/src/frame.rs` (`can_close`, `hide_frame`,
 ## Not built yet
 
 - Keeping Magnetite running without a window on Linux and Windows.
-- A setting to quit with the first `Cmd+Q`.
 - A "New Window" entry in the Dock icon's menu.

@@ -19,7 +19,7 @@
 //! - `hotkey`: the system-wide quick search key;
 //! - `pill`: the link-hover status pill;
 //! - `pressure`: the system's memory pressure signal;
-//! - `quit`: Cmd+Q quits on the second press;
+//! - `quit`: Cmd+Q quits on the second press, unless the setting is off;
 //! - `share`: the share menu, the pasteboard and the save panel;
 //! - `webkit`: pages in `WebKit`, the system's own web engine.
 //!
@@ -48,6 +48,7 @@ pub use edge::{pointer_in_edge_zone, set_edge_zone};
 pub use hotkey::set_quick_search_hotkey;
 pub use pill::{hide_status_pill, set_status_pill};
 pub use pressure::watch_memory_pressure;
+pub use quit::set_ask_before_quitting;
 pub use share::{copy_file, copy_png, copy_text, save_png, share_png, show_share_picker};
 
 use crate::engine::Engine;
@@ -207,7 +208,7 @@ define_class!(
         unsafe fn terminate(&self, _sender: Option<&AnyObject>) {
             let engine = Engine::global();
             if engine.is_quitting() { return; }
-            // Cmd+Q counts on the second press only.
+            // Cmd+Q may count on the second press only.
             if !quit::confirmed(self.mtm()) { return; }
             engine.emit(EngineEvent::QuitRequested);
         }

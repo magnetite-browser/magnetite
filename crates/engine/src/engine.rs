@@ -692,6 +692,15 @@ impl Engine {
         self.lock().quitting
     }
 
+    /// Make `Cmd+Q` quit on the second press only, or on the first (macOS,
+    /// `mac/quit.rs`). Magnetite has no quit key of its own elsewhere.
+    pub fn set_ask_before_quitting(&self, on: bool) {
+        #[cfg(target_os = "macos")]
+        crate::mac::set_ask_before_quitting(on);
+        #[cfg(not(target_os = "macos"))]
+        let _ = on;
+    }
+
     /// Toggle Chrome's toolbar row for content windows created from now on.
     pub fn set_chrome_toolbar(&self, on: bool) {
         self.lock().chrome_toolbar = on;
