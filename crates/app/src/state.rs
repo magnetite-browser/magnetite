@@ -38,9 +38,9 @@ pub use history::{History, Visit};
 pub use private::ShowIn;
 pub use profiles::ChosenProfile;
 pub use settings::{
-    AdblockSettings, Appearance, NewTabLinks, NewTabOpens, NewTabPlace, PROTECTED_VIDEO_SITES,
-    Settings, SidebarEffect, SiteSearch, SyncSettings, SystemEngine, TabOrder, TodayEnd,
-    typed_site,
+    AdblockSettings, Appearance, LibraryView, NewTabLinks, NewTabOpens, NewTabPlace,
+    PROTECTED_VIDEO_SITES, Settings, SidebarEffect, SiteSearch, SyncSettings, SystemEngine,
+    TabOrder, TodayEnd, typed_site,
 };
 pub use share::read_link as read_shared;
 pub use tabs::TabSwitch;

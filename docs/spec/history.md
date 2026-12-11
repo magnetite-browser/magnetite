@@ -70,7 +70,8 @@ history", takes effect at once and deletes what is older for good. With
 "Don't keep history" nothing is recorded. The period counts for every
 profile. Settings → Data and privacy shows the number of visits of all
 profiles and has "Clear history", which removes all of them after a second
-click. The period is this device's and does not sync.
+click. The period syncs (`sync.md`): a shorter one set on another device
+deletes older visits here too. The visits themselves never sync.
 
 Deleting a lasting profile (Settings → Profiles, `spaces.md`) deletes its
 visits with it, at once. Visits recorded before histories were per profile
