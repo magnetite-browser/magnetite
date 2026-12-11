@@ -1575,8 +1575,10 @@ impl MagnetiteApp {
     /// `chrome.windows.create` with a tab): it goes beside the tab of page
     /// `beside` in the sidebar (`move_beside`) and shows in the window that
     /// page is in, when that is another one. `new_window` gives it a window
-    /// of its own, unless single window mode is on. Chromium hears the new
-    /// order with `request`, which ends the extension's call.
+    /// of its own, unless single window mode is on. Where a page cannot move
+    /// to another window as it is (`Engine::can_move_pages`), it stays in
+    /// its window rather than load again. Chromium hears the new order with
+    /// `request`, which ends the extension's call.
     pub(super) fn extension_moved_tab(
         &self,
         engine: &Engine,
@@ -1601,10 +1603,11 @@ impl MagnetiteApp {
             });
             // The other window first: Chromium then hears of the new place
             // and the new window at once, as one move.
+            let movable = engine.can_move_pages();
             let to = beside
                 .map(|(c, _)| engine.content_window(c))
-                .filter(|win| *win != engine.content_window(page));
-            if new_window && !single {
+                .filter(|win| movable && *win != engine.content_window(page));
+            if new_window && !single && movable {
                 self.new_window(engine);
                 self.activate_tab(engine, &tab);
             } else if let Some(win) = to {
