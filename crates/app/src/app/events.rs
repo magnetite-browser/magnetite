@@ -27,6 +27,7 @@ impl EngineDelegate for MagnetiteApp {
                     )
                 });
                 engine.set_quick_search_key(quick);
+                engine.hide_new_window_item(self.with_state(|s| s.settings.single_window));
                 self.apply_shortcut_keys(engine);
                 engine.set_site_code(self.with_state(|s| s.settings.site_code.clone()));
                 // Before any profile exists: each gets these when it is made.

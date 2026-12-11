@@ -533,6 +533,20 @@ pub fn install(mtm: MainThreadMarker) {
     apply_keys();
 }
 
+/// Hide the item of `shortcut`, or show it again. A hidden item keeps its
+/// keys: they act as before where nothing else takes them (no window open).
+pub(crate) fn set_hidden(shortcut: Shortcut, hidden: bool) {
+    let commands = COMMANDS.with(|c| c.borrow().clone());
+    ITEMS.with(|items| {
+        for ((item, ..), command) in items.borrow().iter().zip(commands) {
+            if command == shortcut {
+                item.setHidden(hidden);
+                item.setAllowsKeyEquivalentWhenHidden(true);
+            }
+        }
+    });
+}
+
 /// The character `AppKit` wants as the key equivalent of `combo`'s key.
 fn key_equivalent(combo: Combo) -> Option<String> {
     let name = combo.key_name();

@@ -693,7 +693,7 @@ impl MagnetiteApp {
     /// in its own window" (Settings) in a new window of its own.
     pub(super) fn open_private_space(&self, engine: &Engine) {
         let (open, alone) = self.with_state(|s| {
-            let alone = s.settings.several_windows && s.settings.private_window;
+            let alone = !s.settings.single_window && s.settings.private_window;
             (s.private_space.is_some(), alone)
         });
         if !open && alone {
@@ -1659,12 +1659,12 @@ impl MagnetiteApp {
     }
 
     /// At start: the windows of the last run besides the first one open
-    /// again where they were, each showing what it showed, if several
-    /// windows are on (Settings); else they are forgotten.
+    /// again where they were, each showing what it showed, unless single
+    /// window mode is on (Settings); then they are forgotten.
     pub(super) fn reopen_windows(&self, engine: &Engine) {
-        let (reopen, on) =
-            self.with_state(|s| (std::mem::take(&mut s.reopen), s.settings.several_windows));
-        if !on {
+        let (reopen, single) =
+            self.with_state(|s| (std::mem::take(&mut s.reopen), s.settings.single_window));
+        if single {
             return;
         }
         for saved in reopen {

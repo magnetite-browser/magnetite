@@ -265,13 +265,14 @@ impl MagnetiteApp {
                 Self::ui_call(engine, "openSitePanel", &json!({}));
             }
             Shortcut::NewTab => self.new_tab(engine),
-            // Without several windows (Settings) the key keeps what it did
-            // before: a new tab.
+            // In single window mode (Settings) the key keeps what it did
+            // before there were several windows: a new tab. The menu bar
+            // has no New Window item then (`hide_new_window_item`).
             Shortcut::NewWindow => {
-                if self.with_state(|s| s.settings.several_windows) {
-                    self.new_window(engine);
-                } else {
+                if self.with_state(|s| s.settings.single_window) {
                     self.handle_shortcut(engine, Shortcut::NewTab);
+                } else {
+                    self.new_window(engine);
                 }
             }
             Shortcut::CloseWindow => {
