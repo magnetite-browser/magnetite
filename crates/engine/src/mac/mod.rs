@@ -19,7 +19,7 @@
 //! - `hotkey`: the system-wide quick search key;
 //! - `pill`: the link-hover status pill;
 //! - `pressure`: the system's memory pressure signal;
-//! - `quit`: Cmd+Q quits on the second press;
+//! - `quit`: Cmd+Q quits on the second press, unless the setting is off;
 //! - `share`: the share menu, the pasteboard and the save panel;
 //! - `webkit`: pages in `WebKit`, the system's own web engine.
 //!

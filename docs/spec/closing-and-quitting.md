@@ -39,9 +39,11 @@ On Linux and Windows closing the last window quits Magnetite.
 it is on, the first `Cmd+Q` shows "Press ⌘Q again to quit" in the middle of
 the screen for 1.5 seconds. A second press within that time quits; a later
 one counts as a first press again. Holding the keys down does not count as
-a second press. The hint shows above every window, full-screen ones
-included, and never takes a click. It works the same with no window open.
-Linux and Windows have no key that quits, and so no such setting.
+a second press, and held keys never quit, with the setting off too. The
+hint shows above every window, full-screen ones included, and never takes a
+click. It works the same with no window open.
+On Linux and Windows Magnetite has no quit key of its own, and so no such
+setting.
 
 `Cmd+Q` is one of the keys that cannot be given to a shortcut
 (`shortcuts.md`).

@@ -36,12 +36,11 @@ pub fn set_ask_before_quitting(on: bool) {
 }
 
 /// Whether the `terminate:` being handled may quit: always when it comes
-/// from a menu or the setting is off, and from the keyboard on the second
-/// press. The first press shows the hint instead.
+/// from a menu, from the keyboard on the first press when the setting is
+/// off, else on the second press. The first press shows the hint instead.
+/// Held keys never quit, so a ⌘Q held a moment too long in another app does
+/// not quit Magnetite once it comes to the front.
 pub(super) fn confirmed(mtm: MainThreadMarker) -> bool {
-    if !ASK.load(Ordering::Relaxed) {
-        return true;
-    }
     let Some(event) = NSApp(mtm).currentEvent() else {
         return true;
     };
@@ -57,6 +56,9 @@ pub(super) fn confirmed(mtm: MainThreadMarker) -> bool {
     // Held keys: neither a second press nor a new first one.
     if event.isARepeat() {
         return false;
+    }
+    if !ASK.load(Ordering::Relaxed) {
+        return true;
     }
     let now = Instant::now();
     if second_press(FIRST_PRESS.replace(Some(now)), now) {

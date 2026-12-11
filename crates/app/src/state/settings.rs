@@ -1584,7 +1584,7 @@ mod tests {
     /// Saved before the setting existed, `Cmd+Q` still asks for a second press.
     #[test]
     fn settings_from_before_ask_before_quitting_still_ask() {
-        let older: Settings = serde_json::from_str(r#"{"quick_search":false}"#).unwrap();
+        let older: Settings = serde_json::from_str("{}").unwrap();
         assert!(older.ask_before_quitting);
     }
 

@@ -245,7 +245,7 @@ export function SettingsPage() {
           {settings.several_windows && <Toggle label={t("settings.general.windows.private_window.label")} hint={t("settings.general.windows.private_window.hint")} checked={settings.private_window} onChange={(v) => update({ private_window: v })} />}
           <Toggle label={t("settings.general.windows.panel_autoclose.label")} hint={t("settings.general.windows.panel_autoclose.hint")} checked={settings.panel_autoclose} onChange={(v) => update({ panel_autoclose: v })} />
           <Toggle label={t("settings.general.windows.auto_pip.label")} hint={t("settings.general.windows.auto_pip.hint")} checked={settings.auto_pip} onChange={(v) => update({ auto_pip: v })} />
-          {/* Only macOS has a key that quits. */}
+          {/* Magnetite has a quit key of its own on macOS only. */}
           {IS_MAC && <Toggle label={t("settings.general.windows.ask_before_quitting.label")} hint={t("settings.general.windows.ask_before_quitting.hint")} checked={settings.ask_before_quitting} onChange={(v) => update({ ask_before_quitting: v })} />}
           </Group>
           <Group title={t("settings.general.sidebar.title")}>

@@ -693,7 +693,7 @@ impl Engine {
     }
 
     /// Make `Cmd+Q` quit on the second press only, or on the first (macOS,
-    /// `mac/quit.rs`). The other systems have no key that quits.
+    /// `mac/quit.rs`). Magnetite has no quit key of its own elsewhere.
     pub fn set_ask_before_quitting(&self, on: bool) {
         #[cfg(target_os = "macos")]
         crate::mac::set_ask_before_quitting(on);
