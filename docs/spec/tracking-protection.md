@@ -65,6 +65,9 @@ calls with the cookies of another (Microsoft Teams on
 
 - Both show only while third-party cookies are blocked. No site is
   allowed from the start.
+- The switch does not show in the private space or in an isolated tab
+  that keeps nothing: an allowed site is kept. Sites allowed elsewhere
+  count there too.
 - A site is the registrable domain of the page in the tab, with its
   subdomains (an address alone). Its pages get the cookies of every site,
   as if the block were off; on all other sites the same cookies stay
@@ -77,8 +80,9 @@ calls with the cookies of another (Microsoft Teams on
 **The bar.** While third-party cookies are blocked, a page's script asks
 another site for data, that site refuses (401 or 403), and Magnetite holds
 cookies of that site that are meant for other sites' pages
-(`SameSite=None`): the block kept them back, and the page may not work. A
-bar above the tab's pages then says "<site> may not work while
+(`SameSite=None`). The block may have kept them back, and the page may not
+work; whether the request would have carried them at all, Magnetite cannot
+tell. A bar above the tab's pages then says "<site> may not work while
 third-party cookies are blocked." with "Allow on this site" (allows the
 site, as the switch does) and a close button.
 
@@ -87,7 +91,8 @@ site, as the switch does) and a close button.
   is turned off.
 - Closed, it does not come again for that site until Magnetite starts
   again.
-- Peeks, mini windows and tabs of the private space get no bar.
+- Peeks, mini windows, the private space and isolated tabs that keep
+  nothing get no bar.
 
 ## Trackers in links you open
 

@@ -24,10 +24,9 @@ use std::sync::{Arc, RwLock};
 
 use cef::*;
 
-use crate::client::host_of;
 use crate::engine::Engine;
 use crate::events::{ContentId, EngineEvent};
-use crate::sitedata::{is_public_suffix, registrable_domain};
+use crate::sitedata::{host_of_origin, is_public_suffix, origin_of, registrable_domain};
 
 /// Chromium's cookie exceptions, by pattern pair (`"<cookie's site>,<site
 /// of the page>"`).
@@ -55,10 +54,12 @@ fn allowed(site: &str) -> bool {
 /// The site of the web page or request at `url` that third-party cookies
 /// can be allowed on: `None` for any other address, and for a host that is
 /// a public suffix itself (`github.io`), whose pattern would take in all
-/// its tenants (`pattern`).
+/// its tenants (`pattern`). From the whole host: without its `www.` the
+/// tenant `www.github.io` would be the suffix.
 pub fn cookie_site_of(url: &str) -> Option<String> {
-    let host = host_of(url)?;
-    (!is_public_suffix(&host)).then(|| registrable_domain(&host))
+    let origin = origin_of(url)?;
+    let host = host_of_origin(&origin);
+    (!is_public_suffix(host)).then(|| registrable_domain(host))
 }
 
 /// Give `ctx` the allowed sites (`set_cross_site_cookie_sites`). False if
@@ -365,6 +366,18 @@ mod tests {
             Some("alice.github.io")
         );
         assert_eq!(cookie_site_of("https://github.io/"), None);
+        assert_eq!(
+            cookie_site_of("https://www.github.io/").as_deref(),
+            Some("www.github.io")
+        );
+        assert_eq!(
+            cookie_site_of("https://www.example.org/a").as_deref(),
+            Some("example.org")
+        );
+        assert_eq!(
+            cookie_site_of("http://[2001:db8::1]:8080/").as_deref(),
+            Some("2001:db8::1")
+        );
         assert_eq!(cookie_site_of("https://co.uk/"), None);
         assert_eq!(
             cookie_site_of("http://localhost:3000/").as_deref(),

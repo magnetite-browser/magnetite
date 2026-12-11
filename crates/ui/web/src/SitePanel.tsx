@@ -358,7 +358,8 @@ export function SitePanel({ state, item, rt, onClose, inWindow = false }: { stat
             </div>
             {/* Asked again when the tab goes to another site; the app takes the host from the address (without port). */}
             {!system && <BlockAds key={`${item.id} ${host}`} url={item.url} />}
-            {!system && <SiteCookies key={`${item.id} ${host} cookies`} url={item.url} saved={state.settings.cross_site_cookie_sites} />}
+            {/* Not in a private (in-memory) profile: an allowed site is kept. */}
+            {!system && !profile?.ephemeral && <SiteCookies key={`${item.id} ${host} cookies`} url={item.url} saved={state.settings.cross_site_cookie_sites} />}
             {!system && (
               <button className="panel-row w-full" disabled={!rt?.loaded} onClick={() => send({ cmd: "set_muted", id: item.id, muted: !rt?.muted })}>
                 <span className="flex-1 text-left">{rt?.muted ? t("page.site_panel.unmute") : t("page.site_panel.mute")}</span>

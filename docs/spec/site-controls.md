@@ -68,9 +68,10 @@ focus returns to the chip.
   the click.
 - **Block ads:** shown while the ad blocker is on (`ad-blocking.md`). Off
   lets the whole site load everything and loads the page again.
-- **Allow third-party cookies:** shown while they are blocked
-  (`tracking-protection.md`, "Sites allowed them"). On lets the whole
-  site's pages use them and loads the page again.
+- **Allow third-party cookies:** shown while they are blocked, not in a
+  profile that keeps nothing (`tracking-protection.md`, "Sites allowed
+  them"). On lets the whole site's pages use them and loads the page
+  again.
 - **Mute tab:** mutes this tab's audio until unmuted or the tab is unloaded.
 - **Site's shortcuts first:** the whole site gets the keys of Magnetite's
   shortcuts before Magnetite does (`shortcuts.md`, "A site that gets them

@@ -165,7 +165,7 @@ pub fn origin_of(url: &str) -> Option<String> {
 }
 
 /// Host of an origin, without the port; an IPv6 address without its brackets.
-fn host_of_origin(origin: &str) -> &str {
+pub(crate) fn host_of_origin(origin: &str) -> &str {
     let host = origin.split_once("://").map_or(origin, |(_, h)| h);
     match host.strip_prefix('[').and_then(|h| h.split_once(']')) {
         Some((address, _)) => address,
