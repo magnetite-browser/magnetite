@@ -144,6 +144,10 @@
       "auto_pip": {
         "label": "Pop out playing videos",
         "hint": "When you leave a tab with a playing video, it continues in a floating picture-in-picture window. Coming back puts it into the page again."
+      },
+      "ask_before_quitting": {
+        "label": "Ask before quitting",
+        "hint": "The first ⌘Q only shows \"Press ⌘Q again to quit\"; a second press quits. Off: ⌘Q quits at once."
       }
     },
     "sidebar": {

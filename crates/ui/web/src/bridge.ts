@@ -403,6 +403,8 @@ export interface Settings {
   pinned_extensions: string[];
   /** Look for a new release at start and every five hours. */
   check_updates: boolean;
+  /** ⌘Q quits on the second press only (macOS); off, the first quits. This device's own choice. */
+  ask_before_quitting: boolean;
   /** What a click on the sidebar's library button opens, and the icon it shows (Settings → General). */
   library_opens: LibraryView;
   /** What New Tab opens: the command bar, or the page of the extension that replaces the new tab page in the space's profile (the command bar where there is none). */

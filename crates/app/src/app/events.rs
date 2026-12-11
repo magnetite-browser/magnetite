@@ -40,6 +40,7 @@ impl EngineDelegate for MagnetiteApp {
                 magnetite_engine::set_strip_tracking_parameters(
                     self.with_state(|s| s.settings.strip_trackers_on_open),
                 );
+                engine.set_ask_before_quitting(self.with_state(|s| s.settings.ask_before_quitting));
                 engine.set_third_party_cookies_blocked(
                     self.with_state(|s| s.settings.block_third_party_cookies),
                 );

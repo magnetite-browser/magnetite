@@ -48,6 +48,7 @@ pub use edge::{pointer_in_edge_zone, set_edge_zone};
 pub use hotkey::set_quick_search_hotkey;
 pub use pill::{hide_status_pill, set_status_pill};
 pub use pressure::watch_memory_pressure;
+pub use quit::set_ask_before_quitting;
 pub use share::{copy_file, copy_png, copy_text, save_png, share_png, show_share_picker};
 
 use crate::engine::Engine;
@@ -207,7 +208,7 @@ define_class!(
         unsafe fn terminate(&self, _sender: Option<&AnyObject>) {
             let engine = Engine::global();
             if engine.is_quitting() { return; }
-            // Cmd+Q counts on the second press only.
+            // Cmd+Q may count on the second press only.
             if !quit::confirmed(self.mtm()) { return; }
             engine.emit(EngineEvent::QuitRequested);
         }

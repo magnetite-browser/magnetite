@@ -2729,6 +2729,7 @@ impl MagnetiteApp {
                 engine.set_extension_new_tabs(settings.new_tab_opens == NewTabOpens::Extension);
                 magnetite_engine::set_global_privacy_control(settings.global_privacy_control);
                 magnetite_engine::set_strip_tracking_parameters(settings.strip_trackers_on_open);
+                engine.set_ask_before_quitting(settings.ask_before_quitting);
                 engine.set_direct_connections_limited(settings.limit_direct_connections);
                 // Refused (an extension or a policy decides it), the setting
                 // stays as it was, as for the DNS switch below.
