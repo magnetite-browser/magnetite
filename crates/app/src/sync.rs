@@ -160,6 +160,8 @@ fn server_base(url: &str) -> Result<String, String> {
 /// from before them writes the same bytes; such a version writes without
 /// them, which reads as "all on their default keys" here. The same goes
 /// for `shortcut_priority` and `shortcut_sites`, not for `archive_days`.
+/// The keys of the quick search are not among them either: they stay each
+/// device's own (`Overrides::synced`).
 #[derive(Serialize, Deserialize)]
 struct SyncedSettings {
     auto_archive_hours: u32,
@@ -191,7 +193,7 @@ impl SyncedSettings {
             auto_archive_hours: s.auto_archive_hours,
             unload_minutes: s.unload_minutes,
             external_links: s.external_links.clone(),
-            shortcuts: s.shortcuts.clone(),
+            shortcuts: s.shortcuts.synced(),
             shortcut_priority: s.shortcut_priority.clone(),
             shortcut_sites: s.shortcut_sites.clone(),
             archive_days: (s.archive_days != Settings::default().archive_days)
@@ -202,7 +204,7 @@ impl SyncedSettings {
         s.auto_archive_hours = self.auto_archive_hours;
         s.unload_minutes = self.unload_minutes;
         s.external_links = self.external_links;
-        s.shortcuts = self.shortcuts;
+        s.shortcuts.adopt(self.shortcuts);
         s.shortcut_priority = self.shortcut_priority;
         s.shortcut_sites = self.shortcut_sites;
         if let Some(days) = self.archive_days {
@@ -1217,6 +1219,37 @@ mod tests {
             serde_json::from_str(&sent(&Settings::default())).unwrap();
         older.apply(&mut settings);
         assert!(settings.shortcuts.is_empty());
+    }
+
+    #[test]
+    fn the_quick_search_keys_stay_on_their_device() {
+        use magnetite_engine::Action::{NewTab, QuickSearch};
+        let keys = |k: &str| Some(k.parse().unwrap());
+        // Switched off before its keys were a shortcut, or given other keys.
+        let off: Settings = serde_json::from_value::<Settings>(serde_json::json!({
+            "quick_search": false
+        }))
+        .unwrap()
+        .with_current_defaults();
+        let mut other = Settings::default();
+        (other.shortcuts)
+            .set(QuickSearch, keys("primary+alt+N"))
+            .unwrap();
+        // Another device's keys, its own for the quick search among them.
+        let mut there = Settings::default();
+        (there.shortcuts)
+            .set(QuickSearch, keys("primary+alt+K"))
+            .unwrap();
+        (there.shortcuts).set(NewTab, keys("primary+K")).unwrap();
+        let sent = serde_json::to_string(&super::SyncedSettings::from(&there)).unwrap();
+        assert_eq!(sent.matches("quick_search").count(), 0);
+        for mut here in [off, other] {
+            let before = here.shortcuts.combo_of(QuickSearch);
+            let theirs: super::SyncedSettings = serde_json::from_str(&sent).unwrap();
+            SyncedSettingsPublic(theirs).apply(&mut here);
+            assert_eq!(here.shortcuts.combo_of(QuickSearch), before);
+            assert_eq!(here.shortcuts.combo_of(NewTab), keys("primary+K"));
+        }
     }
 
     #[test]

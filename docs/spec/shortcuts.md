@@ -60,6 +60,9 @@ macOS and `Ctrl+Alt+Space` on Windows until the user changes them.
 - Its keys are changed, removed and reset like any shortcut's; without
   keys there is no quick search. File → New Mini Window shows the same
   keys.
+- Its keys are each device's own and do not sync ("Sync and other
+  systems"): keys taken from every app suit one computer, not
+  necessarily another.
 - The defaults take nothing from macOS, which has Space with `Cmd`
   (Spotlight), `Option+Cmd` (Finder search), `Ctrl` and `Ctrl+Option`
   (input sources). On Windows they are no `Ctrl+Alt` with a letter: that
@@ -69,9 +72,11 @@ macOS and `Ctrl+Alt+Space` on Windows until the user changes them.
   keys never reach a page.
 - On macOS the keys are looked up on the keyboard layout in use when they
   are registered (at start and when they change), so `Z` is where the
-  keyboard has it.
+  keyboard has it. A digit is the key where it lies (on a French keyboard
+  it types a symbol), and a key the layout has only on the number pad, or
+  nowhere, is where a US keyboard has it (`=` on a German one).
 - Linux hands no keys of other apps over: Settings does not list the
-  shortcut there.
+  shortcut there, and its keys are free for other shortcuts and spaces.
 
 ## Keys that cannot be changed
 
@@ -136,7 +141,11 @@ have no Cmd, Ctrl or Option (a function key), each press switches at once.
 - Changed shortcuts, who gets their keys first and the sites that get
   them all first are part of the synced settings (`sync.md`), so they are
   set up once. Only what differs from the
-  defaults is saved and sent.
+  defaults is saved and sent. The quick search's keys are not sent: a
+  version without that shortcut would drop them from the synced settings
+  and write them back so.
+- A space's keys sync with it even where this device's quick search has
+  the same keys: on this device they do nothing then.
 - Keys are saved with the system's main modifier, not the literal key: Cmd
   on macOS is Ctrl elsewhere. The Control key of a Mac is Ctrl elsewhere
   too; of two shortcuts that end up on the same keys that way, the one
@@ -153,7 +162,7 @@ have no Cmd, Ctrl or Option (a function key), each press switches at once.
 
 | What | Where |
 |---|---|
-| The shortcuts with other keys or none: `{"new_tab": "primary+J", "print": null}` | `settings.shortcuts` in `state.json`, and the synced settings |
+| The shortcuts with other keys or none: `{"new_tab": "primary+J", "print": null}` | `settings.shortcuts` in `state.json`, and the synced settings (but `quick_search`) |
 | The shortcuts whose keys go first to someone else than by default: `{"find": "magnetite", "close_tab": "page"}` | `settings.shortcut_priority` in `state.json`, and the synced settings |
 | The sites that get every shortcut's keys first: `["example.org"]` | `settings.shortcut_sites` in `state.json`, and the synced settings |
 | A space's keys: `"shortcut": "ctrl+alt+M"` | the space in the sidebar (`state.json`, and the synced sidebar) |

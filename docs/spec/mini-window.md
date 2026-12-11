@@ -39,13 +39,15 @@ the keyboard back.
 - The keys are `Ctrl+Option+Cmd+Space` on macOS and `Ctrl+Alt+Space` on
   Windows until the user changes them: Settings → Shortcuts → Magnetite →
   "Quick search (New Mini Window)" (`shortcuts.md`, "Keys from every
-  app"). "Remove" turns the quick search off.
+  app"). "Remove" turns the quick search off on this device; the keys are
+  each device's own.
 - The keys work while another app is in front, and in Magnetite's own
   windows. The system hands Magnetite this one combination only; no
   accessibility permission is needed, and no other typing reaches
-  Magnetite. When another app already holds the combination, Magnetite does
-  without it; File → New Mini Window still works while Magnetite is in
-  front.
+  Magnetite. Windows refuses keys another program has registered, and
+  Magnetite does without them then. macOS registers them all the same;
+  which app then gets a press is not known. File → New Mini Window works
+  while Magnetite is in front either way.
 
 ## The window
 
@@ -113,8 +115,8 @@ and cache like any tab, and its visits go into its profile's history like
 a tab's (`history.md`); a private profile's leave none. The choice for links from
 other apps is `settings.external_links` (`"tab"`, `"peek"` or `"mini"`) in
 `<data-dir>/state.json`; it syncs between devices (`sync.md`). The quick
-search's keys are a shortcut's (`shortcuts.md`, "Data"), and sync like
-them.
+search's keys are saved like a shortcut's (`shortcuts.md`, "Data"), but
+do not sync.
 
 ## Limits
 

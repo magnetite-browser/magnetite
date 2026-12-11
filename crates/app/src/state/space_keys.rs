@@ -73,12 +73,16 @@ impl AppState {
     }
 
     /// Take from the spaces the keys an action has got since: the action
-    /// runs on them, so they would stay with the space unused.
+    /// runs on them, so they would stay with the space unused. Not for an
+    /// action whose keys are this device's own (`Action::system_wide`): the
+    /// space's keys sync, and keep working on the other devices.
     pub fn drop_shadowed_space_keys(&mut self) {
         let shortcuts = &self.settings.shortcuts;
         for space in &mut self.sidebar.spaces {
             let shadowed = |own: &String| {
-                (own.parse::<Combo>()).is_ok_and(|c| shortcuts.action_for(c).is_some())
+                (own.parse::<Combo>()).is_ok_and(|c| {
+                    (shortcuts.action_for(c)).is_some_and(|action| !action.system_wide())
+                })
             };
             if space.shortcut.as_ref().is_some_and(shadowed) {
                 space.shortcut = None;

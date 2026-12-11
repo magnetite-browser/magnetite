@@ -1,8 +1,10 @@
 //! The system-wide quick search key, through Carbon's
 //! `RegisterEventHotKey`: macOS reports only that combination to us, from
 //! any app, without the accessibility permission a key monitor would need.
-//! A press reaches the app as `Shortcut::NewMini`. Another app that holds
-//! the combination already wins; Magnetite then does without (traced).
+//! A press reaches the app as `Shortcut::NewMini`. macOS 27 registers the
+//! keys even while another app has registered the same ones (seen with
+//! `kEventHotKeyExclusive` too); which of the two then gets a press is not
+//! known.
 
 use std::cell::Cell;
 use std::ffi::c_void;
@@ -139,10 +141,33 @@ fn typed(layout: *const c_void, key_code: u16) -> Option<char> {
         .flatten()
 }
 
-/// The key code (`kVK_…`) of the key that is `combo`'s key on the current
-/// keyboard layout: the key a press of which Magnetite reads as it
-/// (`windows_key`), so ⌘Z is where Z is on a German keyboard too. A later
-/// switch of layout leaves the registered key where it was.
+/// What the keys of the main block type on a US keyboard, by key code
+/// (`kVK_ANSI_…`) up to `kVK_ANSI_Grave`; a space for keys read by where
+/// they lie (`windows_key`: Return, Tab, Space, the ISO keyboard's extra key).
+const US: &[u8; 0x33] = b"ASDFHGZXCV BQWERTY123465=97-80]OU[IP LJ'K;\\,/NM.  `";
+
+/// The key code (`kVK_…`) of the key Magnetite reads as `key` (a Windows key
+/// code, `windows_key`) on a keyboard layout where the key with code `c`
+/// types `typed(c)`. A digit is the key where it lies (on a French keyboard
+/// that key types an apostrophe); other keys follow the layout, so ⌘Z is
+/// where Z is on a German keyboard too. A key the layout types nowhere in
+/// the main block (`=` on a German one) is where a US keyboard has it. Never
+/// a key of the number pad, which many keyboards lack.
+fn place(key: i32, typed: impl Fn(u16) -> Option<char>) -> Option<u16> {
+    // 0x41 to 0x5C: the number pad, and keys no shortcut uses (F18–F20, volume).
+    let main = || (0..0x80u16).filter(|code| !(0x41..=0x5C).contains(code));
+    let digit = (0x30..=0x39).contains(&key);
+    let on_layout = |code: &u16| !digit && windows_key(typed(*code), *code) == Some(key);
+    let on_us = |code: &u16| {
+        let typed = US.get(usize::from(*code)).map(|c| char::from(*c));
+        windows_key(typed, *code) == Some(key)
+    };
+    main().find(on_layout).or_else(|| main().find(on_us))
+}
+
+/// The key code (`kVK_…`) of `combo`'s key on the current keyboard layout
+/// (`place`). A later switch of layout leaves the registered key where it
+/// was.
 fn key_code(combo: Combo) -> Option<u32> {
     // SAFETY: the input source is released below; its layout data lives
     // as long as it does and is only read.
@@ -158,9 +183,8 @@ fn key_code(combo: Combo) -> Option<u32> {
         } else {
             CFDataGetBytePtr(data).cast::<c_void>()
         };
-        let found = (0..0x80u16).find(|&code| {
-            let typed = (!layout.is_null()).then(|| typed(layout, code)).flatten();
-            windows_key(typed, code) == Some(combo.key_code())
+        let found = place(combo.key_code(), |code| {
+            (!layout.is_null()).then(|| typed(layout, code)).flatten()
         });
         if !source.is_null() {
             CFRelease(source);
@@ -244,10 +268,55 @@ pub fn set_quick_search_hotkey(keys: Option<Combo>) {
                 "quick search key {combo} registered (key {code:#x})"
             ));
         } else {
-            // Most likely another app holds the combination.
+            // Why is not known: on macOS 27 the call succeeds even while
+            // another app has registered the same keys.
             crate::trace(&format!(
                 "quick search key {combo} not registered ({status})"
             ));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A keyboard layout as `place` reads it: a US one but for `changes`,
+    /// with a number pad that has 4, `=` and `/`.
+    fn layout(changes: &'static [(u16, char)]) -> impl Fn(u16) -> Option<char> {
+        const PAD: [(u16, char); 3] = [(0x56, '4'), (0x51, '='), (0x4B, '/')];
+        move |code| {
+            (changes.iter().chain(&PAD))
+                .find(|(c, _)| *c == code)
+                .map(|(_, typed)| *typed)
+                .or_else(|| {
+                    (US.get(usize::from(code))).map(|c| char::from(*c).to_ascii_lowercase())
+                })
+        }
+    }
+
+    #[test]
+    fn keys_are_where_the_layout_has_them() {
+        let key = |name: &str| name.parse::<Combo>().unwrap().key_code();
+        let us = layout(&[]);
+        for (name, code) in [
+            ("Z", 0x06),
+            ("4", 0x15),
+            ("=", 0x18),
+            ("Space", 0x31),
+            ("F5", 0x60),
+        ] {
+            assert_eq!(place(key(name), &us), Some(code), "{name}");
+        }
+        // The French 4 types an apostrophe: the digit stays there, and so
+        // does the apostrophe, which this layout types there.
+        let french = layout(&[(0x15, '\''), (0x27, 'ù')]);
+        assert_eq!(place(key("4"), &french), Some(0x15));
+        assert_eq!(place(key("'"), &french), Some(0x15));
+        // German: Z and Y change places; `=` and `/` only on the number pad.
+        let german = layout(&[(0x06, 'y'), (0x10, 'z'), (0x18, '´'), (0x2C, '-')]);
+        for (name, code) in [("Z", 0x10), ("Y", 0x06), ("=", 0x18), ("/", 0x2C)] {
+            assert_eq!(place(key(name), &german), Some(code), "{name}");
         }
     }
 }

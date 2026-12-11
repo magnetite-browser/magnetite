@@ -735,7 +735,7 @@
     "the_space": "the space",
     "recording": "Press the new keys · Esc cancels",
     "system_wide": "In every app",
-    "system_wide_hint": "The system hands these keys to Magnetite in every app, Magnetite's own windows included. Only this key combination reaches Magnetite, no other typing.",
+    "system_wide_hint": "The system hands these keys to Magnetite in every app, Magnetite's own windows included. Only this key combination reaches Magnetite, no other typing. The keys are this device's own and do not sync.",
     "unused": "{keys}, not used here",
     "unused_hint": "These keys are fixed on this device, or something else has them",
     "no_keys": "No keys",

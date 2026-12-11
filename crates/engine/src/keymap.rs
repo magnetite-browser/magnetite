@@ -161,7 +161,8 @@ impl Action {
 
     /// Keys the system hands to Magnetite from every app, itself included:
     /// registered with macOS or Windows (`Engine::set_shortcut_keys`), never
-    /// matched in a page, so who gets them first does not apply.
+    /// matched in a page, so who gets them first does not apply. They are
+    /// the device's own and never sync (`Overrides::synced`).
     pub fn system_wide(self) -> bool {
         self == Self::QuickSearch
     }
@@ -641,10 +642,12 @@ impl Overrides {
         }
     }
 
-    /// The action that has `combo` now.
+    /// The action that has `combo` now, of those this system has.
     pub fn action_for(&self, combo: Combo) -> Option<Action> {
         let combo = combo.here();
-        (Action::ALL.into_iter()).find(|a| self.combo_of(*a) == Some(combo))
+        (Action::ALL.into_iter())
+            .filter(|a| a.on_this_system())
+            .find(|a| self.combo_of(*a) == Some(combo))
     }
 
     /// Give `action` the keys `combo` (`None`: no keys). An action that had
@@ -701,7 +704,9 @@ impl Overrides {
     /// systems).
     fn take_from_others(&mut self, keeper: Option<Action>, combo: Combo) {
         let combo = Some(combo.here());
-        for other in Action::ALL {
+        // An action this system does not have keeps its keys: nothing here
+        // could show or use the loss.
+        for other in Action::ALL.into_iter().filter(|a| a.on_this_system()) {
             // Also default keys that do not count now (`combo_of`): they
             // would once the action that has them lets go.
             let keys = match self.0.get(&other) {
@@ -728,6 +733,25 @@ impl Overrides {
             fine && !(own == action.default_on(true) && own == action.default_on(false))
         });
         self
+    }
+
+    /// What syncs to the other devices: all but the keys of the actions the
+    /// system hands over (`Action::system_wide`). Those stay the device's
+    /// own: a version without such an action drops its keys when it reads
+    /// the chain's copy and writes the copy back without them.
+    #[must_use]
+    pub fn synced(&self) -> Self {
+        let mut synced = self.clone();
+        synced.0.retain(|action, _| !action.system_wide());
+        synced
+    }
+
+    /// Take another device's keys (`synced`) in place of these, keeping
+    /// this device's own keys of the actions the system hands over.
+    pub fn adopt(&mut self, mut synced: Self) {
+        synced.0.retain(|action, _| !action.system_wide());
+        (synced.0).extend(self.0.iter().filter(|(action, _)| action.system_wide()));
+        *self = synced;
     }
 
     pub fn is_empty(&self) -> bool {
