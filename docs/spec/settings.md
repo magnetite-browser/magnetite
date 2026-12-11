@@ -53,9 +53,12 @@ A section's name has no "&": "Tabs and archive".
   check and the languages websites are asked for, the quick search from
   anywhere and the welcome page.
   - **Single window mode** is off unless turned on: New Window (`Cmd+N`)
-    opens another window on the same sidebar (`spaces.md`). On, everything
-    stays in one window: the keys for New Window open a new tab, and the
-    menu bar has no New Window item. Windows open at that moment stay
+    opens another window on the same sidebar. Every window shows the same
+    spaces and tabs, a tab is on screen in one window at most (choosing it
+    in another window moves it there), and the windows open again at the
+    next start (`closing-and-quitting.md`). On, everything stays in one
+    window: the keys for New Window open a new tab, and the macOS menu bar
+    has no New Window item. Windows open at that moment stay
     until they are closed, and only one window opens at the next start.
     An installation from before the mode keeps one window, unless several
     windows were turned on there. This device's own, never synced.
