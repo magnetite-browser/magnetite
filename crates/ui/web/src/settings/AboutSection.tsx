@@ -5,8 +5,8 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import appIcon from "../assets/icon.png?url";
 import { BugIcon, CodeIcon, ExternalIcon, GlobeIcon, NotesIcon, PrivacyIcon, type IconComponent } from "../Icons";
 import { onUpdate, send, type SystemPackage, type UpdateInfo } from "../bridge";
-import { language, rich, t } from "../i18n";
-import { WEB_LINKS } from "../textMarkup";
+import { language, t } from "../i18n";
+import { WEB_LINKS, rich } from "../textMarkup";
 import { Field, Group, Toggle } from "./fields";
 import type { Info, SettingsPatch } from "./types";
 

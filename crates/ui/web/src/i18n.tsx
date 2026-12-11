@@ -4,16 +4,16 @@
 // in English. The app names the language in <html lang> (the engine's
 // scheme handler); it holds for the life of a page. main.tsx loads it
 // before any module that shows text runs, so `t` works at module level too.
+// Texts with tags or React nodes go through `rich` (textMarkup.tsx); this
+// module imports nothing that runs, so loading it runs no other module.
 //
 //   t("common.cancel")                      a text
 //   t("settings.language.system", { language: "Deutsch" })   placeholders: {language}
 //   t("sidebar.tabs", { count: 3 })         plural texts: tabs_one, tabs_other, … by count
-//   rich("welcome.import", { b: (s) => <b>{s}</b> })   <b>tags</b> and placeholders become React nodes
-//   rich("about.updates.unavailable")       the texts' own markup needs nothing: <code>, <link:…>, <setting:…>, {more}
 
-import { createElement, Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { English } from "./i18n/english.gen";
-import { ownPlaceholder, ownTag, type SettingName, type WebLinkName } from "./textMarkup";
+import type { SettingName, WebLinkName } from "./textMarkup";
 
 type Texts = Map<string, string>;
 
@@ -101,10 +101,10 @@ type Values<K extends TextKey> = { [N in Placeholders<EnglishText<K>>]: N extend
 type Args<K extends TextKey> = keyof Values<K> extends never ? [] : [values: Values<K>];
 /** What `rich` takes: a node for each placeholder, a function for each tag; nothing for a text of the own markup alone. */
 type RichValues<K extends TextKey> = { [N in Placeholders<EnglishText<K>>]: N extends "count" ? number : ReactNode } & { [N in Tags<EnglishText<K>>]: (inner: ReactNode) => ReactNode } & Count<K>;
-type RichArgs<K extends TextKey> = keyof RichValues<K> extends never ? [values?: RichValues<K>] : [values: RichValues<K>];
+export type RichArgs<K extends TextKey> = keyof RichValues<K> extends never ? [values?: RichValues<K>] : [values: RichValues<K>];
 
-/** The raw text of `key`: the page's language, else English; a plural text's form for `count`. */
-function raw(key: string, count: unknown): string {
+/** The raw text of `key`: the page's language, else English; a plural text's form for `count` (`t`, `rich`). */
+export function raw(key: string, count: unknown): string {
   if (!loaded && import.meta.env.DEV) console.error(`t("${key}") before loadLanguage: shown in English`);
   if (typeof count === "number") {
     const own = texts.get(`${key}_${plurals.select(count)}`) ?? texts.get(`${key}_other`);
@@ -114,48 +114,13 @@ function raw(key: string, count: unknown): string {
   return texts.get(key) ?? ENGLISH.get(key) ?? key;
 }
 
-const show = (value: unknown): string => (typeof value === "number" ? numbers.format(value) : String(value));
+/** A number as the page's language writes it. */
+export const formatNumber = (value: number): string => numbers.format(value);
+
+const show = (value: unknown): string => (typeof value === "number" ? formatNumber(value) : String(value));
 
 /** One of Magnetite's texts in the page's language, with its placeholders filled in. */
 export function t<K extends PlainKey>(key: K, ...[values]: Args<K>): string {
   const vals: Record<string, unknown> = values ?? {};
   return raw(key, vals.count).replace(/\{(\w+)\}/g, (all, name: string) => (name in vals ? show(vals[name]) : all));
-}
-
-/**
- * A text whose placeholders are React nodes, or with `<tag>…</tag>` parts
- * each given by a function: links, bold words, keys. The texts' own markup
- * (`<code>`, `<link:name>`, `<setting:name>`, `{more}`) needs no value; a
- * tag nothing gives shows only what it wraps.
- */
-export function rich<K extends TextKey>(key: K, ...[values]: RichArgs<K>): ReactNode {
-  const vals: Record<string, ReactNode | ((inner: ReactNode) => ReactNode)> = values ?? {};
-  const text = raw(key, vals.count);
-  const tokens = text.split(/(\{\w+\}|<\/?\w+(?::\w+)?>)/).filter(Boolean);
-  let at = 0;
-  const fill = (name: string): ReactNode => {
-    const value = vals[name];
-    if (value === undefined || typeof value === "function") return ownPlaceholder(name) ?? `{${name}}`;
-    return typeof value === "number" ? numbers.format(value) : value;
-  };
-  const wrap = (tag: string, inner: ReactNode): ReactNode => {
-    const given = vals[tag];
-    return typeof given === "function" ? given(inner) : ownTag(tag, inner) ?? inner;
-  };
-  /** The nodes up to the closing tag `until` (`link` for `<link:website>`), or to the end. */
-  const nodes = (until?: string): ReactNode[] => {
-    const out: ReactNode[] = [];
-    while (at < tokens.length) {
-      const token = tokens[at++] ?? "";
-      const placeholder = /^\{(\w+)\}$/.exec(token)?.[1];
-      const open = /^<((\w+)(?::\w+)?)>$/.exec(token);
-      const close = /^<\/(\w+)>$/.exec(token)?.[1];
-      if (close !== undefined && close === until) return out;
-      if (placeholder !== undefined) out.push(fill(placeholder));
-      else if (open?.[1] && open[2]) out.push(wrap(open[1], createElement(Fragment, null, ...nodes(open[2]))));
-      else out.push(token);
-    }
-    return out;
-  };
-  return createElement(Fragment, null, ...nodes());
 }

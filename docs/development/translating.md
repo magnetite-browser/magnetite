@@ -51,7 +51,8 @@ Write the English text into the area's file, never into the code. Keys are
 numbered. A sentence is one text with placeholders, not pieces joined in
 code: word order differs between languages.
 
-In the web UI (`crates/ui/web/src/i18n.tsx`):
+In the web UI (`t` in `crates/ui/web/src/i18n.tsx`, `rich` in
+`crates/ui/web/src/textMarkup.tsx`):
 
 ```tsx
 t("common.cancel")
@@ -84,7 +85,9 @@ The link follows the line, unless the line places it with `{more}`.
 Two kinds of marks, as in ICU MessageFormat, which translation tools know:
 `{name}` is a value put in its place, `<name>…</name>` wraps words. A tag is
 not HTML: it is a name the code knows, and one it does not know fails the
-typecheck or `pnpm locales`.
+typecheck or `pnpm locales`. A tag closes with its name alone, `</link>`
+for `<link:website>`, in order; `pnpm locales` fails on one left open or
+closed wrongly.
 
 | In the text | Shows |
 | --- | --- |
@@ -106,9 +109,9 @@ them. The names after `link:` and `setting:` are in
   Its address is then `magnetite://ui/settings#archive_after`.
 
 `{more}` is a language's own: one language may place the link mid-sentence
-while another leaves it at the end, and a language whose `_help` text is
-empty shows nothing there. It goes once, in a `hint` or `intro` with a
-`_help` beside it.
+while another leaves it at the end. It goes once, in a `hint` or `intro`
+with a `_help` beside it, and not where the language left that `_help`
+empty: there is no link then, and the check fails.
 
 
 Keys and placeholders are checked from English: in TypeScript by the

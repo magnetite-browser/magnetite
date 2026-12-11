@@ -822,8 +822,8 @@ button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
 .set-more:hover { color: var(--fg); }
 /* A line that places the link itself, with `{more}`, has none after it. */
 p:has(.set-more[data-placed]) > .set-more-end { display: none; }
-/* A setting a link led to (`<setting:…>`), marked for a moment (SettingsPage). Drawn behind the row's words, clear of the card's round corners. */
-[data-setting][data-flash] { position: relative; isolation: isolate; }
+/* A setting a link led to (`<setting:…>`), marked for a moment (SettingsPage). Drawn behind the row's words, clear of the card's round corners; the row stays above the next ones, so its own open list is not under them. */
+[data-setting][data-flash] { position: relative; isolation: isolate; z-index: 1; }
 [data-setting][data-flash]::before { content: ""; position: absolute; inset: 2px 4px; z-index: -1; border-radius: 8px; background: color-mix(in srgb, var(--accent) 22%, transparent); pointer-events: none; animation: set-flash 1.8s ease-out forwards; }
 @keyframes set-flash { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }
 /* Over the page, under its link; above it or to its left where there is no room. */

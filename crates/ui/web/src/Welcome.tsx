@@ -20,7 +20,8 @@ import { keysLabel, SHORTCUT_LABEL, type ShortcutAction } from "./settings/short
 import { ARCHIVE_AFTER, NEVER_ARCHIVE, UNLOAD_AFTER } from "./settings/tabTimes";
 import { SyncSection, type SyncJob } from "./settings/SyncSection";
 import type { Info, SettingsPatch } from "./settings/types";
-import { rich, t } from "./i18n";
+import { t } from "./i18n";
+import { rich } from "./textMarkup";
 
 type Step = "welcome" | "sync" | "import" | "privacy" | "look" | "habits" | "done";
 

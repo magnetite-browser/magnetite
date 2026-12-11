@@ -27,8 +27,8 @@ import { favoriteName, FavoritesSection, ProfilePick, ProfilesSection, spaceOpti
 import { SmartFoldersSection } from "./settings/SmartFoldersSection";
 import { SyncSection, type SyncJob } from "./settings/SyncSection";
 import type { Info, SettingsPatch } from "./settings/types";
-import { rich, t } from "./i18n";
-import { isSettingName, OpenSetting, SETTING_LINKS, type SettingName } from "./textMarkup";
+import { t } from "./i18n";
+import { isSettingName, OpenSetting, SETTING_LINKS, type SettingName, rich } from "./textMarkup";
 
 /** The Chrome Web Store's extensions section. */
 
@@ -182,7 +182,11 @@ export function SettingsPage() {
     row.setAttribute("data-flash", "");
     const faded = (e: AnimationEvent) => e.animationName === "set-flash" && row.removeAttribute("data-flash");
     row.addEventListener("animationend", faded);
-    return () => row.removeEventListener("animationend", faded);
+    // Left before the mark faded (another section): it goes with it.
+    return () => {
+      row.removeEventListener("animationend", faded);
+      row.removeAttribute("data-flash");
+    };
   }, [place, loaded]);
   // Changes made on this page. What the app answered to a question from
   // before the last one is older than what the page shows: asked again.
