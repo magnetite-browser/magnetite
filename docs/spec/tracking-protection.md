@@ -69,7 +69,9 @@ calls with the cookies of another (Microsoft Teams on
   subdomains (an address alone). Its pages get the cookies of every site,
   as if the block were off; on all other sites the same cookies stay
   blocked. Chromium's own list of exceptions holds them, in every profile.
-- A change counts at once, and the page in front loads again.
+  A page on a public suffix itself (`github.io`) has no site to allow.
+- A change counts at once. From the site panel or the bar, the page in
+  front loads again; other open pages follow with their next requests.
 - Not synced, like the block.
 
 **The bar.** While third-party cookies are blocked, a page's script asks
@@ -85,7 +87,7 @@ site, as the switch does) and a close button.
   is turned off.
 - Closed, it does not come again for that site until Magnetite starts
   again.
-- Peeks and mini windows get no bar.
+- Peeks, mini windows and tabs of the private space get no bar.
 
 ## Trackers in links you open
 

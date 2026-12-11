@@ -112,6 +112,7 @@ pub use client::host_of;
 pub use color_mode::ColorMode;
 pub use config::EngineConfig;
 pub use content::SPLIT_GAP;
+pub use cookie_sites::cookie_site_of;
 pub use default_browser::DefaultBrowser;
 pub use devdock::{DevToolsDock, DevToolsSize};
 pub use device_order::DeviceOrder;

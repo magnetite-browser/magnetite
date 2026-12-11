@@ -3,17 +3,12 @@
 //! bar above a tab whose page seems to need them
 //! (`EngineEvent::CrossSiteCookiesWanted`), which offers to allow its site.
 
-use magnetite_engine::{ContentId, Engine, host_of, registrable_domain};
+use magnetite_engine::{ContentId, Engine, cookie_site_of as site_of};
 use serde_json::{Value, json};
 
 use crate::lock;
 
 use super::MagnetiteApp;
-
-/// The site (registrable domain) of the web page at `url`.
-fn site_of(url: &str) -> Option<String> {
-    host_of(url).map(|host| registrable_domain(&host))
-}
 
 impl MagnetiteApp {
     /// Hand the engine the sites allowed cross-site cookies.
@@ -25,8 +20,10 @@ impl MagnetiteApp {
 
     /// The page of a tab, `id`, on site `site`, may need the third-party
     /// cookies that are blocked: the bar above it offers to allow the site,
-    /// unless the user closed that offer for the site in this run. Peeks
-    /// and mini windows get no offer.
+    /// unless the user closed that offer for the site in this run. Peeks,
+    /// mini windows and private tabs get no offer (the private space keeps
+    /// nothing, and an allowed site is kept), nor does a tab that has left
+    /// the site since: the bar allows the site of the tab's address.
     pub(super) fn cross_site_cookies_wanted(&self, engine: &Engine, id: ContentId, site: String) {
         if lock(&self.cookie_offers_closed).contains(&site) {
             return;
@@ -41,6 +38,11 @@ impl MagnetiteApp {
             let Some(tab) = s.content_to_tab.get(&id).cloned() else {
                 return false;
             };
+            let there = (s.find_tab(&tab))
+                .is_some_and(|(_, item)| site_of(&item.url).as_ref() == Some(&site));
+            if !there || s.is_private_tab(&tab) {
+                return false;
+            }
             let rt = s.runtime.entry(tab).or_default();
             if rt.cookie_offer.as_ref() == Some(&site) {
                 return false;

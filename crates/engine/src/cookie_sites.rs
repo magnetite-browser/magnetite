@@ -27,7 +27,7 @@ use cef::*;
 use crate::client::host_of;
 use crate::engine::Engine;
 use crate::events::{ContentId, EngineEvent};
-use crate::sitedata::registrable_domain;
+use crate::sitedata::{is_public_suffix, registrable_domain};
 
 /// Chromium's cookie exceptions, by pattern pair (`"<cookie's site>,<site
 /// of the page>"`).
@@ -52,10 +52,13 @@ fn allowed(site: &str) -> bool {
     ALLOWED.read().is_ok_and(|sites| sites.contains(site))
 }
 
-/// The site of the web page or request at `url`; `None` for any other
-/// address.
-fn site_of(url: &str) -> Option<String> {
-    host_of(url).map(|host| registrable_domain(&host))
+/// The site of the web page or request at `url` that third-party cookies
+/// can be allowed on: `None` for any other address, and for a host that is
+/// a public suffix itself (`github.io`), whose pattern would take in all
+/// its tenants (`pattern`).
+pub fn cookie_site_of(url: &str) -> Option<String> {
+    let host = host_of(url)?;
+    (!is_public_suffix(&host)).then(|| registrable_domain(&host))
 }
 
 /// Give `ctx` the allowed sites (`set_cross_site_cookie_sites`). False if
@@ -170,13 +173,17 @@ fn watched(browser: Option<&Browser>, request: Option<&Request>) -> Option<Strin
     if request.resource_type() != ResourceType::XHR {
         return None;
     }
-    let page = site_of(&CefString::from(&request.first_party_for_cookies()).to_string())
-        .or_else(|| site_of(&CefString::from(&browser.main_frame()?.url()).to_string()))?;
-    let target = site_of(&CefString::from(&request.url()).to_string())?;
+    let page = cookie_site_of(&CefString::from(&request.first_party_for_cookies()).to_string())
+        .or_else(|| cookie_site_of(&CefString::from(&browser.main_frame()?.url()).to_string()))?;
+    let target = cookie_site_of(&CefString::from(&request.url()).to_string())?;
     (page != target && !allowed(&page)).then_some(page)
 }
 
-/// `request` without the cookie header, if it has one.
+/// `request` without the cookie header, if it has one. The headers go
+/// through CEF's C calls for string maps: cef-rs's iterator keeps the
+/// copies CEF hands out, and its drop empties a map without freeing it, a
+/// leak with every request (`client::strings` reads lists so for the same
+/// reason).
 fn without_cookies(request: &Request) {
     let cookie = CefString::from(&request.header_by_name(Some(&CefString::from(COOKIE))));
     if cookie.to_string().is_empty() {
@@ -185,14 +192,56 @@ fn without_cookies(request: &Request) {
     let mut headers = CefStringMultimap::new();
     request.header_map(Some(&mut headers));
     let mut kept = CefStringMultimap::new();
-    for (name, values) in headers {
+    for (name, value) in entries(&mut headers) {
         if !name.eq_ignore_ascii_case(COOKIE) {
-            for value in values {
-                kept.append(&name, &value);
-            }
+            kept.append(&name, &value);
         }
     }
     request.set_header_map(Some(&mut kept));
+    free(headers);
+    free(kept);
+}
+
+/// The entries of `map` in order, each copy CEF hands out cleared again.
+fn entries(map: &mut CefStringMultimap) -> Vec<(String, String)> {
+    let raw: *mut sys::_cef_string_multimap_t = map.into();
+    if raw.is_null() {
+        return Vec::new();
+    }
+    let text = |s: &sys::cef_string_t| {
+        if s.str_.is_null() {
+            return String::new();
+        }
+        // SAFETY: CEF's string: `length` UTF-16 units at `str_`.
+        String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(s.str_, s.length) })
+    };
+    // SAFETY: `raw` is a live map; an all-zero cef_string_t is the
+    // documented empty string.
+    unsafe {
+        (0..sys::cef_string_multimap_size(raw))
+            .filter_map(|index| {
+                let mut key: sys::cef_string_t = std::mem::zeroed();
+                let mut value: sys::cef_string_t = std::mem::zeroed();
+                let found = sys::cef_string_multimap_key(raw, index, &mut key) != 0
+                    && sys::cef_string_multimap_value(raw, index, &mut value) != 0;
+                let entry = found.then(|| (text(&key), text(&value)));
+                sys::cef_string_utf16_clear(&mut key);
+                sys::cef_string_utf16_clear(&mut value);
+                entry
+            })
+            .collect()
+    }
+}
+
+/// Free a map `CefStringMultimap::new` made (cef-rs's drop only empties it).
+fn free(mut map: CefStringMultimap) {
+    let raw: *mut sys::_cef_string_multimap_t = (&mut map).into();
+    if !raw.is_null() {
+        // SAFETY: the map is ours and not used again; `forget` keeps
+        // cef-rs's drop off the freed map.
+        unsafe { sys::cef_string_multimap_free(raw) };
+    }
+    std::mem::forget(map);
 }
 
 const COOKIE: &str = "Cookie";
@@ -307,7 +356,22 @@ wrap_cookie_visitor! {
 
 #[cfg(test)]
 mod tests {
-    use super::{pattern, site_of_pattern};
+    use super::{cookie_site_of, pattern, site_of_pattern};
+
+    #[test]
+    fn a_public_suffix_is_no_site_to_allow() {
+        assert_eq!(
+            cookie_site_of("https://alice.github.io/x").as_deref(),
+            Some("alice.github.io")
+        );
+        assert_eq!(cookie_site_of("https://github.io/"), None);
+        assert_eq!(cookie_site_of("https://co.uk/"), None);
+        assert_eq!(
+            cookie_site_of("http://localhost:3000/").as_deref(),
+            Some("localhost")
+        );
+        assert_eq!(cookie_site_of("magnetite://ui/"), None);
+    }
 
     #[test]
     fn a_site_is_a_name_with_its_subdomains_or_an_address_alone() {
