@@ -636,6 +636,10 @@ select.field { appearance: none; -webkit-appearance: none; background-image: lin
 .btn.ghost:hover:not(:disabled) { color: var(--fg); background: rgb(var(--ink) / 0.06); }
 .link { display: inline-flex; align-items: center; gap: 3px; color: var(--accent); font-size: 11.5px; }
 .link:hover { text-decoration: underline; }
+/* The texts' own markup (textMarkup.tsx): a link to a web page or a setting, and words in code type. */
+.text-link { color: color-mix(in srgb, var(--accent) 75%, var(--fg)); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 2px; }
+.text-link:hover { text-decoration-color: currentColor; }
+.text-code { padding: 0 3px; border-radius: 4px; background: rgb(var(--ink) / 0.08); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
 
 /* settings lists (smart folders, accounts) */
 .list { max-width: 560px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
@@ -816,6 +820,12 @@ button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
 .set-more { font: inherit; color: var(--secondary); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 2px; white-space: nowrap; }
 .set-more::after { content: attr(data-label); }
 .set-more:hover { color: var(--fg); }
+/* A line that places the link itself, with `{more}`, has none after it. */
+p:has(.set-more[data-placed]) > .set-more-end { display: none; }
+/* A setting a link led to (`<setting:…>`), marked for a moment (SettingsPage). Drawn behind the row's words, clear of the card's round corners. */
+[data-setting][data-flash] { position: relative; isolation: isolate; }
+[data-setting][data-flash]::before { content: ""; position: absolute; inset: 2px 4px; z-index: -1; border-radius: 8px; background: color-mix(in srgb, var(--accent) 22%, transparent); pointer-events: none; animation: set-flash 1.8s ease-out forwards; }
+@keyframes set-flash { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }
 /* Over the page, under its link; above it or to its left where there is no room. */
 .set-help { position: absolute; inset: auto; top: anchor(bottom); left: anchor(left); position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; margin: 6px 0; width: max-content; max-width: min(440px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / calc(0.4 * var(--shade))); font-size: 13px; line-height: 19px; color: var(--secondary); }
 .set-help p + p { margin-top: 8px; }

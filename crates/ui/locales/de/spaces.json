@@ -48,8 +48,8 @@
       "title": "Aufräumen",
       "archive_after": "Heute-Tabs archivieren nach",
       "same": "Standard ({time})",
-      "same_hint": "Folgt „Tabs und Archiv“, der Zeit für jeden Space ohne eigene.",
-      "own_hint": "Die eigene Zeit dieses Spaces, anstelle der unter „Tabs und Archiv“."
+      "same_hint": "Folgt „<setting:archive_after>Tabs und Archiv</setting>“, der Zeit für jeden Space ohne eigene.",
+      "own_hint": "Die eigene Zeit dieses Spaces, anstelle der unter „<setting:archive_after>Tabs und Archiv</setting>“."
     },
     "bookmarks": {
       "title": "Lesezeichen",
@@ -84,7 +84,7 @@
   },
   "list": {
     "title": "Alle Spaces",
-    "hint": "Zum Sortieren ziehen, umbenennen oder zum Anpassen auswählen. Für Surfen, das nichts hinterlässt, öffne den privaten Space.",
+    "hint": "Zum Sortieren ziehen, umbenennen oder zum Anpassen auswählen ({more}). Für Surfen, das nichts hinterlässt, öffne den privaten Space.",
     "hint_help": "Die Reihenfolge der Spaces in dieser Liste bestimmt, wie sie in der Seitenleiste, in der Befehlsleiste und in den Menüs erscheinen, mit denen du Tabs und Lesezeichen verschiebst. Umbenennen kannst du sie jederzeit.\n\nUm Symbol, Farbe und weiteres Aussehen eines Spaces, sein Profil oder seine Synchronisierung zu ändern, wähle den Space aus und bearbeite seine Einstellungen. Dort löschst du ihn auch: Seine Tabs kommen ins Archiv, seine Lesezeichen werden gelöscht.",
     "only_device": "nur auf diesem Gerät",
     "current": "aktuell",

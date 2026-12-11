@@ -9,9 +9,11 @@
 //   t("settings.language.system", { language: "Deutsch" })   placeholders: {language}
 //   t("sidebar.tabs", { count: 3 })         plural texts: tabs_one, tabs_other, … by count
 //   rich("welcome.import", { b: (s) => <b>{s}</b> })   <b>tags</b> and placeholders become React nodes
+//   rich("about.updates.unavailable")       the texts' own markup needs nothing: <code>, <link:…>, <setting:…>, {more}
 
 import { createElement, Fragment, type ReactNode } from "react";
 import type { English } from "./i18n/english.gen";
+import { ownPlaceholder, ownTag, type SettingName, type WebLinkName } from "./textMarkup";
 
 type Texts = Map<string, string>;
 
@@ -82,15 +84,24 @@ type At<T, P extends string> = P extends `${infer H}.${infer R}` ? (H extends ke
 type IsPlural<K extends string> = `${K}_other` extends EnglishKey ? true : false;
 /** English's text for a key; a plural text's `_other` form. */
 type EnglishText<K extends TextKey> = IsPlural<K> extends true ? At<English, `${K}_other`> : At<English, K>;
-type Placeholders<S> = S extends `${string}{${infer N}}${infer R}` ? N | Placeholders<R> : never;
-type Tags<S> = S extends `${string}<${infer N}>${infer R}` ? (N extends `/${string}` ? Tags<R> : N | Tags<R>) : never;
+/** The texts' own markup (textMarkup.tsx), which no caller passes. A `link:` or `setting:` tag with a name not there counts as the caller's: the call fails the typecheck. */
+type OwnPlaceholder = "more";
+type OwnTag = "code" | `link:${WebLinkName}` | `setting:${SettingName}`;
+type Placeholders<S> = Exclude<AllPlaceholders<S>, OwnPlaceholder>;
+type AllPlaceholders<S> = S extends `${string}{${infer N}}${infer R}` ? N | AllPlaceholders<R> : never;
+/** The tags of a text, by what opens them: `b`, `link:website`. */
+type AllTags<S> = S extends `${string}<${infer N}>${infer R}` ? (N extends `/${string}` ? AllTags<R> : N | AllTags<R>) : never;
+type Tags<S> = Exclude<AllTags<S>, OwnTag>;
 type Count<K extends TextKey> = IsPlural<K> extends true ? { count: number } : unknown;
 
+/** The keys `t` shows: texts without tags. One with tags goes through `rich`, or they would show as typed. */
+type PlainKey = { [K in TextKey]: [AllTags<EnglishText<K>>] extends [never] ? K : never }[TextKey];
 /** What `t` takes besides the key: nothing, or a value for each placeholder. */
 type Values<K extends TextKey> = { [N in Placeholders<EnglishText<K>>]: N extends "count" ? number : string | number } & Count<K>;
 type Args<K extends TextKey> = keyof Values<K> extends never ? [] : [values: Values<K>];
-/** What `rich` takes: a node for each placeholder, a function for each tag. */
+/** What `rich` takes: a node for each placeholder, a function for each tag; nothing for a text of the own markup alone. */
 type RichValues<K extends TextKey> = { [N in Placeholders<EnglishText<K>>]: N extends "count" ? number : ReactNode } & { [N in Tags<EnglishText<K>>]: (inner: ReactNode) => ReactNode } & Count<K>;
+type RichArgs<K extends TextKey> = keyof RichValues<K> extends never ? [values?: RichValues<K>] : [values: RichValues<K>];
 
 /** The raw text of `key`: the page's language, else English; a plural text's form for `count`. */
 function raw(key: string, count: unknown): string {
@@ -106,30 +117,42 @@ function raw(key: string, count: unknown): string {
 const show = (value: unknown): string => (typeof value === "number" ? numbers.format(value) : String(value));
 
 /** One of Magnetite's texts in the page's language, with its placeholders filled in. */
-export function t<K extends TextKey>(key: K, ...[values]: Args<K>): string {
+export function t<K extends PlainKey>(key: K, ...[values]: Args<K>): string {
   const vals: Record<string, unknown> = values ?? {};
   return raw(key, vals.count).replace(/\{(\w+)\}/g, (all, name: string) => (name in vals ? show(vals[name]) : all));
 }
 
-/** A text whose placeholders are React nodes, or with `<tag>…</tag>` parts each given by a function: links, bold words, keys. */
-export function rich<K extends TextKey>(key: K, values: RichValues<K>): ReactNode {
-  const vals: Record<string, ReactNode | ((inner: ReactNode) => ReactNode)> = values;
+/**
+ * A text whose placeholders are React nodes, or with `<tag>…</tag>` parts
+ * each given by a function: links, bold words, keys. The texts' own markup
+ * (`<code>`, `<link:name>`, `<setting:name>`, `{more}`) needs no value; a
+ * tag nothing gives shows only what it wraps.
+ */
+export function rich<K extends TextKey>(key: K, ...[values]: RichArgs<K>): ReactNode {
+  const vals: Record<string, ReactNode | ((inner: ReactNode) => ReactNode)> = values ?? {};
   const text = raw(key, vals.count);
-  const tokens = text.split(/(\{\w+\}|<\/?\w+>)/).filter(Boolean);
+  const tokens = text.split(/(\{\w+\}|<\/?\w+(?::\w+)?>)/).filter(Boolean);
   let at = 0;
-  /** The nodes up to the closing tag `until`, or to the end. */
+  const fill = (name: string): ReactNode => {
+    const value = vals[name];
+    if (value === undefined || typeof value === "function") return ownPlaceholder(name) ?? `{${name}}`;
+    return typeof value === "number" ? numbers.format(value) : value;
+  };
+  const wrap = (tag: string, inner: ReactNode): ReactNode => {
+    const given = vals[tag];
+    return typeof given === "function" ? given(inner) : ownTag(tag, inner) ?? inner;
+  };
+  /** The nodes up to the closing tag `until` (`link` for `<link:website>`), or to the end. */
   const nodes = (until?: string): ReactNode[] => {
     const out: ReactNode[] = [];
     while (at < tokens.length) {
       const token = tokens[at++] ?? "";
-      const placeholder = /^\{(\w+)\}$/.exec(token);
-      const open = /^<(\w+)>$/.exec(token);
-      const close = /^<\/(\w+)>$/.exec(token);
-      if (close?.[1] === until && until !== undefined) return out;
-      const value = vals[placeholder?.[1] ?? ""];
-      const wrap = vals[open?.[1] ?? ""];
-      if (placeholder && value !== undefined && typeof value !== "function") out.push(typeof value === "number" ? numbers.format(value) : value);
-      else if (open?.[1] && typeof wrap === "function") out.push(wrap(createElement(Fragment, null, ...nodes(open[1]))));
+      const placeholder = /^\{(\w+)\}$/.exec(token)?.[1];
+      const open = /^<((\w+)(?::\w+)?)>$/.exec(token);
+      const close = /^<\/(\w+)>$/.exec(token)?.[1];
+      if (close !== undefined && close === until) return out;
+      if (placeholder !== undefined) out.push(fill(placeholder));
+      else if (open?.[1] && open[2]) out.push(wrap(open[1], createElement(Fragment, null, ...nodes(open[2]))));
       else out.push(token);
     }
     return out;

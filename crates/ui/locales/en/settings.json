@@ -355,12 +355,12 @@
     },
     "custom": {
       "label": "Custom search address",
-      "hint": "Use %s where the query goes. Takes effect when it starts with https:// and contains %s.",
-      "invalid": "Not saved: the address must start with https:// and contain %s."
+      "hint": "Use <code>%s</code> where the query goes. Takes effect when it starts with <code>https://</code> and contains <code>%s</code>.",
+      "invalid": "Not saved: the address must start with <code>https://</code> and contain <code>%s</code>."
     },
     "sites": {
       "label": "Site search",
-      "hint": "Type a keyword and a space (or Tab) in the command bar, then what to look for: “gh rust” searches GitHub. Use %s where the query goes.",
+      "hint": "Type a keyword and a space (or Tab) in the command bar, then what to look for: “gh rust” searches GitHub. Use <code>%s</code> where the query goes.",
       "keyword_placeholder": "keyword",
       "keyword": "Keyword",
       "name": "Name",

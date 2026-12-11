@@ -355,12 +355,12 @@
     },
     "custom": {
       "label": "Eigene Suchadresse",
-      "hint": "%s steht für den Suchbegriff. Die Adresse gilt, sobald sie mit https:// beginnt und %s enthält.",
-      "invalid": "Nicht gespeichert: Die Adresse muss mit https:// beginnen und %s enthalten."
+      "hint": "<code>%s</code> steht für den Suchbegriff. Die Adresse gilt, sobald sie mit <code>https://</code> beginnt und <code>%s</code> enthält.",
+      "invalid": "Nicht gespeichert: Die Adresse muss mit <code>https://</code> beginnen und <code>%s</code> enthalten."
     },
     "sites": {
       "label": "Website-Suche",
-      "hint": "Gib in der Befehlsleiste ein Kürzel und ein Leerzeichen (oder Tab) ein, dann den Suchbegriff: „gh rust“ durchsucht GitHub. In der Adresse steht %s für den Suchbegriff.",
+      "hint": "Gib in der Befehlsleiste ein Kürzel und ein Leerzeichen (oder Tab) ein, dann den Suchbegriff: „gh rust“ durchsucht GitHub. In der Adresse steht <code>%s</code> für den Suchbegriff.",
       "keyword_placeholder": "Kürzel",
       "keyword": "Kürzel",
       "name": "Name",

@@ -48,8 +48,8 @@
       "title": "Tidying up",
       "archive_after": "Archive Today tabs after",
       "same": "Default ({time})",
-      "same_hint": "Follows Tabs and archive, the time for every space without its own.",
-      "own_hint": "This space's own time, in place of the one in Tabs and archive."
+      "same_hint": "Follows <setting:archive_after>Tabs and archive</setting>, the time for every space without its own.",
+      "own_hint": "This space's own time, in place of the one in <setting:archive_after>Tabs and archive</setting>."
     },
     "bookmarks": {
       "title": "Bookmarks",
@@ -84,7 +84,7 @@
   },
   "list": {
     "title": "Manage your spaces",
-    "hint": "Drag to reorder, rename, or select to customize. For browsing that leaves nothing behind, open the private space.",
+    "hint": "Drag to reorder, rename, or select to customize ({more}). For browsing that leaves nothing behind, open the private space.",
     "hint_help": "Rearrange the spaces in this list to create the order by which they appear in your sidebar, the command bar, and the menus you use to move your tabs and bookmarks around. Rename at will.\n\nTo change the icon, color, and other style attributes of a space, the profile it is assigned to, or whether it is synced, select the space to edit its settings. Deleting a space is done there too: its tabs move to the archive, and its bookmarks are deleted.",
     "only_device": "only on this device",
     "current": "current",

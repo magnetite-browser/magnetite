@@ -6,7 +6,9 @@
 // A translation may leave texts out (they show in English); that is only
 // counted. It fails on what would show wrongly: a key English does not
 // have, a placeholder or tag English's text does not have (or the other
-// way round), a plural form the language does not use.
+// way round), a plural form the language does not use, a {more} where no
+// "More about this" link goes. {more} may differ between languages: it
+// places that link, and each language says where.
 //
 //   node scripts/locales.mjs            check and write the type
 //   node scripts/locales.mjs --missing  also list what each translation leaves out
@@ -50,16 +52,29 @@ function pluralForm(key) {
   return at > 0 && PLURAL_FORMS.includes(form) ? [key.slice(0, at), form] : [key, null];
 }
 
-/** The `{placeholders}` and `<tags>` of a text, sorted; without `{count}` if `count` is false. */
+/** The `{placeholders}` and `<tags>` (`<b>`, `<link:website>`) of a text, sorted; without `{more}`, and without `{count}` if `count` is false. */
 function marks(text, count = true) {
   const names = new Set();
   for (const m of text.matchAll(/\{(\w+)\}/g)) names.add(`{${m[1]}}`);
-  for (const m of text.matchAll(/<(\w+)>/g)) names.add(`<${m[1]}>`);
+  for (const m of text.matchAll(/<(\w+(?::\w+)?)>/g)) names.add(`<${m[1]}>`);
+  names.delete("{more}");
   if (!count) names.delete("{count}");
   return [...names].sort().join(" ");
 }
 
+/** What is wrong with a text's `{more}`: it places the "More about this" link of a hint or intro with a `_help` text, once. */
+function moreProblem(key, text) {
+  const count = text.split("{more}").length - 1;
+  if (count === 0) return null;
+  if (!/(hint|intro)$/.test(key) || !english.has(`${key}_help`)) return "has {more}, but only a hint or intro with a _help text has that link";
+  return count > 1 ? "has {more} more than once" : null;
+}
+
 const english = flatten(readLanguage("en"), "", new Map(), "en");
+for (const [key, text] of english) {
+  const problem = moreProblem(key, text);
+  if (problem) errors.push(`en: ${key} ${problem}`);
+}
 
 // A plural text is one whose `_other` form English has (`tabs_other`);
 // `too_many` alone is a plain text. English needs `_one` too.
@@ -99,6 +114,8 @@ for (const tag of readdirSync(LOCALES, { withFileTypes: true }).filter((d) => d.
       // A plural form may leave out the number ("Ein Tab").
       const plural = form && pluralBases.has(base);
       if (marks(text, !plural) !== marks(theirs, !plural)) errors.push(`${tag}: ${key}: has ${marks(text) || "no placeholders"}, English has ${marks(theirs) || "none"}`);
+      const problem = moreProblem(key, text);
+      if (problem) errors.push(`${tag}: ${key} ${problem}`);
     }
   }
   // A plural text counts as translated when it has the forms the language uses.

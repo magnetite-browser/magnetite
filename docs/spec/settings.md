@@ -13,11 +13,20 @@ points, the page scrolls sideways.
 A setting says in one short line what it does, and what follows from it
 where something does. What is wanted once and not at every visit (how it
 works underneath, the exceptions) is behind "More about this" at the end of
-that line, as is more about a section under its heading: a click shows it in
-a bubble over the page, so nothing below moves, and a click beside it, on
-the link again or Esc closes it. The search finds a setting by that text
-too. A switch with such a link is turned by its name and by itself, not by
-its line.
+that line, or where the line places it, as is more about a section under its
+heading: a click shows it in a bubble over the page, so nothing below moves,
+and a click beside it, on the link again or Esc closes it. The search finds
+a setting by that text too. A switch with such a link is turned by its name
+and by itself, not by its line.
+
+A line may link to another setting by its name ("Follows Tabs and archive"
+on a space's page): a click opens that setting's section, without a search,
+brings the setting into the middle of the page with its control focused,
+and marks its row for a moment. The address names that setting:
+`magnetite://ui/settings#archive_after`; a setting link outside Settings
+opens it in a new tab. A line may also link to a page on the web, such as
+Magnetite's website, which opens in a new tab, and show what is typed as is
+(`%s`, `https://`) in code type.
 
 A choice from a list is a list of Magnetite's own, not the system's: a
 button says what is chosen, and a click opens the list under it, or above
