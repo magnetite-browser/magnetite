@@ -252,7 +252,15 @@ fn move_beside(s: &mut AppState, id: &str, beside: &str, side: Side) {
             folder: None,
         }
     };
+    // The page keeps its profile, which the extension's window is of: in a
+    // space of another one it has its own (a move by hand takes the space's).
+    let profile = s.profile_for_tab(id);
     move_tab(s, id, &spot.destination());
+    if let Some(p) = profile.filter(|p| s.profile_for_tab(id).as_ref() != Some(p))
+        && let Some(t) = s.find_tab_mut(id)
+    {
+        t.profile_id = Some(p);
+    }
 }
 
 /// The folder holding tab `tab` itself in a pinned tree (`folder`, none at
@@ -1575,9 +1583,9 @@ impl MagnetiteApp {
     /// `chrome.windows.create` with a tab): it goes beside the tab of page
     /// `beside` in the sidebar (`move_beside`) and shows in the window that
     /// page is in, when that is another one. `new_window` gives it a window
-    /// of its own, unless single window mode is on. Where a page cannot move
+    /// of its own. With single window mode on, and where a page cannot move
     /// to another window as it is (`Engine::can_move_pages`), it stays in
-    /// its window rather than load again. Chromium hears the new order with
+    /// its window (rather than load again). Chromium hears the new order with
     /// `request`, which ends the extension's call.
     pub(super) fn extension_moved_tab(
         &self,
@@ -1606,7 +1614,7 @@ impl MagnetiteApp {
             let movable = engine.can_move_pages();
             let to = beside
                 .map(|(c, _)| engine.content_window(c))
-                .filter(|win| movable && *win != engine.content_window(page));
+                .filter(|win| movable && !single && *win != engine.content_window(page));
             if new_window && !single && movable {
                 self.new_window(engine);
                 self.activate_tab(engine, &tab);
@@ -2027,10 +2035,23 @@ mod tests {
         let mut s = state();
         let mut other = s.sidebar.spaces[0].clone();
         (other.id, other.pinned, other.today) = ("other".into(), vec![], vec![tab("x"), tab("y")]);
+        other.profile_id = "work".into();
         s.sidebar.spaces.push(other);
+        s.sidebar.profiles.push(magnetite_core::Profile {
+            id: "work".into(),
+            name: "Work".into(),
+            is_default: false,
+            ephemeral: false,
+            isolated: false,
+            color: None,
+            other: magnetite_core::Other::new(),
+        });
+        let own = s.profile_for_tab("b");
         move_beside(&mut s, "b", "x", After);
         assert_eq!(ids(&s.sidebar.spaces[0].today), ["a", "c"]);
         assert_eq!(ids(&s.sidebar.spaces[1].today), ["x", "b", "y"]);
+        // It keeps the profile it runs in: the extension's window is of it.
+        assert_eq!(s.profile_for_tab("b"), own);
         // A page of a split view stays with the split.
         assert!(s.split_insert(Some("a"), "c", Side::Right));
         move_beside(&mut s, "a", "y", After);
