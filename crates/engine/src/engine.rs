@@ -224,6 +224,8 @@ pub(crate) struct Inner {
     /// Pages whose tab is pinned in Chromium, as told to it or heard from
     /// it (`pinning.rs`). Kept for a page that has no browser yet, too.
     pub pinned: HashSet<ContentId>,
+    /// The places of the pages among the tabs (`tab_order.rs`).
+    pub tab_order: crate::tab_order::TabOrder,
     /// Which tabs pages capture (`tabshare.rs`).
     pub shares: crate::tabshare::Shares,
     /// Pages shown as on a phone (`set_mobile_view`). Kept here for the
@@ -400,6 +402,7 @@ impl Engine {
                 direct_connections_limited: false,
                 muted: HashSet::new(),
                 pinned: HashSet::new(),
+                tab_order: crate::tab_order::TabOrder::default(),
                 shares: crate::tabshare::Shares::default(),
                 mobile: HashSet::new(),
                 ui_reloads: HashMap::new(),

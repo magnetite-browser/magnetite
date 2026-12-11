@@ -166,7 +166,7 @@ impl Engine {
             return;
         }
         let shadow = (crate::shadow::HOSTED)
-            .then(|| crate::shadow::view(url, context))
+            .then(|| crate::shadow::view(url, context, crate::tab_order::extra_info(self, id)))
             .flatten();
         let serial = self.next_serial();
         self.lock().contents.insert(

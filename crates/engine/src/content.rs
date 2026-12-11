@@ -294,11 +294,12 @@ impl Engine {
         };
         // CEF makes no view in a context that is not initialised. Not a
         // panic: this also runs inside CEF's callback (`context_ready`).
+        let mut extra_info = crate::tab_order::extra_info(self, id);
         let Some(view) = browser_view_create(
             Some(&mut client),
             Some(&CefString::from(url)),
             Some(&settings),
-            None,
+            extra_info.as_mut(),
             context.as_mut(),
             Some(&mut delegate),
         ) else {

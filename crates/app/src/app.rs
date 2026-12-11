@@ -369,7 +369,14 @@ impl MagnetiteApp {
         }
         self.save_soon();
         self.tell_pinned(engine);
+        self.tell_tab_order(engine);
         self.show_state_paced(engine);
+    }
+
+    /// Tell the engine the order of the tabs' pages, which extensions see
+    /// (`Engine::set_tab_order`). It passes it on only when it changed.
+    fn tell_tab_order(&self, engine: &Engine) {
+        engine.set_tab_order(self.with_state(|s| s.page_places()));
     }
 
     /// Tell the engine which pages extensions see as pinned: those of pinned

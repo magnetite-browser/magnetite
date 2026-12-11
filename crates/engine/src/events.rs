@@ -226,9 +226,10 @@ pub enum Side {
 }
 
 /// Where an extension asked for the tab it opens (`chrome.tabs.create`'s
-/// `index` and `pinned`; `EngineEvent::ExtensionTabOpened`). To Chromium
-/// every page is a window holding one tab, so an index in a page's window
-/// puts the tab before that page (0) or after it (1 and up).
+/// `index` and `pinned`; `EngineEvent::ExtensionTabOpened`). Every page is
+/// a Chromium window holding one tab: Magnetite's CEF names the index as
+/// the page now there, which the tab goes before (0), or for an index past
+/// the last tab the last page, which it goes after (1).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ExtensionTabPlace {
     /// The page the tab goes beside; none: no index asked for.
@@ -485,6 +486,18 @@ pub enum EngineEvent {
     ExtensionActivatedTab {
         id: ContentId,
     },
+    /// An extension moves the tab of page `id` (`chrome.tabs.move`): right
+    /// before or after the tab of page `beside`, and into the window that
+    /// page is in when that is another one; or, with `new_window`, to a
+    /// new window (`chrome.windows.create` with a tab). The delegate places
+    /// it, then says `Engine::finish_tab_move(request)`, also when it
+    /// moved nothing.
+    ExtensionMovedTab {
+        id: ContentId,
+        beside: Option<(ContentId, Side)>,
+        new_window: bool,
+        request: i32,
+    },
     Shortcut {
         from: Option<ContentId>,
         shortcut: Shortcut,
@@ -565,6 +578,7 @@ impl EngineEvent {
             Self::ExtensionPinnedTab { .. } => "ExtensionPinnedTab",
             Self::ExtensionRemovedTab { .. } => "ExtensionRemovedTab",
             Self::ExtensionActivatedTab { .. } => "ExtensionActivatedTab",
+            Self::ExtensionMovedTab { .. } => "ExtensionMovedTab",
             Self::Shortcut { .. } => "Shortcut",
             Self::Relaunched { .. } => "Relaunched",
             Self::QuitRequested => "QuitRequested",

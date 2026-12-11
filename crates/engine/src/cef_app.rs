@@ -200,6 +200,18 @@ pub(crate) fn can_pin_tabs() -> bool {
         .get_or_init(|| cef_patches().is_some_and(|patches| lists_patch(&patches, PINNED_PATCH)))
 }
 
+/// The patch to CEF that orders the tabs of a window as the client says and
+/// passes an extension's moves on to it (Magnetite's CEF).
+const TAB_ORDER_PATCH: &str = "extension-tab-order.patch";
+
+/// Whether the CEF in use takes the client's order of the tabs
+/// (`TAB_ORDER_PATCH`, `tab_order.rs`).
+pub(crate) fn can_order_tabs() -> bool {
+    static PATCHED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *PATCHED
+        .get_or_init(|| cef_patches().is_some_and(|patches| lists_patch(&patches, TAB_ORDER_PATCH)))
+}
+
 /// The platform Chromium runs on when the command line names none: Wayland
 /// in a Wayland session if the CEF in use can do child windows there, else
 /// X11 wherever an X server is (in a Wayland session: `XWayland`). `None`

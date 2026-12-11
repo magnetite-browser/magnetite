@@ -1,7 +1,7 @@
 //! Tabs in the state: finding them, taking them out, the archive and its
 //! retention, and deleting a space.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use magnetite_core::split::SplitNode;
 use magnetite_core::unread::split_unread;
@@ -460,6 +460,24 @@ impl AppState {
             }
         }
         None
+    }
+
+    /// The pages of tabs and the place of each one's tab among all tabs of
+    /// the sidebar, as it lists them (`SidebarSnapshot::all_tabs`): the
+    /// order of the tabs to extensions (`Engine::set_tab_order`).
+    pub fn page_places(&self) -> HashMap<ContentId, i32> {
+        let places: HashMap<&str, i32> = (self.sidebar.all_tabs())
+            .zip(0..)
+            .map(|(t, place)| (t.id.as_str(), place))
+            .collect();
+        (self.content_to_tab.iter())
+            .filter_map(|(page, tab)| Some((*page, *places.get(tab.as_str())?)))
+            .collect()
+    }
+
+    /// The place of tab `id` among all tabs of the sidebar (`page_places`).
+    pub fn tab_place(&self, id: &str) -> Option<i32> {
+        (self.sidebar.all_tabs().zip(0..)).find_map(|(t, place)| (t.id == id).then_some(place))
     }
 
     /// Ordered tabs of the active space as shown: pinned (depth first) then

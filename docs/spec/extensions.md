@@ -120,15 +120,16 @@ Settings.
   window of its own, as in other browsers.
 - A tab from `chrome.tabs.create` is the tab the extension got back: its id
   stays good for `chrome.tabs.get`, `update` and `remove`, and
-  `active: false` opens it in the background, marked unread. Every page is
-  index 0 of its window to extensions, so `index` counts from one page, the
-  one in front of the window (the one named with `windowId`, else the
-  current one): 0 opens the tab right above that page, 1 or more right
-  below it, in the
-  same list; next to a pinned page or a favorite it stays with the other
-  new tabs of Today (`sidebar.md`). `pinned: true` opens it among the space's pinned tabs, beside
-  that page when it is pinned too (`index`), else at the top, as a tab
-  pinned by hand.
+  `active: false` opens it in the background, marked unread. `index`
+  counts the tabs of the window (the one named with `windowId`, else the
+  current one) in their order (below): the tab opens right above the tab
+  at that index, or right below the last one, in the same list; next to a
+  pinned tab or a favorite it stays with the other new tabs of Today
+  (`sidebar.md`). `pinned: true` opens it among the space's pinned tabs,
+  beside that tab when it is pinned too, else at the top, as a tab pinned
+  by hand. Without `index` the tab goes where new tabs go (`sidebar.md`),
+  and `chrome.tabs.onMoved` follows its `onCreated` when that is not the
+  end of the window.
 - A normal window from `chrome.windows.create` opens its addresses as tabs
   in the same way: the first where a new tab goes, each further one right
   below the one before. The window the extension got back is the
@@ -146,11 +147,29 @@ Settings.
   window) and the tabs' `windowId` agree, so a tab manager such as OneTab
   saves and closes all of them. A tab that is not loaded has no page and
   is left out. `chrome.tabs.onActivated` comes when another page of the
-  window is shown. `chrome.tabs.update` with `active` shows the tab, as a
-  click on its row. `chrome.tabs.remove` closes a tab as the user's close does: a
+  window is shown. `chrome.tabs.update` with `active` shows the tab in its
+  window, as a click on its row there. `chrome.tabs.highlight` does so for
+  the first tab it names: a window shows one tab, the only one
+  highlighted. `chrome.tabs.remove` closes a tab as the user's close does: a
   Today tab goes to the archive, a pinned tab or favorite is unloaded and
   stays. `chrome.windows.remove` closes every page of the window that way
   and leaves the window open.
+- The tabs of a window are in the sidebar's order: the favorites, then
+  each space's pinned tabs (a folder's tabs where the folder is), then its
+  Today tabs. `tab.index` counts them, `chrome.tabs.query` lists them in
+  that order, and `chrome.tabs.onMoved` comes when a tab changes its place
+  among them, by hand too.
+- `chrome.tabs.move` moves a tab in the sidebar, before the tab at `index`
+  of the window, or after the last one (`index: -1` or past the end). A
+  favorite stays among the favorites and a pinned tab among its space's
+  pinned tabs, as Chrome keeps a pinned tab with the pinned ones: beside
+  that tab when it is in the same list, else at the end of its list nearer
+  to it. A Today tab goes to the Today tabs of that tab's space. A page of
+  a split view stays where it is. With the `windowId` of another window the
+  tab shows in that window, and `chrome.windows.create` with `tabId` opens
+  a new window showing it (with single window mode on it stays in its
+  window). `chrome.tabs.onDetached` and `onAttached` come when a tab goes
+  to another window this way, or is shown there by hand.
 - To extensions, pinned tabs and favorites are pinned (`tab.pinned`,
   `chrome.tabs.query({pinned: true})`), and other tabs are not.
   `chrome.tabs.update` with `pinned` pins a tab at the top of its space's
@@ -277,7 +296,9 @@ Tried by hand:
   and pinning asked for and when an extension pins or unpins a tab
   (`extension-tab.patch`). The pages of a Magnetite window are the tabs of
   one window, and Magnetite is told when an extension activates, removes
-  or closes them (`extension-window-tabs`, `pinning.rs`). Chromium's tab of
+  or closes them (`extension-window-tabs`, `pinning.rs`). Magnetite gives
+  the tabs their order and is told when an extension moves one
+  (`extension-tab-order`, `tab_order.rs`). Chromium's tab of
   each page is pinned as the
   page's tab is in Magnetite (`tab-strip-pinned.patch`, `pinning.rs`).
   Manifest V2 stays on (`extension-manifest-v2.patch`). A build from source with the
@@ -316,9 +337,6 @@ Tried by hand:
   the keyboard, for at most five seconds.
 - With no page open, `chrome.tabs.create` fails ("No current window") and
   opens nothing.
-- Every tab is index 0 of its window, so an extension that sorts or moves
-  tabs by their index sees no order, and moving a tab to another window
-  fails.
 - An extension's "all tabs of this window" (OneTab's button) takes the
   loaded pages of the window's other spaces too.
 - The window an extension gets from `chrome.windows.create` is the

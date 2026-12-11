@@ -409,6 +409,12 @@ impl EngineDelegate for MagnetiteApp {
             EngineEvent::ExtensionPinnedTab { id, pinned } => {
                 self.extension_pinned_tab(engine, id, pinned);
             }
+            EngineEvent::ExtensionMovedTab {
+                id,
+                beside,
+                new_window,
+                request,
+            } => self.extension_moved_tab(engine, id, beside, new_window, request),
             // As the user's close: a Today tab goes to the archive, a pinned
             // tab or favorite is unloaded and stays. Anything else (a peek,
             // a mini window) closes; the extension waits for the page to go.
@@ -418,11 +424,18 @@ impl EngineDelegate for MagnetiteApp {
                     None => engine.close_content(id),
                 }
             }
-            // As the user's click on its row. A page without one (a peek,
-            // a mini window) is in front where it is shown.
+            // As the user's click on its row in the window the page is in,
+            // which keeps it. A page without one (a peek, a mini window) is
+            // in front where it is shown.
             EngineEvent::ExtensionActivatedTab { id } => {
                 if let Some(tab) = self.with_state(|s| s.content_to_tab.get(&id).cloned()) {
-                    self.activate_tab(engine, &tab);
+                    let win = engine.content_window(id);
+                    if engine
+                        .in_window(win, || self.activate_tab(engine, &tab))
+                        .is_none()
+                    {
+                        self.activate_tab(engine, &tab);
+                    }
                 }
             }
             // Keys and menu bar items from a mini window act on its page.

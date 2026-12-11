@@ -99,8 +99,8 @@ impl Engine {
 
     /// A process message from the browser process to the client of the page
     /// in `browser`: what an extension did to the page's tab, if it is one
-    /// of the three above. Returns the answer for CEF, `None` for any other
-    /// message.
+    /// of the three above or a move (`tab_order.rs`). Returns the answer for
+    /// CEF, `None` for any other message.
     pub(crate) fn on_extension_message(
         &self,
         browser: Option<&Browser>,
@@ -113,6 +113,7 @@ impl Engine {
                 Some(true)
             }
             REMOVED_MESSAGE => Some(self.on_extension_removed(browser)),
+            crate::tab_order::MOVED_MESSAGE => Some(self.on_extension_moved(browser, message)),
             ACTIVATED_MESSAGE => {
                 self.on_extension_activated(browser);
                 Some(true)
