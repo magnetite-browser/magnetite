@@ -128,10 +128,10 @@
   "general": {
     "windows": {
       "title": "Windows",
-      "several": {
-        "label": "Several windows",
-        "hint": "New Window opens another window on the same sidebar. New, and untested on macOS and Windows.",
-        "hint_help": "Choosing a tab in one window moves it there. Windows open again after a restart."
+      "single": {
+        "label": "Single window mode",
+        "hint": "Everything stays in one window. The keys for New Window open a new tab instead.",
+        "hint_help": "Without it, New Window opens another window on the same sidebar: choosing a tab in one window moves it there, and the windows open again after a restart. Windows that are already open stay until you close them."
       },
       "private_window": {
         "label": "Private space in its own window",

@@ -1067,11 +1067,22 @@ pub(crate) fn same_site(a: &str, b: &str) -> bool {
 const OPEN_LINK_IN_PEEK: ::std::os::raw::c_int = sys::cef_menu_id_t::MENU_ID_USER_FIRST as _;
 /// Command id of "Open Link in Isolated Tab", the next one.
 const OPEN_LINK_ISOLATED: ::std::os::raw::c_int = OPEN_LINK_IN_PEEK + 1;
+/// Command id of "Open Image in New Window".
+const OPEN_IMAGE_NEW_WINDOW: ::std::os::raw::c_int = OPEN_LINK_IN_PEEK + 2;
+/// Command id of "Open Image in Peek".
+const OPEN_IMAGE_IN_PEEK: ::std::os::raw::c_int = OPEN_LINK_IN_PEEK + 3;
+
+/// Whether the menu of the page `browser` may offer a peek. The peek and a
+/// web panel go without, since a Shift+click there opens a tab.
+fn menu_may_peek(browser: Option<&Browser>) -> bool {
+    let engine = Engine::global();
+    let page = engine.content_id_for(browser);
+    page.is_some() && page != engine.peek_content() && page != engine.web_panel_content()
+}
 
 /// Put "Open Link in Peek" below "Open Link in New Window" in the menu `m`
 /// of the page `browser`: a Shift+click for the mouse. Chromium has that item
-/// only for a link it can open. The peek and a web panel go without, since a
-/// Shift+click there opens a tab.
+/// only for a link it can open.
 fn add_open_link_in_peek(m: &MenuModel, browser: Option<&Browser>) {
     let Some(new_window) = keys::command_id_for("IDC_CONTENT_CONTEXT_OPENLINKNEWWINDOW") else {
         return;
@@ -1079,9 +1090,7 @@ fn add_open_link_in_peek(m: &MenuModel, browser: Option<&Browser>) {
     let Ok(at) = usize::try_from(m.index_of(new_window)) else {
         return;
     };
-    let engine = Engine::global();
-    let page = engine.content_id_for(browser);
-    if page.is_none() || page == engine.peek_content() || page == engine.web_panel_content() {
+    if !menu_may_peek(browser) {
         return;
     }
     m.insert_item_at(
@@ -1111,6 +1120,33 @@ fn add_open_link_isolated(m: &MenuModel) {
         OPEN_LINK_ISOLATED,
         Some(&CefString::from(magnetite_ui::t!("app.isolated.open_link"))),
     );
+}
+
+/// Put "Open Image in New Window" and "Open Image in Peek" below Chromium's
+/// "Open Image in New Tab" in the menu `m` of the page `browser`, in the
+/// order of the link items above them. Chromium has that item only for an
+/// image it can open. No peek where `menu_may_peek` says so.
+fn add_open_image_items(m: &MenuModel, browser: Option<&Browser>) {
+    let Some(new_tab) = keys::command_id_for("IDC_CONTENT_CONTEXT_OPENIMAGENEWTAB") else {
+        return;
+    };
+    let Ok(at) = usize::try_from(m.index_of(new_tab)) else {
+        return;
+    };
+    m.insert_item_at(
+        at + 1,
+        OPEN_IMAGE_NEW_WINDOW,
+        Some(&CefString::from(magnetite_ui::t!(
+            "app.page_menu.open_image_new_window"
+        ))),
+    );
+    if menu_may_peek(browser) {
+        m.insert_item_at(
+            at + 2,
+            OPEN_IMAGE_IN_PEEK,
+            Some(&CefString::from(magnetite_ui::t!("app.peek.open_image"))),
+        );
+    }
 }
 
 /// Put "Copy Link Text" below "Copy Link Address" ("Copy Email Address" for a
@@ -1188,9 +1224,11 @@ wrap_context_menu_handler! {
         /// (Settings, Downloads): CEF's menu there keeps only its text editing
         /// items (`keep_text_editing`). Pages lose "Open Link in Incognito
         /// Window", which opens nothing here (`on_open_urlfrom_tab`), and gain
-        /// "Open Link in Peek" and "Open Link in Isolated Tab". Their search item, and that of a page's popup
-        /// window, names the search engine of Settings. Pages and popup
-        /// windows both get "Copy Link Text" for a link.
+        /// "Open Link in Peek" and "Open Link in Isolated Tab", and for an
+        /// image "Open Image in New Window" and "Open Image in Peek". Their
+        /// search item, and that of a page's popup window, names the search
+        /// engine of Settings. Pages and popup windows both get "Copy Link
+        /// Text" for a link.
         fn on_before_context_menu(
             &self,
             browser: Option<&mut Browser>,
@@ -1217,6 +1255,7 @@ wrap_context_menu_handler! {
                 }
                 add_open_link_in_peek(m, browser.as_deref());
                 add_open_link_isolated(m);
+                add_open_image_items(m, browser.as_deref());
             }
             if matches!(self.kind, Kind::Content | Kind::Stray) {
                 name_search_engine(m, params.as_deref());
@@ -1227,7 +1266,9 @@ wrap_context_menu_handler! {
         /// clicked element, so they dock and get our menu items. "Open Link
         /// in New Window" opens a mini window through us: Chromium would ask
         /// for it just as for a Shift+click (`on_open_urlfrom_tab`). "Open
-        /// Link in Peek" asks for what a Shift+click asks for. "Search … for"
+        /// Link in Peek" asks for what a Shift+click asks for. "Open Image in
+        /// New Window" and "Open Image in Peek" ask for the image's address
+        /// as those two do for a link's. "Search … for"
         /// asks for a new tab that searches with the engine of Settings,
         /// where Chromium would search Google. "View Page Source" and "View
         /// Frame Source" ask for a tab with the `view-source:` address.
@@ -1242,6 +1283,12 @@ wrap_context_menu_handler! {
             if self.kind == Kind::Content && command_id == OPEN_LINK_IN_PEEK {
                 let Some(url) = params.map(|p| CefString::from(&p.link_url()).to_string()) else { return 0 };
                 Engine::global().request_open(browser.as_deref(), url, UrlSource::Page, false, true, false);
+                return 1;
+            }
+            if self.kind == Kind::Content && matches!(command_id, OPEN_IMAGE_NEW_WINDOW | OPEN_IMAGE_IN_PEEK) {
+                let Some(url) = params.map(|p| CefString::from(&p.source_url()).to_string()) else { return 0 };
+                let peek = command_id == OPEN_IMAGE_IN_PEEK;
+                Engine::global().request_open(browser.as_deref(), url, UrlSource::Page, false, peek, !peek);
                 return 1;
             }
             if self.kind == Kind::Content && command_id == OPEN_LINK_ISOLATED {

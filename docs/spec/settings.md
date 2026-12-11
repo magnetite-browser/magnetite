@@ -46,14 +46,24 @@ and has four named groups after them:
 
 A section's name has no "&": "Tabs and archive".
 
-- **General** has what belongs to no feature of its own: windows (several
-  windows, the private space's own window, web panels, playing videos,
+- **General** has what belongs to no feature of its own: windows (single
+  window mode, the private space's own window, web panels, playing videos,
   and on macOS whether `Cmd+Q` asks for a second press,
   `closing-and-quitting.md`),
   what a click on the sidebar's library button opens (`archive.md`),
   where downloads are saved (`downloads.md`), Magnetite's language, spell
   check and the languages websites are asked for, the quick search from
   anywhere and the welcome page.
+  - **Single window mode** is off unless turned on: New Window (`Cmd+N`)
+    opens another window on the same sidebar. Every window shows the same
+    spaces and tabs, a tab is on screen in one window at most (choosing it
+    in another window moves it there), and the windows open again at the
+    next start (`closing-and-quitting.md`). On, everything stays in one
+    window: the keys for New Window open a new tab, and the macOS menu bar
+    has no New Window item. Windows open at that moment stay
+    until they are closed, and only one window opens at the next start.
+    An installation from before the mode keeps one window, unless several
+    windows were turned on there. This device's own, never synced.
 - **Appearance** starts with the **Color mode**: System (the default)
   follows the computer's light or dark setting and its changes; Light and
   Dark keep Magnetite in one of them. It goes for Magnetite's pages and

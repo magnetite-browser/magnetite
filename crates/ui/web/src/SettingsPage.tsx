@@ -241,8 +241,8 @@ export function SettingsPage() {
       {sectionId === "general" && (
         <>
           <Group title={t("settings.general.windows.title")}>
-          <Toggle label={t("settings.general.windows.several.label")} hint={t("settings.general.windows.several.hint")} help={t("settings.general.windows.several.hint_help")} checked={settings.several_windows} onChange={(v) => update({ several_windows: v })} />
-          {settings.several_windows && <Toggle label={t("settings.general.windows.private_window.label")} hint={t("settings.general.windows.private_window.hint")} checked={settings.private_window} onChange={(v) => update({ private_window: v })} />}
+          <Toggle label={t("settings.general.windows.single.label")} hint={t("settings.general.windows.single.hint")} help={t("settings.general.windows.single.hint_help")} checked={settings.single_window} onChange={(v) => update({ single_window: v })} />
+          {!settings.single_window && <Toggle label={t("settings.general.windows.private_window.label")} hint={t("settings.general.windows.private_window.hint")} checked={settings.private_window} onChange={(v) => update({ private_window: v })} />}
           <Toggle label={t("settings.general.windows.panel_autoclose.label")} hint={t("settings.general.windows.panel_autoclose.hint")} checked={settings.panel_autoclose} onChange={(v) => update({ panel_autoclose: v })} />
           <Toggle label={t("settings.general.windows.auto_pip.label")} hint={t("settings.general.windows.auto_pip.hint")} checked={settings.auto_pip} onChange={(v) => update({ auto_pip: v })} />
           {/* Magnetite has a quit key of its own on macOS only. */}

@@ -52,7 +52,7 @@ setting.
 
 Each window opens where it was when Magnetite quit: the same size and
 place, and maximized if it was. The windows besides the first open again
-only while several windows are on (`spaces.md`).
+unless single window mode is on (`settings.md`).
 
 - A window stays where it was while its top edge is on the screens over
   its whole width, also across two screens or reaching under the Dock or a

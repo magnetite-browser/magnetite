@@ -2763,6 +2763,7 @@ impl MagnetiteApp {
                 self.settle_private_engines();
                 engine.set_system_engine_sites(self.system_engine_sites());
                 engine.set_quick_search_key(settings.quick_search);
+                engine.hide_new_window_item(settings.single_window);
                 self.dev_settings_changed(engine);
                 // Open pages get changed CSS at once.
                 if code_changed {

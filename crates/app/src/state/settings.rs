@@ -97,9 +97,15 @@ pub struct Settings {
     pub appearance: Appearance,
     /// Pop a playing video out (picture-in-picture) when leaving its tab.
     pub auto_pip: bool,
-    /// Several windows on one sidebar (New Window, ⌘N; `state/windows.rs`).
-    /// Off unless turned on: it is new, and untested on macOS and Windows.
-    pub several_windows: bool,
+    /// One window only: New Window is not in the menu bar, its key opens a
+    /// new tab, and the other windows of the last run do not open again.
+    /// Off: several windows on one sidebar (`state/windows.rs`). This
+    /// device's own choice, never synced.
+    pub single_window: bool,
+    /// The same the other way round, as versions before `single_window`
+    /// saved it: read once (`with_current_defaults`), never written.
+    #[serde(skip_serializing)]
+    pub(crate) several_windows: Option<bool>,
     /// With several windows, the private space opens in a window of its
     /// own rather than in the sidebar of the window it is opened from
     /// (`state/private.rs`). This device's own choice, never synced.
@@ -1094,10 +1100,15 @@ impl Settings {
     /// that changed since they were saved: pages unloaded after 30 minutes
     /// off screen, which read as slow tabs. That time may have been chosen
     /// rather than kept; the two cannot be told apart, and Settings sets it
-    /// back.
+    /// back. Not so for windows: saved as `several_windows`, one window
+    /// (the default then) stays one window, so ⌘N does not change under
+    /// the user's hands.
     pub fn with_current_defaults(mut self) -> Self {
         if self.defaults < 1 && self.unload_minutes == FIRST_UNLOAD_MINUTES {
             self.unload_minutes = Self::default().unload_minutes;
+        }
+        if let Some(several) = self.several_windows.take() {
+            self.single_window = !several;
         }
         self.defaults = DEFAULTS;
         self
@@ -1182,7 +1193,8 @@ impl Default for Settings {
             keep_unpacked_extensions: false,
             appearance: Appearance::default(),
             auto_pip: true,
-            several_windows: false,
+            single_window: false,
+            several_windows: None,
             private_window: false,
             strip_trackers: true,
             strip_trackers_on_open: true,
@@ -1544,6 +1556,25 @@ mod tests {
         // Once only: 30 minutes chosen after that stays.
         let chosen = saved(serde_json::json!({ "unload_minutes": 30, "defaults": 1 }));
         assert_eq!(chosen.unload_minutes, 30);
+    }
+
+    #[test]
+    fn windows_saved_the_old_way_stay_as_they_were() {
+        let saved = |json: serde_json::Value| -> Settings {
+            serde_json::from_value::<Settings>(json)
+                .unwrap()
+                .with_current_defaults()
+        };
+        assert!(saved(serde_json::json!({ "several_windows": false })).single_window);
+        assert!(!saved(serde_json::json!({ "several_windows": true })).single_window);
+        // A new installation has several windows; the old name is not
+        // written again, so a later start reads the new one.
+        let fresh = saved(serde_json::json!({}));
+        assert!(!fresh.single_window);
+        let kept = serde_json::to_value(saved(serde_json::json!({ "several_windows": false })));
+        let kept = kept.unwrap();
+        assert_eq!(kept["single_window"], true);
+        assert!(kept.get("several_windows").is_none());
     }
 
     #[test]
