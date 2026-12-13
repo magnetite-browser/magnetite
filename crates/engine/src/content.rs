@@ -640,12 +640,14 @@ impl Engine {
         self.place(id, &rect);
         let reshown = window.is_visible() == 0;
         let quiet = self.panel_keeps_keyboard();
-        without_keyboard(quiet, || window.show());
-        self.keep_attached(id, &window);
-        window.bring_to_top();
-        self.show_docked(id, true);
-        self.update_grab_strip();
-        self.place_floats();
+        without_keyboard(quiet, || {
+            window.show();
+            self.keep_attached(id, &window);
+            window.bring_to_top();
+            self.show_docked(id, true);
+            self.update_grab_strip();
+            self.place_floats();
+        });
         #[cfg(target_os = "macos")]
         crate::mac::hide_status_pill();
         // On Linux before the keyboard goes to the page: under Wayland the
@@ -659,7 +661,7 @@ impl Engine {
             view.request_focus();
         }
         #[cfg(not(target_os = "linux"))]
-        self.raise_web_panel(reshown);
+        without_keyboard(quiet, || self.raise_web_panel(reshown));
         self.raise_peek(reshown);
     }
 
@@ -680,20 +682,23 @@ impl Engine {
             }
         }
         self.layout_split(tree);
-        let mut reshown = false;
         let quiet = self.panel_keeps_keyboard();
-        for id in tree.ids() {
-            if let Some((window, _)) = self.content_handles(id) {
-                reshown |= window.is_visible() == 0;
-                without_keyboard(quiet, || window.show());
-                self.keep_attached(id, &window);
-                window.bring_to_top();
-                self.show_docked(id, true);
+        let reshown = without_keyboard(quiet, || {
+            let mut reshown = false;
+            for id in tree.ids() {
+                if let Some((window, _)) = self.content_handles(id) {
+                    reshown |= window.is_visible() == 0;
+                    window.show();
+                    self.keep_attached(id, &window);
+                    window.bring_to_top();
+                    self.show_docked(id, true);
+                }
             }
-        }
-        self.update_dividers(Some(tree));
-        self.update_grab_strip();
-        self.place_floats();
+            self.update_dividers(Some(tree));
+            self.update_grab_strip();
+            self.place_floats();
+            reshown
+        });
         self.update_focus_ring(focus);
         #[cfg(target_os = "macos")]
         crate::mac::hide_status_pill();
@@ -708,7 +713,7 @@ impl Engine {
             view.request_focus();
         }
         #[cfg(not(target_os = "linux"))]
-        self.raise_web_panel(reshown);
+        without_keyboard(quiet, || self.raise_web_panel(reshown));
         self.raise_peek(reshown);
     }
 
@@ -2051,9 +2056,10 @@ pub(crate) fn web_panel_window_rect(panel: &Rect, side: SidebarSide) -> Rect {
     }
 }
 
-/// Run `f`, which makes or shows a page's window. With `quiet`
-/// (`panel_keeps_keyboard`) the window does not take the keyboard, as on
-/// Windows a window does when it is made and when Views shows it.
+/// Run `f`, which makes or shows a page's window and what goes with it
+/// (docked `DevTools`, the find bar). With `quiet` (`panel_keeps_keyboard`)
+/// none of them takes the keyboard, as on Windows a window does when it is
+/// made and when Views shows it.
 fn without_keyboard<R>(quiet: bool, f: impl FnOnce() -> R) -> R {
     #[cfg(target_os = "windows")]
     if quiet {
