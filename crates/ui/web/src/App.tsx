@@ -294,8 +294,10 @@ export function App() {
     const lasting = state.sidebar.profiles.filter((p) => !p.ephemeral && !p.isolated);
     // A picked profile that has since been deleted gives way to the space's.
     const picked = lasting.find((p) => p.id === historyProfile);
-    // A space whose profile is gone shows the default profile's history, as the app does.
-    const spaceHistory = state.sidebar.profiles.some((p) => p.id === space.profile_id)
+    // A space whose profile is gone shows the default profile's history, as the app does. Not
+    // the private space, whose profile the list leaves out: its view stays empty and can clear
+    // nothing.
+    const spaceHistory = isPrivate || state.sidebar.profiles.some((p) => p.id === space.profile_id)
       ? space.profile_id
       : (state.sidebar.profiles.find((p) => p.is_default)?.id ?? space.profile_id);
     const shown = picked?.id ?? spaceHistory;

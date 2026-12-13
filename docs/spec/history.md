@@ -59,8 +59,9 @@ profile?"; a second click removes all visits of the profile shown, and
 leaves the other profiles' alone. Another profile coming in front, by a
 space switch, drops a "Clear" that waits for its second click, and the
 search with it. In a space of a private profile, and in the private space,
-the view is empty and says that such pages leave no history, until a
-lasting profile is chosen.
+the view is empty and says that such pages leave no history; it names no
+profile there, so it offers none to choose. "Show history" in Settings
+opens a lasting profile's history from there too.
 
 The command bar finds the visits of the current space's profile too, below
 tabs and bookmarks, and completes the start of a visited site's host
