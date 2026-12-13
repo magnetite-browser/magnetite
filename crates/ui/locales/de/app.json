@@ -18,7 +18,8 @@
     "open_as_tab_mac": "Als Tab öffnen (⌘O)",
     "split": "In Split View öffnen",
     "open_link": "Link in Vorschau öffnen",
-    "open_image": "Bild in Vorschau öffnen"
+    "open_image": "Bild in Vorschau öffnen",
+    "search": "In Vorschau suchen"
   },
   "isolated": {
     "open_link": "Link in isoliertem Tab öffnen"

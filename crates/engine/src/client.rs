@@ -1072,6 +1072,8 @@ const OPEN_LINK_ISOLATED: ::std::os::raw::c_int = OPEN_LINK_IN_PEEK + 1;
 const OPEN_IMAGE_NEW_WINDOW: ::std::os::raw::c_int = OPEN_LINK_IN_PEEK + 2;
 /// Command id of "Open Image in Peek".
 const OPEN_IMAGE_IN_PEEK: ::std::os::raw::c_int = OPEN_LINK_IN_PEEK + 3;
+/// Command id of "Search in Peek".
+const SEARCH_IN_PEEK: ::std::os::raw::c_int = OPEN_LINK_IN_PEEK + 4;
 
 /// Whether the menu of the page `browser` may offer a peek. The peek and a
 /// web panel go without, since a Shift+click there opens a tab.
@@ -1216,6 +1218,31 @@ fn name_search_engine(m: &MenuModel, params: Option<&ContextMenuParams>) {
     }
 }
 
+/// Put "Search in Peek" below "Search … for “…”" in the menu `m` of the page
+/// `browser`, made with `params`: the same search, as a peek. Only where the
+/// item searches with the engine of Settings (`web_search::menu_address`),
+/// and no peek where `menu_may_peek` says so.
+fn add_search_in_peek(
+    m: &MenuModel,
+    browser: Option<&Browser>,
+    params: Option<&ContextMenuParams>,
+) {
+    let Some(search) = keys::command_id_for("IDC_CONTENT_CONTEXT_SEARCHWEBFOR") else {
+        return;
+    };
+    let Ok(at) = usize::try_from(m.index_of(search)) else {
+        return;
+    };
+    if !menu_may_peek(browser) || crate::web_search::menu_address(&selection_of(params)).is_none() {
+        return;
+    }
+    m.insert_item_at(
+        at + 1,
+        SEARCH_IN_PEEK,
+        Some(&CefString::from(magnetite_ui::t!("app.peek.search"))),
+    );
+}
+
 wrap_context_menu_handler! {
     struct MagnetiteContextMenuHandler {
         kind: Kind,
@@ -1225,8 +1252,9 @@ wrap_context_menu_handler! {
         /// (Settings, Downloads): CEF's menu there keeps only its text editing
         /// items (`keep_text_editing`). Pages lose "Open Link in Incognito
         /// Window", which opens nothing here (`on_open_urlfrom_tab`), and gain
-        /// "Open Link in Peek" and "Open Link in Isolated Tab", and for an
-        /// image "Open Image in New Window" and "Open Image in Peek". Their
+        /// "Open Link in Peek" and "Open Link in Isolated Tab", for an image
+        /// "Open Image in New Window" and "Open Image in Peek", and for a
+        /// selection "Search in Peek". Their
         /// search item, and that of a page's popup window, names the search
         /// engine of Settings. Pages and popup windows both get "Copy Link
         /// Text" for a link.
@@ -1257,6 +1285,7 @@ wrap_context_menu_handler! {
                 add_open_link_in_peek(m, browser.as_deref());
                 add_open_link_isolated(m);
                 add_open_image_items(m, browser.as_deref());
+                add_search_in_peek(m, browser.as_deref(), params.as_deref());
             }
             if matches!(self.kind, Kind::Content | Kind::Stray) {
                 name_search_engine(m, params.as_deref());
@@ -1271,7 +1300,8 @@ wrap_context_menu_handler! {
         /// New Window" and "Open Image in Peek" ask for the image's address
         /// as those two do for a link's. "Search … for"
         /// asks for a new tab that searches with the engine of Settings,
-        /// where Chromium would search Google. "View Page Source" and "View
+        /// where Chromium would search Google, "Search in Peek" for a peek
+        /// with that search. "View Page Source" and "View
         /// Frame Source" ask for a tab with the `view-source:` address.
         fn on_context_menu_command(
             &self,
@@ -1290,6 +1320,11 @@ wrap_context_menu_handler! {
                 let Some(url) = params.map(|p| CefString::from(&p.source_url()).to_string()) else { return 0 };
                 let peek = command_id == OPEN_IMAGE_IN_PEEK;
                 Engine::global().request_open(browser.as_deref(), url, UrlSource::Page, false, peek, !peek);
+                return 1;
+            }
+            if self.kind == Kind::Content && command_id == SEARCH_IN_PEEK {
+                let Some(url) = crate::web_search::menu_address(&selection_of(params.as_deref())) else { return 0 };
+                Engine::global().request_open(browser.as_deref(), url, UrlSource::Page, false, true, false);
                 return 1;
             }
             if self.kind == Kind::Content && command_id == OPEN_LINK_ISOLATED {

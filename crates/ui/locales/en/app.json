@@ -18,7 +18,8 @@
     "open_as_tab_mac": "Open as tab (⌘O)",
     "split": "Open in split view",
     "open_link": "Open Link in Peek",
-    "open_image": "Open Image in Peek"
+    "open_image": "Open Image in Peek",
+    "search": "Search in Peek"
   },
   "isolated": {
     "open_link": "Open Link in Isolated Tab"

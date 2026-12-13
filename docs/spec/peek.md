@@ -13,6 +13,7 @@ it as a tab, or put it beside the current tab in split view.
 | `Shift`+click on a link | Any tab |
 | "Open Link in Peek" in a link's menu | Any tab |
 | "Open Image in Peek" in an image's menu | Any tab |
+| "Search in Peek" in the menu of selected text: the search of the item above it, with the engine of Settings → Search | Any tab |
 | `Shift+Enter` on an address, search, bookmark or visit in the command bar (`command-bar.md`) | Over the page in front |
 | A link from another app | Only if the setting below says so |
 
@@ -50,7 +51,8 @@ it as a tab, or put it beside the current tab in split view.
 - A link inside the peek navigates the peek. A link there that asks for a
   new tab or window opens as a Today tab, like one from the tab itself; the
   peek stays with its tab. The menu of a link in the peek or in a web panel
-  has no "Open Link in Peek", that of an image no "Open Image in Peek".
+  has no "Open Link in Peek", that of an image no "Open Image in Peek", that
+  of selected text no "Search in Peek".
 - While a peek is open, reload, back and forward (the sidebar's buttons and
   the menu bar's commands), zoom, Copy Link, the capture tool, developer
   tools and extension popups act on the peeked page. `Cmd+W` closes the
