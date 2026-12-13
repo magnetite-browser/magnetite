@@ -82,11 +82,14 @@ thread_local! {
     /// Whether windows made now are kept inactive from the start
     /// (`create_inactive`).
     static CREATING: Cell<bool> = const { Cell::new(false) };
+    /// Whether the keyboard stays in the window that has it now
+    /// (`keep_keyboard`).
+    static HOLDING: Cell<bool> = const { Cell::new(false) };
 }
 
 unsafe extern "system" fn refuse_activation(code: i32, wparam: usize, lparam: isize) -> isize {
     match code {
-        HCBT_ACTIVATE if QUIET.with_borrow(|q| q.contains(&wparam)) => {
+        HCBT_ACTIVATE if HOLDING.get() || QUIET.with_borrow(|q| q.contains(&wparam)) => {
             // SAFETY: with HCBT_ACTIVATE, `lparam` points to a CBTACTIVATESTRUCT.
             let info = unsafe { &*(lparam as *const CbtActivate) };
             if info.mouse == 0 {
@@ -157,6 +160,18 @@ pub fn create_inactive(create: impl FnOnce()) {
     CREATING.set(true);
     create();
     CREATING.set(false);
+}
+
+/// Run `f`, keeping the keyboard in the window that has it: no other
+/// window of this thread becomes the active one meanwhile, as one that is
+/// made or shown would (`keep_inactive`). Unlike `keep_inactive` nothing
+/// stays refused after `f`: the windows can be activated on purpose later.
+pub fn keep_keyboard<R>(f: impl FnOnce() -> R) -> R {
+    hook_this_thread();
+    let before = HOLDING.replace(true);
+    let result = f();
+    HOLDING.set(before);
+    result
 }
 
 /// Let the window `handle` become the active one again (`keep_inactive`):

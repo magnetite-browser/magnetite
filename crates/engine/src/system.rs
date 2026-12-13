@@ -195,7 +195,7 @@ impl Engine {
         );
         let mut delegate =
             ContentWindowDelegate::new(id, PageView::System(id), shadow, None, serial);
-        cef::window_create_top_level(Some(&mut delegate));
+        self.create_page_window(&mut delegate);
         self.emit(EngineEvent::ContentCreated { id });
     }
 
