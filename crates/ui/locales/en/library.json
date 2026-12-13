@@ -14,7 +14,9 @@
     "remove": "Remove from history",
     "no_match": "No matching pages.",
     "empty": "No history yet.",
-    "private": "Pages in a private profile leave no history."
+    "private": "Pages in a private profile leave no history.",
+    "pick_profile": "Show the history of another profile",
+    "profile_tip": "History of {name}"
   },
   "bookmarks": {
     "title": "Bookmarks",

@@ -230,6 +230,18 @@ impl AppState {
         self.history_profile(Some(&self.active_space().profile_id))
     }
 
+    /// The number of visits of each lasting profile (those Settings →
+    /// Profiles lists), by its id: the history view can show any of them.
+    pub fn history_counts(&self) -> std::collections::BTreeMap<&str, usize> {
+        (self.sidebar.profiles.iter())
+            .filter(|p| !p.ephemeral && !p.isolated)
+            .map(|p| {
+                let count = self.history.count(&self.history_profile(Some(&p.id)));
+                (p.id.as_str(), count)
+            })
+            .collect()
+    }
+
     /// The history's name of the profile a history view names: a profile's
     /// id, or `""` for the default profile. `None` for an id no profile has,
     /// so nothing stands in for a profile the view never showed.
@@ -518,6 +530,10 @@ mod tests {
         assert_eq!(s.known_history_profile(&main).as_deref(), Some(""));
         assert_eq!(s.known_history_profile("").as_deref(), Some(""));
         assert_eq!(s.known_history_profile("gone"), None);
+        // Every lasting profile's count, by its id: the view can show any.
+        let counts = s.history_counts();
+        assert_eq!(counts.get(main.as_str()), Some(&1));
+        assert_eq!(counts.get(work.as_str()), Some(&3));
         // A deleted profile takes its visits along; the main ones stay.
         s.sidebar.spaces[0].profile_id = main;
         s.find_tab_mut("b").unwrap().profile_id = None;

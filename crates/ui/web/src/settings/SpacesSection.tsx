@@ -479,6 +479,11 @@ function ProfilePage({ info, profile: p, reload, open }: { info: Info; profile: 
           )}
         </Field>
       </Group>
+      <Group>
+        <Field side label={t("spaces.profiles.page.history")} hint={t("spaces.profiles.page.history_hint")}>
+          <button className="btn" onClick={() => void send({ cmd: "show_history", profile: p.id })}>{t("spaces.profiles.page.show_history")}</button>
+        </Field>
+      </Group>
       {!p.is_default && (
         <Group>
           <Field side label={t("spaces.profiles.page.delete")} hint={used ? t("spaces.profiles.page.delete_used") : t("spaces.profiles.delete_title")} help={t("spaces.profiles.page.delete_help")}>

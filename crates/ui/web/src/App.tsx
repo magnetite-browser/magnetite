@@ -66,6 +66,12 @@ export function App() {
   // A full-height view in place of the sidebar.
   const [panel, setPanel] = useState<LibraryView | null>(null);
   const closePanel = useCallback(() => setPanel(null), []);
+  // The profile the history view shows when one was picked (in the view, or Settings → Profiles' "Show history"),
+  // in place of the current space's; null: the space's. Dropped when the view goes.
+  const [historyProfile, setHistoryProfile] = useState<string | null>(null);
+  useEffect(() => {
+    if (panel !== "history") setHistoryProfile(null);
+  }, [panel]);
   const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   // The space whose title is being edited (it shows once that space is active).
@@ -91,7 +97,14 @@ export function App() {
   useEffect(() => onOpenArchive(() => setPanel("archive")), []);
   useEffect(() => onOpenDownloads(() => setPanel("downloads")), []);
   useEffect(() => onOpenBookmarks(() => setPanel("bookmarks")), []);
-  useEffect(() => onOpenHistory(() => setPanel("history")), []);
+  useEffect(
+    () =>
+      onOpenHistory(({ profile }) => {
+        setHistoryProfile(profile ?? null);
+        setPanel("history");
+      }),
+    [],
+  );
   useEffect(() => onRecord(() => void record()), []);
   // The strip along the window's edge that brings the hidden sidebar out, while Settings' slider for it moves (points), and whether it shows.
   const [edge, setEdge] = useState({ points: 0, on: false });
@@ -278,9 +291,26 @@ export function App() {
   if (panel === "archive") return library(<ArchiveView count={state.archive_count} onClose={closePanel} />);
   if (panel === "downloads") return library(<DownloadsView onClose={closePanel} />);
   if (panel === "history") {
-    const privateProfile = isPrivate || state.sidebar.profiles.some((p) => p.id === space.profile_id && p.ephemeral);
-    const badge = spaceProfile && <ProfileBadge profiles={state.sidebar.profiles} profile={spaceProfile} />;
-    return library(<HistoryView key={space.profile_id} count={state.history_count} profile={space.profile_id} badge={badge} privateProfile={privateProfile} onClose={closePanel} />);
+    const lasting = state.sidebar.profiles.filter((p) => !p.ephemeral && !p.isolated);
+    // A picked profile that has since been deleted gives way to the space's.
+    const picked = lasting.find((p) => p.id === historyProfile);
+    const shown = picked?.id ?? space.profile_id;
+    const privateProfile = !picked && (isPrivate || state.sidebar.profiles.some((p) => p.id === space.profile_id && p.ephemeral));
+    const badgeProfile = picked ?? spaceProfile;
+    const badge = badgeProfile && <ProfileBadge profiles={state.sidebar.profiles} profile={badgeProfile} title={(name) => t("library.history.profile_tip", { name })} />;
+    return library(
+      <HistoryView
+        key={shown}
+        count={state.history_counts[shown] ?? 0}
+        profile={shown}
+        picked={picked !== undefined}
+        badge={badge}
+        profiles={lasting}
+        onPick={setHistoryProfile}
+        privateProfile={privateProfile}
+        onClose={closePanel}
+      />,
+    );
   }
   if (panel === "bookmarks") return library(<BookmarksView state={state} onClose={closePanel} />);
 

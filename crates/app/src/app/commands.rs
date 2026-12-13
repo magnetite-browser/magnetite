@@ -613,11 +613,14 @@ pub(super) enum UiCommand {
     Search {
         query: String,
     },
-    /// The history of the profile in front (`shown_history_profile`),
-    /// newest first: the newest 500 visits matching `query`.
+    /// The history of `profile` (its id, `""`: the default profile), or of
+    /// the profile in front (`shown_history_profile`) without one, newest
+    /// first: the newest 500 visits matching `query`.
     History {
         #[serde(default)]
         query: String,
+        #[serde(default)]
+        profile: Option<String>,
     },
     /// Forget visit `id`.
     RemoveHistory {
@@ -635,8 +638,12 @@ pub(super) enum UiCommand {
     },
     /// Forget every address Chromium has looked up (Settings → Network).
     ClearDnsCache,
-    /// "Open history" from the palette: show it in the sidebar.
-    ShowHistory,
+    /// "Open history" from the palette, "Show history" in Settings: show it
+    /// in the sidebar, for `profile` (its id) or else the profile in front.
+    ShowHistory {
+        #[serde(default)]
+        profile: Option<String>,
+    },
     /// Open typed input or an address from Magnetite's UI as a peek over
     /// the page in front.
     OpenPeek {
@@ -2050,10 +2057,13 @@ impl MagnetiteApp {
             UiCommand::Search { query } => {
                 return Ok(json!(self.with_state(|s| s.search(&query))));
             }
-            UiCommand::History { query } => {
+            UiCommand::History { query, profile } => {
                 let q = query.to_lowercase();
-                return Ok(self.with_state(|s| {
-                    let profile = s.shown_history_profile();
+                return self.with_state(|s| {
+                    let profile = match profile {
+                        Some(p) => s.known_history_profile(&p).ok_or("unknown profile")?,
+                        None => s.shown_history_profile(),
+                    };
                     let items: Vec<&crate::state::Visit> = (s.history.newest(&profile))
                         .filter(|v| {
                             q.is_empty()
@@ -2062,8 +2072,8 @@ impl MagnetiteApp {
                         })
                         .take(500)
                         .collect();
-                    json!({ "items": items })
-                }));
+                    Ok(json!({ "items": items }))
+                });
             }
             UiCommand::RemoveHistory { id } => {
                 let removed = self.with_state(|s| {
@@ -2093,7 +2103,9 @@ impl MagnetiteApp {
             UiCommand::ClearDnsCache => {
                 return Ok(json!({ "cleared": magnetite_engine::clear_dns_cache() }));
             }
-            UiCommand::ShowHistory => self.handle_shortcut(engine, Shortcut::History),
+            UiCommand::ShowHistory { profile } => {
+                self.open_library_view(engine, "openHistory", &json!({ "profile": profile }));
+            }
             UiCommand::OpenPeek { url } => {
                 let url = self.normalise_url(&url);
                 self.open_peek(engine, &url, url_policy::Source::User, None);

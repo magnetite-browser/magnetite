@@ -141,6 +141,9 @@
       "colour_main_hint": "Seine Favoriten in der Seitenleiste sind damit getönt, ebenso sein Name neben einem Space. Ohne Farbe bleiben sie neutral.",
       "used_by": "Wird genutzt von",
       "used_by_help": "Die Spaces und Favoriten, die diesem Profil zugewiesen sind. Um eine Zuweisung zu ändern, wähle den Space oder Favoriten aus, den du neu zuweisen möchtest.",
+      "history": "Verlauf",
+      "history_hint": "Die in diesem Profil besuchten Seiten, in der Seitenleiste.",
+      "show_history": "Verlauf anzeigen",
       "delete": "Dieses Profil löschen",
       "delete_help": "Beim Löschen dieses Profils werden alle Websitedaten gelöscht, die Spaces und Favoriten dieses Profils darin hinterlassen haben, ebenso alle darin installierten Erweiterungen. Das Löschen ist endgültig, geschieht beim nächsten Start von Magnetite und lässt sich nicht widerrufen.\n\nLöschen lassen sich nur Profile, die nicht in Gebrauch sind. Sind Spaces oder Favoriten zugewiesen, musst du sie erst einem anderen Profil zuweisen oder selbst löschen.",
       "delete_used": "Nur ein Profil, das von nichts genutzt wird, kann gelöscht werden."

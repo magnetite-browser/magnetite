@@ -1,29 +1,35 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { ContextMenu, type MenuItem } from "./ContextMenu";
 import { Favicon } from "./Favicon";
-import { Back, Close } from "./Icons";
-import { hostOf, send, type Id, type Visit } from "./bridge";
+import { Back, ChevronDown, Close } from "./Icons";
+import { hostOf, profileName, send, type Id, type Snapshot, type Visit } from "./bridge";
 import { groupByDay } from "./groupByDay";
 import { language, t } from "./i18n";
+import { profileColor } from "./Rows";
 
 /**
- * The history of profile `profile`, the current space's, in place of the
- * sidebar: visits by day, newest first. `count` is the number of its visits
- * in the app's state: the list is asked for again when it changes (a page
- * visited, a visit removed). Mounted per profile (`key`): another profile in
- * front starts a new view, without the last one's list or armed "Clear".
- * `badge` names the profile beside the title; a private profile has no
- * history. A click opens the page as a new tab in the current space
- * (⌘-click: in the background).
+ * The history of profile `profile` in place of the sidebar: the current
+ * space's, or one picked (`picked`) in this view or in Settings → Profiles.
+ * Visits by day, newest first. `count` is the number of its visits in the
+ * app's state: the list is asked for again when it changes (a page visited,
+ * a visit removed). Mounted per profile (`key`): another profile shown
+ * starts a new view, without the last one's list or armed "Clear". `badge`
+ * names the profile beside the title; with more than one of the lasting
+ * `profiles` it is a button whose menu shows another one's (`onPick`). A
+ * private profile has no history. A click opens the page as a new tab in
+ * the current space (⌘-click: in the background).
  */
-export function HistoryView({ count, profile, badge, privateProfile, onClose }: { count: number; profile: Id; badge?: ReactNode; privateProfile: boolean; onClose: () => void }) {
+export function HistoryView({ count, profile, picked, badge, profiles, onPick, privateProfile, onClose }: { count: number; profile: Id; picked: boolean; badge?: ReactNode; profiles: Snapshot["profiles"]; onPick: (profile: Id) => void; privateProfile: boolean; onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Visit[] | null>(null);
   // "Clear" asks for a second click before the profile's visits go.
   const [confirming, setConfirming] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null);
   useEffect(() => {
     let cancelled = false;
     const timer = setTimeout(() => {
-      send({ cmd: "history", query }).then((r) => {
+      // Without a pick the app answers for the profile in front, as the view follows it.
+      send({ cmd: "history", query, profile: picked ? profile : undefined }).then((r) => {
         if (!cancelled) setItems(r.items ?? []);
       });
     }, query ? 120 : 0);
@@ -31,7 +37,18 @@ export function HistoryView({ count, profile, badge, privateProfile, onClose }: 
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [query, count]);
+  }, [query, count, picked, profile]);
+  /** The menu of the lasting profiles under the badge: a pick shows that one's history. */
+  const pickProfile = (button: HTMLElement) => {
+    const at = button.getBoundingClientRect();
+    const items: MenuItem[] = profiles.map((p) => ({
+      label: profileName(p),
+      dot: profileColor(profiles, p.id),
+      selected: p.id === profile,
+      onClick: () => onPick(p.id),
+    }));
+    setMenu({ x: at.left, y: at.bottom + 4, items });
+  };
 
   const groups = groupByDay(items ?? [], (it) => it.visited_at);
   const open = (url: string, background: boolean) => send({ cmd: "new_tab", url, background });
@@ -53,7 +70,14 @@ export function HistoryView({ count, profile, badge, privateProfile, onClose }: 
         <button className="ib no-drag" onClick={onClose} title={t("common.back")}><Back /></button>
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span className="font-semibold">{t("library.history.title")}</span>
-          {badge}
+          {badge && profiles.length > 1 ? (
+            <button className="history-profile no-drag" title={t("library.history.pick_profile")} aria-label={t("library.history.pick_profile")} aria-haspopup="menu" onClick={(e) => pickProfile(e.currentTarget)}>
+              {badge}
+              <ChevronDown width={12} height={12} />
+            </button>
+          ) : (
+            badge
+          )}
         </div>
         {count > 0 && (
           <button className="btn sm no-drag" onClick={clear} onBlur={() => setConfirming(false)}>
@@ -98,6 +122,7 @@ export function HistoryView({ count, profile, badge, privateProfile, onClose }: 
         ))}
         {items && items.length === 0 && <div className="px-2 py-6 text-[var(--muted)]">{query ? t("library.history.no_match") : privateProfile ? t("library.history.private") : t("library.history.empty")}</div>}
       </div>
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} takeFocus />}
     </div>
   );
 }

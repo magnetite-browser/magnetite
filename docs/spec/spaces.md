@@ -210,7 +210,9 @@ icons are not cached or saved, only shown while its pages are open
 (`docs/design/security.md`).
 
 Each profile has its own history (`history.md`): the history view and the
-command bar show the visits of the current space's profile.
+command bar show the visits of the current space's profile. A profile's
+page in Settings → Profiles has "Show history", and the history view can
+switch to any lasting profile.
 
 Persistent profiles can be renamed in Settings → Profiles, and deleted there
 once nothing uses them: no space, no favorite, no mini window, and no tab

@@ -141,6 +141,9 @@
       "colour_main_hint": "Choose a color by which to identify this profile, or none to keep it plain.",
       "used_by": "Assignments",
       "used_by_help": "The spaces and favorites assigned to this profile. To change an assignment, select the space or favorite you wish to reassign.",
+      "history": "History",
+      "history_hint": "The pages visited in this profile, in the sidebar.",
+      "show_history": "Show history",
       "delete": "Delete this profile",
       "delete_help": "Deleting this profile will erase all website data recorded in the profile from spaces and favorites previously assigned to it, and all extensions installed in the profile. Deletion is permanent, occurs when Magnetite is next launched, and cannot be undone.\n\nOnly profiles not in use may be deleted. If spaces or favorites are currently assigned, they must be reassigned or independently deleted to enable deletion here.",
       "delete_used": "Only a profile with nothing assigned to it can be deleted."

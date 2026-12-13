@@ -14,7 +14,9 @@
     "remove": "Aus dem Verlauf entfernen",
     "no_match": "Keine passenden Seiten.",
     "empty": "Noch kein Verlauf.",
-    "private": "Seiten in einem privaten Profil hinterlassen keinen Verlauf."
+    "private": "Seiten in einem privaten Profil hinterlassen keinen Verlauf.",
+    "pick_profile": "Den Verlauf eines anderen Profils zeigen",
+    "profile_tip": "Verlauf von {name}"
   },
   "bookmarks": {
     "title": "Lesezeichen",

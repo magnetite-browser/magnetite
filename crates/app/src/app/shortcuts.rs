@@ -206,6 +206,16 @@ impl MagnetiteApp {
         }
     }
 
+    /// Show a library view in the sidebar, bringing the sidebar out first:
+    /// the sidebar page's `view` (`openHistory`, …), called with `arg`.
+    pub(super) fn open_library_view(&self, engine: &Engine, view: &str, arg: &Value) {
+        if !engine.sidebar_visible() {
+            self.handle_shortcut(engine, Shortcut::ToggleSidebar);
+        }
+        engine.focus_sidebar();
+        Self::ui_call(engine, view, arg);
+    }
+
     pub(super) fn handle_shortcut(&self, engine: &Engine, shortcut: Shortcut) {
         match shortcut {
             Shortcut::ToggleDevTools => self.toggle_devtools(engine, None),
@@ -213,17 +223,13 @@ impl MagnetiteApp {
                 self.open_url(engine, "magnetite://ui/settings", false);
             }
             Shortcut::Bookmarks | Shortcut::History | Shortcut::Downloads | Shortcut::Archive => {
-                if !engine.sidebar_visible() {
-                    self.handle_shortcut(engine, Shortcut::ToggleSidebar);
-                }
-                engine.focus_sidebar();
                 let view = match shortcut {
                     Shortcut::Bookmarks => "openBookmarks",
                     Shortcut::History => "openHistory",
                     Shortcut::Downloads => "openDownloads",
                     _ => "openArchive",
                 };
-                Self::ui_call(engine, view, &json!({}));
+                self.open_library_view(engine, view, &json!({}));
             }
             // A peek in front, or the keyboard in the web panel: the page
             // the key is for is not the active tab.
