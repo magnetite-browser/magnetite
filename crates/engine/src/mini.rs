@@ -560,9 +560,11 @@ wrap_panel_delegate! {
         fn preferred_size(&self, _view: Option<&mut View>) -> Size {
             Size { width: 320, height: ROW_HEIGHT }
         }
-        // A theme change resets the row's background: when the row comes
-        // into its window, and when light and dark change places
-        // (`Engine::set_chrome_color`).
+        // A theme change resets the row's background, and that of every
+        // view in it, to the theme's: when the row comes into its window, and
+        // when light and dark change places (`Engine::set_chrome_color`). The
+        // row takes the window's colour; the views in it are see-through
+        // (`see_through`), so it shows behind them.
         fn on_theme_changed(&self, view: Option<&mut View>) {
             if let Some(view) = view {
                 Engine::global().paint_mini_row(self.id, view);
@@ -572,10 +574,22 @@ wrap_panel_delegate! {
     impl PanelDelegate {}
 }
 
+/// Clear the background a theme change gave `view`, one of the row's: the
+/// row's colour shows through it (`RowDelegate::on_theme_changed`).
+fn see_through(view: Option<&mut View>) {
+    if let Some(view) = view {
+        view.set_background_color(0);
+    }
+}
+
 // The address bar's panel: nothing of its own.
 wrap_panel_delegate! {
     struct Bar {}
-    impl ViewDelegate {}
+    impl ViewDelegate {
+        fn on_theme_changed(&self, view: Option<&mut View>) {
+            see_through(view);
+        }
+    }
     impl PanelDelegate {}
 }
 
@@ -586,6 +600,9 @@ wrap_panel_delegate! {
     impl ViewDelegate {
         fn preferred_size(&self, _view: Option<&mut View>) -> Size {
             Size { width: GRIP_WIDTH, height: ROW_HEIGHT }
+        }
+        fn on_theme_changed(&self, view: Option<&mut View>) {
+            see_through(view);
         }
         fn on_layout_changed(&self, view: Option<&mut View>, new_bounds: Option<&Rect>) {
             let (Some(view), Some(bounds)) = (view, new_bounds) else { return };
@@ -667,12 +684,10 @@ wrap_button_delegate! {
         action: Action,
     }
     impl ViewDelegate {
-        // The copy button lies over the address field: it is see-through
-        // (a view's background is reset with the theme).
+        // See-through on the row, and the copy button on the address field
+        // it lies over.
         fn on_theme_changed(&self, view: Option<&mut View>) {
-            if let (Action::Copy, Some(view)) = (self.action, view) {
-                view.set_background_color(0);
-            }
+            see_through(view);
         }
     }
     impl ButtonDelegate {
@@ -699,7 +714,11 @@ wrap_menu_button_delegate! {
     struct SpaceMenuButton {
         id: ContentId,
     }
-    impl ViewDelegate {}
+    impl ViewDelegate {
+        fn on_theme_changed(&self, view: Option<&mut View>) {
+            see_through(view);
+        }
+    }
     impl ButtonDelegate {}
     impl MenuButtonDelegate {
         /// A menu of every space; a pick opens the page there.
