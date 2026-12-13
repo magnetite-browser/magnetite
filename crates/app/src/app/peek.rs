@@ -9,8 +9,9 @@ use crate::url_policy;
 use super::MagnetiteApp;
 
 impl MagnetiteApp {
-    /// Show `url` (from `source`) as a peek over the page, in the opener's
-    /// `context` when there is one, else the active space's profile. It
+    /// Show `url` (from `source`) as a peek over the page, in `context` when
+    /// there is one (the opener's, or a favorite's own profile for a link
+    /// from another app), else the active space's profile. It
     /// replaces the peek on screen and stays with the tab in front.
     pub(super) fn open_peek(
         &self,

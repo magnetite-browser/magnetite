@@ -1132,9 +1132,9 @@ impl MagnetiteApp {
     }
 
     /// Open `url` from `source` as a new Today tab of the active space, in
-    /// the opener's `context` (profile id, `""` the default) when there is
-    /// one, so a page opened from a private or separate profile does not get
-    /// the space's cookies. A private opener's tab goes to the private space
+    /// `context` (profile id, `""` the default) when there is one, so a page
+    /// opened from a private or separate profile does not get the space's
+    /// cookies; for a link from another app, a favorite's own profile. A private opener's tab goes to the private space
     /// instead, and no other one into it (`open_tab_from`). Addresses the
     /// policy refuses are not opened.
     /// Returns the tab's id; internal pages are singletons and return the

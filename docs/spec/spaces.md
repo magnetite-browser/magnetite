@@ -388,7 +388,7 @@ the space beside it comes to the front for the link.
   opens as the setting says: as a new tab in the space in front, a peek
   over it, or a mini window. The site is the registrable domain of the
   favorite's address, as its lock has it; of several such favorites the
-  first in the sidebar counts. A favorite of the main profile, of a
+  first that shows in the space in front counts, else the first of all. A favorite of the main profile, of a
   space's profile or of a private one changes nothing.
 - A rule whose space is gone does nothing, and a less exact rule that fits
   counts in its place; Settings marks it until another space is chosen or

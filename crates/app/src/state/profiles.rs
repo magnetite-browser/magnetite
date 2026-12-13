@@ -261,8 +261,10 @@ impl AppState {
     /// The profile a link from another app to `url` runs in when no rule
     /// fits it (Settings → Links): that of the first favorite on its site
     /// (the registrable domain of the favorite's address, as its lock has
-    /// it) whose profile is its own, a lasting one that no space uses. A
-    /// favorite of the main profile or of a space's keeps no logins apart.
+    /// it) whose profile is its own, a lasting one that no space uses; one
+    /// that shows in the active space first (`favorite_shows`), as the
+    /// sidebar lists them there. A favorite of the main profile or of a
+    /// space's keeps no logins apart.
     pub fn favorite_profile_for(&self, url: &str) -> Option<&str> {
         let site = |u: &str| host_of(u).map(|h| registrable_domain(&h));
         let wanted = site(url)?;
@@ -271,13 +273,17 @@ impl AppState {
                 .any(|p| p.id == id && !p.is_default && !p.ephemeral && !p.isolated)
                 && !self.sidebar.spaces.iter().any(|sp| sp.profile_id == id)
         };
-        (self.sidebar.favorites.iter())
+        let fitting: Vec<&magnetite_core::Favorite> = (self.sidebar.favorites.iter())
             .filter(|f| own(&f.profile_id))
-            .find(|f| {
+            .filter(|f| {
                 site(f.tab.home_url.as_deref().unwrap_or(&f.tab.url)).as_deref()
                     == Some(wanted.as_str())
             })
-            .map(|f| f.profile_id.as_str())
+            .collect();
+        let shown = |f: &&&magnetite_core::Favorite| {
+            self.sidebar.favorite_shows(&f.tab, &self.active_space)
+        };
+        (fitting.iter().find(shown).or_else(|| fitting.first())).map(|f| f.profile_id.as_str())
     }
 
     /// Whether something runs in a profile: a space, a favorite, a tab
@@ -920,5 +926,27 @@ mod tests {
         assert_eq!(s.favorite_profile_for("https://mail.example.com/"), None);
         assert_eq!(s.favorite_profile_for("https://bank.example/"), None);
         assert_eq!(s.favorite_profile_for("mailto:someone@reddit.com"), None);
+
+        // Two of one site: the one that shows in the space in front counts.
+        s.sidebar.profiles.push(profile("reddit-work", false));
+        let front = s.active_space.clone();
+        s.sidebar.spaces.push(Space {
+            id: "elsewhere".into(),
+            ..s.sidebar.spaces[0].clone()
+        });
+        s.sidebar.favorites[3].tab.only_in = vec!["elsewhere".into()];
+        let mut work = favorite("reddit-work", "https://www.reddit.com/");
+        work.tab.only_in = vec![front];
+        s.sidebar.favorites.push(work);
+        assert_eq!(
+            s.favorite_profile_for("https://www.reddit.com/"),
+            Some("reddit-work")
+        );
+        // Shown nowhere in front: the first of all still counts.
+        s.sidebar.favorites[4].tab.only_in = vec!["elsewhere".into()];
+        assert_eq!(
+            s.favorite_profile_for("https://www.reddit.com/"),
+            Some("reddit")
+        );
     }
 }

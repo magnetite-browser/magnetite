@@ -9,8 +9,9 @@ use crate::url_policy;
 use super::{LinkVariant, MagnetiteApp};
 
 impl MagnetiteApp {
-    /// Open `url` (from `source`) in a new mini window: in the opener's
-    /// `context` when a page asked, else in the profile of `space`, the one
+    /// Open `url` (from `source`) in a new mini window: in `context` when
+    /// there is one (the opener's, or a favorite's own profile for a link
+    /// from another app), else in the profile of `space`, the one
     /// a rule names for its site, which "Open in" then keeps it in, else in
     /// the active space's profile, as a peek would.
     pub(super) fn open_mini(

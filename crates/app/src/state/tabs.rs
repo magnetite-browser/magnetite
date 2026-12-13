@@ -319,8 +319,9 @@ impl AppState {
         Some(self.keep_page(page, &space))
     }
 
-    /// A new Today tab for `url`, opened by a page of profile `opener`
-    /// (none: by the user or another app) while the active space is in
+    /// A new Today tab for `url`, opened by a page of profile `opener` (or a
+    /// link from another app to a favorite's site, in its own profile; none:
+    /// by the user or another app) while the active space is in
     /// front. The tab runs in the opener's profile and stays on its side of
     /// the private space's border (`keep_space`): a private page's tab goes
     /// to the private space, also when another space is in front. None for

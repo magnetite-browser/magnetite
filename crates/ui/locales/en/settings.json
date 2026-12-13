@@ -220,7 +220,7 @@
       "rules": {
         "label": "Links to these sites open in their own space or tab",
         "hint": "A link from another app to a site listed here gets its space's profile, or an isolated one, and opens as set above: a new tab opens in the rule's space, an isolated one in the space in front.",
-        "hint_help": "A mini window opened for a space offers \"Open in\" that space. A rule for an isolated tab counts for the links you click in pages too, unless the page is on that site already. A site stands for its subdomains; github.com/acme is only that part of GitHub. The most exact rule counts. Without a rule, a link to the site of a favorite with a profile of its own runs in that profile.",
+        "hint_help": "A mini window opened for a space offers \"Open in\" that space. A rule for an isolated tab counts for the links you click in pages too, unless the page is on that site already. A site stands for its subdomains; github.com/acme is only that part of GitHub. The most exact rule counts. Without a rule, a link from another app to the site of a favorite whose profile no space uses runs in that profile.",
         "site": "Site",
         "opens_in": "opens in",
         "choose_space": "a space…",

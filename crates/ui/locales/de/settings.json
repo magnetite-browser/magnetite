@@ -220,7 +220,7 @@
       "rules": {
         "label": "Links zu diesen Websites öffnen sich in einem eigenen Space oder Tab",
         "hint": "Ein Link aus einer anderen App zu einer dieser Websites bekommt das Profil ihres Spaces oder ein isoliertes und öffnet sich wie oben eingestellt: Ein neuer Tab öffnet sich im Space der Regel, ein isolierter im Space im Vordergrund.",
-        "hint_help": "Ein Mini-Fenster, das für einen Space aufgeht, bietet „In … öffnen“ für diesen Space an. Eine Regel für einen isolierten Tab gilt auch für Links, die du auf Webseiten anklickst, außer die Seite ist schon auf dieser Website. Eine Website schließt ihre Subdomains ein; github.com/acme steht nur für diesen Teil von GitHub. Treffen mehrere Regeln zu, gilt die genaueste. Ohne Regel läuft ein Link zur Website eines Favoriten mit eigenem Profil in diesem Profil.",
+        "hint_help": "Ein Mini-Fenster, das für einen Space aufgeht, bietet „In … öffnen“ für diesen Space an. Eine Regel für einen isolierten Tab gilt auch für Links, die du auf Webseiten anklickst, außer die Seite ist schon auf dieser Website. Eine Website schließt ihre Subdomains ein; github.com/acme steht nur für diesen Teil von GitHub. Treffen mehrere Regeln zu, gilt die genaueste. Ohne Regel läuft ein Link aus einer anderen App zur Website eines Favoriten, dessen Profil kein Space nutzt, in diesem Profil.",
         "site": "Website",
         "opens_in": "öffnet sich in",
         "choose_space": "einem Space …",

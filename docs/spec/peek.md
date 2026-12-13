@@ -29,8 +29,9 @@ it as a tab, or put it beside the current tab in split view.
   window" (the default, `mini-window.md`), "a new tab" and "a peek window".
 - A rule can send the links to a site to a space of their own: as peeks
   they open over that space, which comes to the front, in its profile; a
-  rule for "an isolated tab" gives the peek an isolated profile of its own
-  (`spaces.md`, "Links from other apps").
+  rule for "an isolated tab" gives the peek an isolated profile of its own,
+  and a link to the site of a favorite with a profile of its own runs in
+  that profile (`spaces.md`, "Links from other apps").
 - An address Magnetite does not open from that source, such as
   `javascript:` or `data:`, opens nothing.
 

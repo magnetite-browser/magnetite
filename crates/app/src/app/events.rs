@@ -777,7 +777,8 @@ impl MagnetiteApp {
 
     /// Open `urls` as links from another app: as macOS hands them over,
     /// following the setting for links from outside, those to a site with
-    /// a rule in the rule's space or isolated. There is one peek, and
+    /// a rule in the rule's space or isolated, those to a favorite's site
+    /// in its own profile. There is one peek, and
     /// opening it closes the one before: of several addresses the last gets
     /// it, the others become background tabs.
     pub(super) fn open_from_other_app(&self, engine: &Engine, urls: Vec<String>) {
