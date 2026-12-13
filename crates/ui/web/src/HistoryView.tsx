@@ -52,7 +52,8 @@ export function HistoryView({ count, profile, picked, badge, profiles, onPick, p
   };
 
   const groups = groupByDay(items ?? [], (it) => it.visited_at);
-  const open = (url: string, background: boolean) => send({ cmd: "new_tab", url, background });
+  // A chosen profile's visit opens in that profile, so a favorite's page keeps its logins.
+  const open = (url: string, background: boolean) => send({ cmd: "new_tab", url, background, profile: picked ? profile : undefined });
   /** Forget one visit; the list follows without asking again. */
   const remove = (id: string) =>
     send({ cmd: "remove_history", id }).then(() => setItems((list) => list?.filter((it) => it.id !== id) ?? null));

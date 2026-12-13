@@ -51,13 +51,16 @@ title, as beside the space's name in the sidebar, and is a button: its menu
 lists the lasting profiles, and choosing one shows that profile's history.
 A profile chosen there or in Settings stays until the view closes, whatever
 space comes to the front; one deleted meanwhile gives way to the space's. A click opens the page as
-a new Today tab in the current space (`Cmd`+click: in the background). The
+a new Today tab in the current space (`Cmd`+click: in the background), in
+the profile shown when one was chosen, so a favorite's page keeps its
+logins. The
 × on a row removes that visit. "Clear" at the top asks "Clear for this
 profile?"; a second click removes all visits of the profile shown, and
 leaves the other profiles' alone. Another profile coming in front, by a
 space switch, drops a "Clear" that waits for its second click, and the
 search with it. In a space of a private profile, and in the private space,
-the view is empty and says that such pages leave no history.
+the view is empty and says that such pages leave no history, until a
+lasting profile is chosen.
 
 The command bar finds the visits of the current space's profile too, below
 tabs and bookmarks, and completes the start of a visited site's host
@@ -98,9 +101,6 @@ be read is started over. It is never synced and not part of `state.json`.
 
 - Removing all visits of one site.
 - Import of another browser's history.
-- Showing the history of a profile that only favorites use: its visits are
-  kept, counted in Settings and deleted with the profile, but no space
-  shows them.
 
 Code: `crates/app/src/state/history.rs`, `crates/app/src/state/search.rs`,
 `crates/app/src/state/profiles.rs` (`delete_profile`),

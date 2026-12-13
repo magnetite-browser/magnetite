@@ -661,7 +661,8 @@ export type Command =
   | { cmd: "close_tabs"; ids: Id[] }
   /** The tabs chosen together in this sidebar (`selection.ts`): the key that closes a tab closes them. */
   | { cmd: "select_tabs"; ids: Id[] }
-  | { cmd: "new_tab"; url: string; background?: boolean; split?: boolean; side?: Side }
+  /** `profile`: the tab runs in that profile, not the space's (a visit of a profile chosen in the history view). */
+  | { cmd: "new_tab"; url: string; background?: boolean; split?: boolean; side?: Side; profile?: Id }
   | { cmd: "navigate"; url: string }
   | { cmd: "go_back" }
   | { cmd: "open_extension"; id: string }
@@ -772,7 +773,7 @@ export type Command =
   | { cmd: "remove_archived"; id: Id }
   | { cmd: "archive"; query?: string }
   | { cmd: "search"; query: string }
-  /** The visits of the current space's profile. */
+  /** The visits of `profile`, else of the current space's profile. */
   | { cmd: "history"; query?: string; profile?: Id }
   | { cmd: "remove_history"; id: Id }
   /** Forget the visits of the profile the history view shows (its id, "": the default profile); `all`: of every profile (Settings). */

@@ -281,6 +281,10 @@ pub(super) enum UiCommand {
         /// …on this side (default right).
         #[serde(default)]
         side: Option<Side>,
+        /// Run in this profile, not the space's: a visit of a profile
+        /// chosen in the history view. An unknown one is ignored.
+        #[serde(default)]
+        profile: Option<String>,
     },
     /// Open `url` (typed input) as a new isolated tab of the space in front.
     NewIsolatedTab {
@@ -1590,9 +1594,13 @@ impl MagnetiteApp {
                 }
             }
             UiCommand::NewTab {
-                url, background, ..
+                url,
+                background,
+                profile,
+                ..
             } => {
-                self.open_url(engine, &url, background);
+                let user = url_policy::Source::User;
+                self.open_url_from(engine, &url, background, user, profile.as_deref());
             }
             // In the private space, whose tabs are isolated each, and for
             // what is no web page (Magnetite's own run in the default
