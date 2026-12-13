@@ -208,10 +208,14 @@ switches between two views:
   The filter beside them shows only the entries whose key or value contains
   the text, in any case (a string by its text, without quotes or escapes),
   with the matching part marked, and the objects and arrays around them;
-  "Nothing matches" when none do. An object with such an entry of its own
-  shows all its entries, so a matching record can be read whole: an object
-  or array in it that holds no match is folded and shows everything when
-  opened; one that holds a match is filtered too.
+  "Nothing matches" when none do. An object or array whose key matches
+  shows everything in it. An object of up to 50 entries in which a key, or
+  a value that is no object or array, matches shows all its entries, so a
+  matching record can be read whole: an object or array in it that holds no
+  match is folded, and once opened shows everything as the tree without a
+  filter does; one that holds a match is filtered, unless its own key
+  matches. A bigger object, such as a map keyed by id or name, shows only
+  the entries that match or hold a match, so they stay in view.
 - **Raw:** the document's text. "Pretty print" indents it, numbers still as
   written.
 
