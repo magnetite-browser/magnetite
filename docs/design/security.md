@@ -23,9 +23,9 @@ name.
   the sidebar into a page that receives the user's tabs.
 - UI pages get no bookkeeping they do not need (`for_ui` in `app.rs`: sync
   versions, Chromium pins seen).
-- The quick search (`Cmd+Option+N`) is the command bar page in a window of
-  its own, with the same rules as every overlay: our UI only, the same
-  commands as the command bar. What it opens goes through `open_mini` as
+- The quick search (its keys, from any app) is the command bar page in a
+  window of its own, with the same rules as every overlay: our UI only,
+  the same commands as the command bar. What it opens goes through `open_mini` as
   typed input (`url_policy::Source::User`), checked like any, and so does
   what is typed into a mini window's address field (`mini_navigate`). The
   field is a native text field of the window, not a page. A mini

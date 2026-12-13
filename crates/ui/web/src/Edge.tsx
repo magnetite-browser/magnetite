@@ -5,6 +5,8 @@ import { send } from "./bridge";
 const SETTLE = 300;
 /** At most one arrival per this many ms while the pointer moves over the strip. */
 const AGAIN = 400;
+/** `magnetite://ui/edge?top`: this page is the strip along the window's top edge, for the top bar that hides itself. */
+const TOP = new URLSearchParams(location.search).has("top");
 
 /**
  * The window's edge on the sidebar's side while the sidebar is hidden, under
@@ -16,6 +18,9 @@ const AGAIN = 400;
  * keyboard (`Engine::touch_float_sidebar`). Nothing to see: the window is
  * see-through where the CEF can do it, else in the colour the frame had
  * when it was made (`edge.rs`).
+ *
+ * With `?top` it is the strip along the window's top edge while the top bar
+ * hides itself, and brings the floating top bar out the same way.
  */
 export function Edge() {
   // The page's own background (index.css) would cover what lies under it.
@@ -45,14 +50,14 @@ export function Edge() {
     const now = performance.now();
     if (e.pointerType === "touch" || now - shownAt.current < SETTLE || now - sentAt.current < AGAIN) return;
     sentAt.current = now;
-    send({ cmd: "sidebar_edge", inside: true });
+    send({ cmd: "sidebar_edge", inside: true, top: TOP });
   };
   const leave = (e: React.PointerEvent) => {
     if (e.pointerType === "touch") return;
     // Back at once, the pointer counts at once.
     sentAt.current = -AGAIN;
-    send({ cmd: "sidebar_edge", inside: false });
+    send({ cmd: "sidebar_edge", inside: false, top: TOP });
   };
-  const press = (e: React.PointerEvent) => send({ cmd: "float_sidebar", show: true, touch: e.pointerType === "touch" });
+  const press = (e: React.PointerEvent) => send({ cmd: TOP ? "float_top_bar" : "float_sidebar", show: true, touch: e.pointerType === "touch" });
   return <div className="edge-zone" onPointerEnter={arrive} onPointerMove={arrive} onPointerLeave={leave} onPointerDown={press} />;
 }

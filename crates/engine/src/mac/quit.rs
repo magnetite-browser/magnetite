@@ -1,7 +1,8 @@
 //! Cmd+Q quits on the second press. The first one shows a hint in the middle
 //! of the screen and counts for `AGAIN_WITHIN`; one stray press, next to
-//! Cmd+W, then ends nothing. Quit chosen in a menu (ours or the Dock's)
-//! quits at once.
+//! Cmd+W, then ends nothing. With "Ask before quitting" off (Settings →
+//! General) the first press quits. Quit chosen in a menu (ours or the
+//! Dock's) quits at once.
 
 use super::{borderless_window, fade, plain_box};
 use crate::engine::Engine;
@@ -9,6 +10,7 @@ use objc2::{MainThreadMarker, MainThreadOnly, msg_send, rc::Retained};
 use objc2_app_kit::{NSApp, NSEventType, NSScreen, NSTextField, NSWindow};
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use std::cell::{Cell, RefCell};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 /// How long after the first press a second one quits, and the hint shows.
@@ -20,14 +22,24 @@ const HEIGHT: f64 = 48.0;
 const RADIUS: f64 = 14.0;
 const PADDING: f64 = 22.0;
 
+/// Whether Cmd+Q asks for a second press; on until the settings say.
+static ASK: AtomicBool = AtomicBool::new(true);
+
 thread_local! {
     static FIRST_PRESS: Cell<Option<Instant>> = const { Cell::new(None) };
     static HINT_WINDOW: RefCell<Option<Retained<NSWindow>>> = const { RefCell::new(None) };
 }
 
+/// Turn the second press of Cmd+Q on or off (`Engine::set_ask_before_quitting`).
+pub fn set_ask_before_quitting(on: bool) {
+    ASK.store(on, Ordering::Relaxed);
+}
+
 /// Whether the `terminate:` being handled may quit: always when it comes
-/// from a menu, and from the keyboard on the second press. The first press
-/// shows the hint instead.
+/// from a menu, from the keyboard on the first press when the setting is
+/// off, else on the second press. The first press shows the hint instead.
+/// Held keys never quit, so a ⌘Q held a moment too long in another app does
+/// not quit Magnetite once it comes to the front.
 pub(super) fn confirmed(mtm: MainThreadMarker) -> bool {
     let Some(event) = NSApp(mtm).currentEvent() else {
         return true;
@@ -44,6 +56,9 @@ pub(super) fn confirmed(mtm: MainThreadMarker) -> bool {
     // Held keys: neither a second press nor a new first one.
     if event.isARepeat() {
         return false;
+    }
+    if !ASK.load(Ordering::Relaxed) {
+        return true;
     }
     let now = Instant::now();
     if second_press(FIRST_PRESS.replace(Some(now)), now) {

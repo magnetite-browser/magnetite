@@ -103,8 +103,9 @@ pub enum Shortcut {
     /// Menu bar, `Cmd+Shift+B`: save the active tab's page to the bookmarks
     /// of its space (the page may claim the key).
     BookmarkPage,
-    /// `Cmd+Option+N`, system-wide or from the menu bar: the quick search,
-    /// whose pick opens in a mini window.
+    /// The quick search's keys, system-wide (`Action::QuickSearch`), or
+    /// File → New Mini Window: the quick search, whose pick opens in a mini
+    /// window.
     NewMini,
 }
 
@@ -225,9 +226,10 @@ pub enum Side {
 }
 
 /// Where an extension asked for the tab it opens (`chrome.tabs.create`'s
-/// `index` and `pinned`; `EngineEvent::ExtensionTabOpened`). To Chromium
-/// every page is a window holding one tab, so an index in a page's window
-/// puts the tab before that page (0) or after it (1 and up).
+/// `index` and `pinned`; `EngineEvent::ExtensionTabOpened`). Every page is
+/// a Chromium window holding one tab: Magnetite's CEF names the index as
+/// the page now there, which the tab goes before (0), or for an index past
+/// the last tab the last page, which it goes after (1).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ExtensionTabPlace {
     /// The page the tab goes beside; none: no index asked for.
@@ -376,6 +378,14 @@ pub enum EngineEvent {
     /// [`crate::Engine::set_third_party_cookies_blocked`], which sets every
     /// profile alike.
     ThirdPartyCookiesChanged(bool),
+    /// Page `id` may need third-party cookies, which are blocked: another
+    /// site refused it something its held-back cookies were meant for
+    /// (`cookie_sites.rs`). `site` is the page's site; allow it with
+    /// [`crate::Engine::set_cross_site_cookie_sites`].
+    CrossSiteCookiesWanted {
+        id: ContentId,
+        site: String,
+    },
     /// A download started, moved on (about every percent), finished or failed.
     Download(DownloadReport),
     /// A page asks for a permission; answer with
@@ -484,6 +494,18 @@ pub enum EngineEvent {
     ExtensionActivatedTab {
         id: ContentId,
     },
+    /// An extension moves the tab of page `id` (`chrome.tabs.move`): right
+    /// before or after the tab of page `beside`, and into the window that
+    /// page is in when that is another one; or, with `new_window`, to a
+    /// new window (`chrome.windows.create` with a tab). The delegate places
+    /// it, then says `Engine::finish_tab_move(request)`, also when it
+    /// moved nothing.
+    ExtensionMovedTab {
+        id: ContentId,
+        beside: Option<(ContentId, Side)>,
+        new_window: bool,
+        request: i32,
+    },
     Shortcut {
         from: Option<ContentId>,
         shortcut: Shortcut,
@@ -495,7 +517,7 @@ pub enum EngineEvent {
         argv: Vec<String>,
         cwd: Option<std::path::PathBuf>,
     },
-    /// The user asked to quit (Quit in a menu, the second Cmd+Q, SIGTERM;
+    /// The user asked to quit (Quit in a menu, Cmd+Q, SIGTERM;
     /// on Linux and Windows also closing the last window). The delegate
     /// should save state and call [`crate::Engine::quit`].
     QuitRequested,
@@ -551,6 +573,7 @@ impl EngineEvent {
             Self::ExtensionPinsChanged => "ExtensionPinsChanged",
             Self::AutofillChanged(_) => "AutofillChanged",
             Self::ThirdPartyCookiesChanged(_) => "ThirdPartyCookiesChanged",
+            Self::CrossSiteCookiesWanted { .. } => "CrossSiteCookiesWanted",
             Self::Download(_) => "Download",
             Self::PermissionPrompt(_) => "PermissionPrompt",
             Self::PermissionPromptClosed { .. } => "PermissionPromptClosed",
@@ -564,6 +587,7 @@ impl EngineEvent {
             Self::ExtensionPinnedTab { .. } => "ExtensionPinnedTab",
             Self::ExtensionRemovedTab { .. } => "ExtensionRemovedTab",
             Self::ExtensionActivatedTab { .. } => "ExtensionActivatedTab",
+            Self::ExtensionMovedTab { .. } => "ExtensionMovedTab",
             Self::Shortcut { .. } => "Shortcut",
             Self::Relaunched { .. } => "Relaunched",
             Self::QuitRequested => "QuitRequested",

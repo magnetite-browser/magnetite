@@ -17,14 +17,16 @@
     "open_as_tab": "Open as tab (Ctrl+O)",
     "open_as_tab_mac": "Open as tab (⌘O)",
     "split": "Open in split view",
-    "open_link": "Open Link in Peek"
+    "open_link": "Open Link in Peek",
+    "open_image": "Open Image in Peek"
   },
   "isolated": {
     "open_link": "Open Link in Isolated Tab"
   },
   "page_menu": {
     "search_for": "Search {engine} for “{text}”",
-    "copy_link_text": "Copy Link Text"
+    "copy_link_text": "Copy Link Text",
+    "open_image_new_window": "Open Image in New Window"
   },
   "panel": {
     "close": "Close the panel"
@@ -58,7 +60,6 @@
     "taken": {
       "keep_peek": "Keep a peek as a tab",
       "quit": "Quit",
-      "quick_search": "Quick search from anywhere",
       "app_switcher": "the system's app switcher",
       "system_search": "the system's search",
       "close_window": "closing the window",

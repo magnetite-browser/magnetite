@@ -1,5 +1,7 @@
 //! The hover zone along the frame's edge on the sidebar's side that slides
-//! the floating sidebar out while the docked one is hidden (`floatbar.rs`).
+//! the floating sidebar out while the docked one is hidden (`floatbar.rs`),
+//! and the one along its top edge for the top bar that hides itself
+//! (`floattop.rs`).
 //!
 //! As on Windows, a timer on the main thread looks where the pointer is.
 //! Nothing lies over the zone, so a page under it keeps the pointer and its
@@ -16,18 +18,18 @@ use objc2_foundation::{NSPoint, NSRect};
 use super::root_window;
 use crate::SidebarSide;
 use crate::engine::{Engine, WindowId};
+use crate::floatbar::{HoverEdge, Strip};
 
 /// How often the pointer is looked at: quick enough to feel immediate.
 const EVERY_MS: i64 = 80;
 
-/// Window `win`'s zone: its frame's window, the zone's width and distance
-/// from the frame's top in points, and the frame's edge it is at.
+/// Window `win`'s zone at `edge`: its frame's window and where in it the
+/// zone lies.
 struct Zone {
     win: WindowId,
+    edge: HoverEdge,
     frame: Weak<NSWindow>,
-    width: i32,
-    top: i32,
-    side: SidebarSide,
+    strip: Strip,
     /// The pointer was in the zone at the last look: the engine hears when
     /// it comes in and when it goes (`Engine::pointer_at_edge`), not at
     /// every look.
@@ -39,28 +41,28 @@ thread_local! {
     static LOOKING: Cell<bool> = const { Cell::new(false) };
 }
 
-/// Watch the edge at `side` of window `win`'s frame, the window whose
-/// content view is `frame_handle`: `width` points wide and from `top` points
-/// below the frame's top edge down (`Some((width, top, side))`), or stop
-/// watching it (`None`).
-pub fn set_edge_zone(
+/// Watch the zone at `edge` of window `win`'s frame, the window whose
+/// content view is `frame_handle`: at `strip` in it, or stop watching it
+/// (`None`).
+pub(crate) fn set_edge_zone(
     win: WindowId,
     frame_handle: cef::sys::cef_window_handle_t,
-    zone: Option<(i32, i32, SidebarSide)>,
+    edge: HoverEdge,
+    strip: Option<Strip>,
 ) {
     let frame = (MainThreadMarker::new().is_some() && !frame_handle.is_null())
         // SAFETY: CEF hands us the frame's live content NSView; main thread.
         .then(|| unsafe { &*frame_handle.cast::<NSView>() })
         .and_then(NSView::window);
     let watching = ZONES.with_borrow_mut(|zones| {
-        let before = (zones.iter().position(|z| z.win == win)).map(|at| zones.swap_remove(at));
-        if let (Some((width, top, side)), Some(frame)) = (zone, frame) {
+        let before = (zones.iter().position(|z| z.win == win && z.edge == edge))
+            .map(|at| zones.swap_remove(at));
+        if let (Some(strip), Some(frame)) = (strip, frame) {
             zones.push(Zone {
                 win,
+                edge,
                 frame: Weak::from_retained(&frame),
-                width,
-                top,
-                side,
+                strip,
                 inside: before.is_some_and(|z| z.inside),
             });
         }
@@ -71,10 +73,13 @@ pub fn set_edge_zone(
     }
 }
 
-/// Whether the pointer is in window `win`'s zone now, as the next look
-/// would find it.
-pub fn pointer_in_edge_zone(win: WindowId) -> bool {
-    ZONES.with_borrow(|zones| zones.iter().find(|z| z.win == win).is_some_and(pointer_in))
+/// Whether the pointer is in window `win`'s zone at `edge` now, as the next
+/// look would find it.
+pub(crate) fn pointer_in_edge_zone(win: WindowId, edge: HoverEdge) -> bool {
+    ZONES.with_borrow(|zones| {
+        let zone = zones.iter().find(|z| z.win == win && z.edge == edge);
+        zone.is_some_and(pointer_in)
+    })
 }
 
 /// One look at the pointer; again in `EVERY_MS` while a zone is watched.
@@ -86,16 +91,16 @@ fn look() {
         for zone in zones.iter_mut() {
             let inside = pointer_in(zone);
             if inside != std::mem::replace(&mut zone.inside, inside) {
-                moved.push((zone.win, inside));
+                moved.push((zone.win, zone.edge, inside));
             }
         }
         // Leaving first: the engine waits in one zone at a time.
-        moved.sort_by_key(|&(_, inside)| inside);
+        moved.sort_by_key(|&(_, _, inside)| inside);
         moved
     });
     let engine = Engine::global();
-    for (win, inside) in moved {
-        engine.in_window(win, || engine.pointer_at_edge(inside));
+    for (win, edge, inside) in moved {
+        engine.in_window(win, || engine.pointer_at_edge(edge, inside));
     }
     if ZONES.with_borrow(Vec::is_empty) {
         LOOKING.set(false);
@@ -116,7 +121,7 @@ fn pointer_in(zone: &Zone) -> bool {
         return false;
     }
     let at = NSEvent::mouseLocation();
-    if !in_zone(at, frame.frame(), zone.width, zone.top, zone.side) {
+    if !in_zone(at, frame.frame(), zone.strip) {
         return false;
     }
     let under = NSWindow::windowNumberAtPoint_belowWindowWithWindowNumber(at, 0, mtm);
@@ -125,24 +130,34 @@ fn pointer_in(zone: &Zone) -> bool {
         .is_some_and(|window| root_window(&window) == frame)
 }
 
-/// Whether the point `at` is in the strip `width` points wide along the
-/// edge at `side` of `frame`, from `top` points below its top edge down.
-/// AppKit's screen coordinates: y grows upwards.
-fn in_zone(at: NSPoint, frame: NSRect, width: i32, top: i32, side: SidebarSide) -> bool {
+/// Whether the point `at` is in `strip` of `frame`. AppKit's screen
+/// coordinates: y grows upwards.
+fn in_zone(at: NSPoint, frame: NSRect, strip: Strip) -> bool {
     let (left, right) = (frame.origin.x, frame.origin.x + frame.size.width);
     let (bottom, above) = (frame.origin.y, frame.origin.y + frame.size.height);
-    let across = match side {
-        SidebarSide::Left => left..left + f64::from(width),
-        SidebarSide::Right => right - f64::from(width)..right,
+    let (across, down) = match strip {
+        Strip::Side { width, top, side } => {
+            let across = match side {
+                SidebarSide::Left => left..left + f64::from(width),
+                SidebarSide::Right => right - f64::from(width)..right,
+            };
+            (across, bottom..above - f64::from(top))
+        }
+        Strip::Top { height } => (left..right, above - f64::from(height)..above),
     };
-    across.contains(&at.x) && (bottom..above - f64::from(top)).contains(&at.y)
+    across.contains(&at.x) && down.contains(&at.y)
 }
 
 #[cfg(test)]
 mod tests {
     use super::in_zone;
-    use crate::SidebarSide::{Left, Right};
+    use crate::SidebarSide::{self, Left, Right};
+    use crate::floatbar::Strip;
     use objc2_foundation::{NSPoint, NSRect, NSSize};
+
+    const fn side(width: i32, top: i32, side: SidebarSide) -> Strip {
+        Strip::Side { width, top, side }
+    }
 
     /// A frame 800 by 600 points whose bottom left corner is at (100, 50).
     fn frame() -> NSRect {
@@ -151,7 +166,7 @@ mod tests {
 
     #[test]
     fn the_zone_is_the_left_edge_below_the_top_row() {
-        let inside = |x, y| in_zone(NSPoint::new(x, y), frame(), 8, 40, Left);
+        let inside = |x, y| in_zone(NSPoint::new(x, y), frame(), side(8, 40, Left));
         assert!(inside(100.0, 300.0));
         assert!(inside(107.5, 50.0));
         // Just below the top row, which is at the frame's upper end.
@@ -165,7 +180,7 @@ mod tests {
 
     #[test]
     fn with_the_sidebar_on_the_right_the_zone_is_the_right_edge() {
-        let inside = |x, y| in_zone(NSPoint::new(x, y), frame(), 8, 40, Right);
+        let inside = |x, y| in_zone(NSPoint::new(x, y), frame(), side(8, 40, Right));
         assert!(inside(892.0, 300.0));
         assert!(inside(899.5, 50.0));
         // Beside it, right of the frame, the left edge.
@@ -176,12 +191,25 @@ mod tests {
 
     #[test]
     fn a_wider_zone_reaches_further_into_the_window() {
-        let inside = |x, width| in_zone(NSPoint::new(x, 300.0), frame(), width, 0, Left);
+        let inside = |x, width| in_zone(NSPoint::new(x, 300.0), frame(), side(width, 0, Left));
         assert!(!inside(120.0, 8));
         assert!(inside(120.0, 50));
         assert!(!inside(150.0, 50));
         // One point: the pointer has to touch the edge.
         assert!(inside(100.5, 1));
         assert!(!inside(101.0, 1));
+    }
+
+    #[test]
+    fn the_top_zone_is_the_top_edge_across_the_frame() {
+        let inside = |x, y| in_zone(NSPoint::new(x, y), frame(), Strip::Top { height: 8 });
+        // The frame's upper end is at 650.
+        assert!(inside(100.0, 649.5));
+        assert!(inside(899.5, 642.0));
+        // Below it, above the frame, beside the frame.
+        assert!(!inside(500.0, 641.5));
+        assert!(!inside(500.0, 650.0));
+        assert!(!inside(99.5, 645.0));
+        assert!(!inside(900.0, 645.0));
     }
 }

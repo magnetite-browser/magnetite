@@ -6,7 +6,10 @@
 // A translation may leave texts out (they show in English); that is only
 // counted. It fails on what would show wrongly: a key English does not
 // have, a placeholder or tag English's text does not have (or the other
-// way round), a plural form the language does not use.
+// way round), a tag closed wrongly or not at all, a plural form the
+// language does not use, a {more} where no "More about this" link goes or
+// whose `_help` text the language left empty. {more} may differ between
+// languages: it places that link, and each language says where.
 //
 //   node scripts/locales.mjs            check and write the type
 //   node scripts/locales.mjs --missing  also list what each translation leaves out
@@ -50,13 +53,44 @@ function pluralForm(key) {
   return at > 0 && PLURAL_FORMS.includes(form) ? [key.slice(0, at), form] : [key, null];
 }
 
-/** The `{placeholders}` and `<tags>` of a text, sorted; without `{count}` if `count` is false. */
+/** The `{placeholders}` and `<tags>` (`<b>`, `<link:website>`) of a text, sorted; without `{more}`, and without `{count}` if `count` is false. */
 function marks(text, count = true) {
   const names = new Set();
   for (const m of text.matchAll(/\{(\w+)\}/g)) names.add(`{${m[1]}}`);
-  for (const m of text.matchAll(/<(\w+)>/g)) names.add(`<${m[1]}>`);
+  for (const m of text.matchAll(/<(\w+(?::\w+)?)>/g)) names.add(`<${m[1]}>`);
+  names.delete("{more}");
   if (!count) names.delete("{count}");
   return [...names].sort().join(" ");
+}
+
+/** A key without its plural form, if it is a form of a plural text: `tabs_one` → `tabs`. */
+function textKey(key) {
+  const [base, form] = pluralForm(key);
+  return form && pluralBases.has(base) ? base : key;
+}
+
+/** What is wrong with a text's `{more}`: it places the "More about this" link of a hint or intro with a `_help` text, once. */
+function moreProblem(key, text) {
+  const count = text.split("{more}").length - 1;
+  if (count === 0) return null;
+  const base = textKey(key);
+  if (!/(hint|intro)$/.test(base) || !english.has(`${base}_help`)) return "has {more}, but only a hint or intro with a _help text has that link";
+  return count > 1 ? "has {more} more than once" : null;
+}
+
+/** What is wrong with a text's tags: each `<tag>` or `<tag:name>` closed by `</tag>`, in order. As `rich` reads them. */
+function tagProblem(text) {
+  const open = [];
+  for (const token of text.split(/(<\/?\w+(?::\w+)?>)/)) {
+    const opens = /^<(\w+)(?::\w+)?>$/.exec(token)?.[1];
+    const closes = /^<\/(\w+(?::\w+)?)>$/.exec(token)?.[1];
+    if (opens) open.push(opens);
+    else if (closes !== undefined) {
+      const at = open.pop();
+      if (closes !== at) return at ? `closes <${at}> with </${closes}>, not </${at}>` : `has </${closes}> with nothing open`;
+    }
+  }
+  return open.length ? `leaves <${open.at(-1)}> open` : null;
 }
 
 const english = flatten(readLanguage("en"), "", new Map(), "en");
@@ -67,6 +101,10 @@ const pluralBases = new Set();
 for (const key of english.keys()) {
   const [base, form] = pluralForm(key);
   if (form === "other") pluralBases.add(base);
+}
+for (const [key, text] of english) {
+  const problem = moreProblem(key, text) ?? tagProblem(text);
+  if (problem) errors.push(`en: ${key} ${problem}`);
 }
 for (const base of pluralBases) {
   if (!english.has(`${base}_one`)) errors.push(`en: ${base}_one is missing (a plural text needs _one and _other)`);
@@ -99,7 +137,18 @@ for (const tag of readdirSync(LOCALES, { withFileTypes: true }).filter((d) => d.
       // A plural form may leave out the number ("Ein Tab").
       const plural = form && pluralBases.has(base);
       if (marks(text, !plural) !== marks(theirs, !plural)) errors.push(`${tag}: ${key}: has ${marks(text) || "no placeholders"}, English has ${marks(theirs) || "none"}`);
+      const problem = moreProblem(key, text) ?? tagProblem(text);
+      if (problem) errors.push(`${tag}: ${key} ${problem}`);
     }
+  }
+  // An empty `_help` has no "More about this" link for a {more} to place:
+  // it would leave its brackets. The line may be English's, shown for a
+  // text the language leaves out.
+  for (const [key, text] of texts) {
+    if (text !== "" || !key.endsWith("_help")) continue;
+    const line = key.slice(0, -"_help".length);
+    const forms = [line, ...PLURAL_FORMS.map((f) => `${line}_${f}`)];
+    if (forms.some((k) => (texts.get(k) ?? english.get(k) ?? "").includes("{more}"))) errors.push(`${tag}: ${key} is empty, but ${line} places it with {more}`);
   }
   // A plural text counts as translated when it has the forms the language uses.
   const missing = [];

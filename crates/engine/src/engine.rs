@@ -103,6 +103,9 @@ pub(crate) struct WindowState {
     /// The developer bar shows above this window's pages
     /// (`set_dev_bar_visible`).
     pub dev_bar_visible: bool,
+    /// The cookie bar shows above this window's pages
+    /// (`set_cookie_bar_visible`).
+    pub cookie_bar_visible: bool,
     /// The split view's dividers as last laid out (`update_dividers`),
     /// shown together with the docked DevTools' ones (`show_dividers`).
     pub split_dividers: Vec<magnetite_core::split::Divider>,
@@ -110,6 +113,13 @@ pub(crate) struct WindowState {
     pub chrome_color: u32,
     /// The sidebar floating over the pages while the docked one is hidden.
     pub float_bar: Option<crate::floatbar::FloatBar>,
+    /// The top bar floating over the pages while it hides itself
+    /// (`floattop.rs`).
+    pub float_top: Option<crate::floattop::FloatTop>,
+    /// The window over the hidden top bar's hover zone, under Wayland
+    /// (`edge.rs`).
+    #[cfg(target_os = "linux")]
+    pub top_edge: Option<crate::edge::EdgeWindow>,
     /// The window over the hidden sidebar's hover zone, under Wayland
     /// (`edge.rs`).
     #[cfg(target_os = "linux")]
@@ -159,9 +169,13 @@ impl WindowState {
             sidebar_drag: Vec::new(),
             top_bar_drag: Vec::new(),
             dev_bar_visible: false,
+            cookie_bar_visible: false,
             split_dividers: Vec::new(),
             focused_pane: None,
             float_bar: None,
+            float_top: None,
+            #[cfg(target_os = "linux")]
+            top_edge: None,
             #[cfg(target_os = "linux")]
             edge: None,
             accent_color: 0xFF78_82FF,
@@ -227,6 +241,8 @@ pub(crate) struct Inner {
     /// Pages whose tab is pinned in Chromium, as told to it or heard from
     /// it (`pinning.rs`). Kept for a page that has no browser yet, too.
     pub pinned: HashSet<ContentId>,
+    /// The places of the pages among the tabs (`tab_order.rs`).
+    pub tab_order: crate::tab_order::TabOrder,
     /// Which tabs pages capture (`tabshare.rs`).
     pub shares: crate::tabshare::Shares,
     /// Pages shown as on a phone (`set_mobile_view`). Kept here for the
@@ -259,6 +275,10 @@ pub(crate) struct Inner {
     pub extension_new_tabs: bool,
     /// The top bar is on (`set_top_bar_visible`).
     pub top_bar_visible: bool,
+    /// The top bar hides itself while it is on, and floats over the pages
+    /// when the pointer comes to the window's top edge
+    /// (`set_top_bar_auto_hide`).
+    pub top_bar_auto_hide: bool,
     /// When the frame around the pages shows (`set_page_frame`).
     pub page_frame: crate::PageFrame,
     /// Where DevTools open, and the docked ones per page.
@@ -312,10 +332,18 @@ pub(crate) struct Inner {
     /// The hover zone's width in points, 0 for the window's own
     /// (`set_hover_distance`).
     pub hover_distance: u32,
+    /// The height of the top bar's hover zone in points, 0 for the window's
+    /// own (`set_top_bar_hover_distance`).
+    pub top_hover_distance: u32,
+    /// The floating sidebar and top bar slide out before they hide
+    /// (`set_float_animations`).
+    pub float_animations: bool,
     /// In which window's hover zone the pointer rests and since when, while
     /// that window's floating sidebar waits for the hover delay
     /// (`pointer_at_edge`).
     pub edge_arrived: Option<(WindowId, std::time::Instant)>,
+    /// The same for the hover zone of the top bar that hides itself.
+    pub top_arrived: Option<(WindowId, std::time::Instant)>,
     /// Installed extensions per profile (`extensions.rs`).
     pub extensions: crate::extensions::ExtensionCache,
     /// The sites whose pages the system's engine shows (`system.rs`).
@@ -403,6 +431,7 @@ impl Engine {
                 direct_connections_limited: false,
                 muted: HashSet::new(),
                 pinned: HashSet::new(),
+                tab_order: crate::tab_order::TabOrder::default(),
                 shares: crate::tabshare::Shares::default(),
                 mobile: HashSet::new(),
                 ui_reloads: HashMap::new(),
@@ -415,6 +444,7 @@ impl Engine {
                 chrome_toolbar: config.chrome_toolbar,
                 extension_new_tabs: false,
                 top_bar_visible: false,
+                top_bar_auto_hide: false,
                 page_frame: crate::PageFrame::default(),
                 devtools_dock: crate::DevToolsDock::default(),
                 docked: HashMap::new(),
@@ -437,7 +467,10 @@ impl Engine {
                 sidebar_side: crate::SidebarSide::default(),
                 hover_delay_ms: 0,
                 hover_distance: 0,
+                top_hover_distance: 0,
+                float_animations: true,
                 edge_arrived: None,
+                top_arrived: None,
                 extensions: crate::extensions::ExtensionCache::default(),
                 system_sites: Vec::new(),
                 next_serial: 0,
@@ -549,13 +582,19 @@ impl Engine {
         } else {
             self.docked_sidebar_browser()
         };
-        // The top bar holds the address row while it is on.
-        let top_bar = self
-            .top_bar_visible()
-            .then(|| self.top_bar_browser())
-            .flatten();
+        // The top bar holds the address row while it is on: the floating
+        // one while the bar hides itself, also while it is hidden (a key
+        // that opens one of its pop-ups slides it out).
+        let top_bar = if self.top_bar_docked() {
+            self.top_bar_browser()
+        } else if self.top_bar_hides() {
+            self.float_top_bar_browser()
+        } else {
+            None
+        };
         let dev_bar = self.dev_bar_browser();
-        for frame in [browser, top_bar, dev_bar]
+        let cookie_bar = self.cookie_bar_browser();
+        for frame in [browser, top_bar, dev_bar, cookie_bar]
             .into_iter()
             .flatten()
             .filter_map(|b| b.main_frame())
@@ -578,7 +617,9 @@ impl Engine {
             self.docked_sidebar_browser(),
             self.float_sidebar_browser(),
             self.top_bar_browser(),
+            self.float_top_bar_browser(),
             self.dev_bar_browser(),
+            self.cookie_bar_browser(),
             self.empty_browser(),
             overlay,
             strip,
@@ -632,6 +673,14 @@ impl Engine {
             .frame
             .as_ref()
             .and_then(|f| f.dev_bar_browser.clone())
+    }
+
+    pub(crate) fn cookie_bar_browser(&self) -> Option<Browser> {
+        self.lock()
+            .win
+            .frame
+            .as_ref()
+            .and_then(|f| f.cookie_bar_browser.clone())
     }
 
     /// The browser a dialog of the system's opens over: the sidebar's.
@@ -693,6 +742,15 @@ impl Engine {
 
     pub fn is_quitting(&self) -> bool {
         self.lock().quitting
+    }
+
+    /// Make `Cmd+Q` quit on the second press only, or on the first (macOS,
+    /// `mac/quit.rs`). Magnetite has no quit key of its own elsewhere.
+    pub fn set_ask_before_quitting(&self, on: bool) {
+        #[cfg(target_os = "macos")]
+        crate::mac::set_ask_before_quitting(on);
+        #[cfg(not(target_os = "macos"))]
+        let _ = on;
     }
 
     /// Toggle Chrome's toolbar row for content windows created from now on.
@@ -1001,6 +1059,11 @@ pub(crate) fn prepare_context(ctx: &RequestContext) -> bool {
         crate::trace("cannot set the third-party cookie preference");
     }
     crate::cookies::watch(ctx);
+    // And the sites allowed them all the same. Also none: a profile may
+    // still hold sites since taken off.
+    if !crate::cookie_sites::apply(ctx) {
+        crate::trace("cannot set the sites allowed cross-site cookies");
+    }
     // Direct connections as the user's settings have them. Also when they
     // are not limited: a profile may still hold the limit.
     let limited = Engine::global().lock().direct_connections_limited;

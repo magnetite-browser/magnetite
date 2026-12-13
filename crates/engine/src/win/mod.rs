@@ -1,6 +1,7 @@
 //! Windows-only window looks: rounded corners through the Desktop Window
 //! Manager (DWM) for floating windows, and a window region for pages.
 
+use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -17,7 +18,7 @@ pub(crate) mod webview2;
 
 pub use default_browser::{handles, open_default_apps};
 pub use dividers::{DividerKey, put_panel_grip_below, set_dividers};
-pub use edge::{pointer_in_edge_zone, set_edge_zone};
+pub(crate) use edge::{pointer_in_edge_zone, set_edge_zone};
 pub use hotkey::set_quick_search_hotkey;
 pub use layers::{hide_peek_backdrop, set_focus_ring, show_peek_backdrop};
 pub use running::{installer_ready, mark_running};
@@ -40,6 +41,148 @@ unsafe extern "system" {
     fn GetWindowRect(hwnd: *mut c_void, rect: *mut [i32; 4]) -> i32;
     fn GetDpiForWindow(hwnd: *mut c_void) -> u32;
     fn SetWindowRgn(hwnd: *mut c_void, region: *mut c_void, redraw: i32) -> i32;
+    fn ReleaseCapture() -> i32;
+    fn PostMessageW(hwnd: *mut c_void, message: u32, wparam: usize, lparam: isize) -> i32;
+    fn SetWindowsHookExW(
+        id: i32,
+        hook: unsafe extern "system" fn(i32, usize, isize) -> isize,
+        module: *mut c_void,
+        thread: u32,
+    ) -> *mut c_void;
+    fn GetActiveWindow() -> *mut c_void;
+    fn CallNextHookEx(hook: *mut c_void, code: i32, wparam: usize, lparam: isize) -> isize;
+}
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn GetCurrentThreadId() -> u32;
+}
+
+const WH_CBT: i32 = 5;
+/// The CBT hook's codes for "a window is being made", "… is about to be
+/// destroyed" and "… is about to become the active one".
+const HCBT_CREATEWND: i32 = 3;
+const HCBT_DESTROYWND: i32 = 4;
+const HCBT_ACTIVATE: i32 = 5;
+
+/// The start of what the CBT hook gets with `HCBT_ACTIVATE`
+/// (`CBTACTIVATESTRUCT`). Its `hWndActive`, which follows, names the window
+/// being activated, not the one that had the keyboard.
+#[repr(C)]
+struct CbtActivate {
+    /// Nonzero: a click activates the window.
+    mouse: i32,
+}
+
+thread_local! {
+    /// The windows `keep_inactive` keeps from becoming the active one.
+    static QUIET: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
+    /// Whether this thread has the hook `refuse_activation`.
+    static HOOKED: Cell<bool> = const { Cell::new(false) };
+    /// Whether windows made now are kept inactive from the start
+    /// (`create_inactive`).
+    static CREATING: Cell<bool> = const { Cell::new(false) };
+}
+
+unsafe extern "system" fn refuse_activation(code: i32, wparam: usize, lparam: isize) -> isize {
+    match code {
+        HCBT_ACTIVATE if QUIET.with_borrow(|q| q.contains(&wparam)) => {
+            // SAFETY: with HCBT_ACTIVATE, `lparam` points to a CBTACTIVATESTRUCT.
+            let info = unsafe { &*(lparam as *const CbtActivate) };
+            if info.mouse == 0 {
+                // Nonzero: the window is not activated.
+                return 1;
+            }
+            // A click chose it.
+            QUIET.with_borrow_mut(|q| q.retain(|&w| w != wparam));
+        }
+        HCBT_CREATEWND if CREATING.get() => quiet(wparam),
+        // A new window may get its handle.
+        HCBT_DESTROYWND => QUIET.with_borrow_mut(|q| q.retain(|&w| w != wparam)),
+        _ => {}
+    }
+    // SAFETY: passes the call on, as every hook procedure must.
+    unsafe { CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam) }
+}
+
+/// Set `refuse_activation` for this thread, once: it stays while the
+/// thread runs.
+fn hook_this_thread() {
+    if HOOKED.get() {
+        return;
+    }
+    // SAFETY: a hook for this thread only.
+    let hook = unsafe {
+        SetWindowsHookExW(
+            WH_CBT,
+            refuse_activation,
+            std::ptr::null_mut(),
+            GetCurrentThreadId(),
+        )
+    };
+    HOOKED.set(!hook.is_null());
+}
+
+fn quiet(hwnd: usize) {
+    QUIET.with_borrow_mut(|q| {
+        if !q.contains(&hwnd) {
+            q.push(hwnd);
+        }
+    });
+}
+
+/// Keep the window `handle`, about to be shown, from becoming the active
+/// window: the keyboard stays where it is. Views activates every window it
+/// shows normally, and CEF has no inactive show; a new window is also
+/// activated while it is made (`create_inactive`). So a hook on this thread
+/// refuses activations until a click activates the window, or
+/// `let_activate` lets it. Nothing changes for the window that has the
+/// keyboard.
+pub fn keep_inactive(handle: cef::sys::cef_window_handle_t) {
+    let hwnd = handle.0.cast::<c_void>();
+    // SAFETY: a plain read for this thread, which owns the window.
+    if hwnd.is_null() || unsafe { GetActiveWindow() } == hwnd {
+        return;
+    }
+    hook_this_thread();
+    quiet(hwnd as usize);
+}
+
+/// Run `create`, which makes a window, keeping it from becoming the active
+/// one from the start (`keep_inactive`): it would take the keyboard while
+/// it is made, before it is shown or even when it stays hidden. Windows
+/// made with it (of its page) are kept too, which is all the same for them.
+pub fn create_inactive(create: impl FnOnce()) {
+    hook_this_thread();
+    CREATING.set(true);
+    create();
+    CREATING.set(false);
+}
+
+/// Let the window `handle` become the active one again (`keep_inactive`):
+/// before it is activated on purpose.
+pub fn let_activate(handle: cef::sys::cef_window_handle_t) {
+    let hwnd = handle.0 as usize;
+    QUIET.with_borrow_mut(|q| q.retain(|&w| w != hwnd));
+}
+
+const WM_NCLBUTTONDOWN: u32 = 0x00A1;
+/// The hit test's answer for a title bar.
+const HTCAPTION: usize = 2;
+
+/// Let the pointer that is pressed now move the window `handle`, as a press
+/// on its title bar would: the press went to one of the frame's own windows
+/// over it (the floating top bar), which lets go of the pointer first.
+pub fn drag_window(handle: cef::sys::cef_window_handle_t) {
+    let hwnd = handle.0.cast::<c_void>();
+    if hwnd.is_null() {
+        return;
+    }
+    // SAFETY: plain calls from the UI thread, which owns both windows.
+    unsafe {
+        ReleaseCapture();
+        PostMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0);
+    }
 }
 
 #[link(name = "gdi32")]

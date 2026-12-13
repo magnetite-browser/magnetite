@@ -199,6 +199,10 @@ function TextSample({ from, to }: { from: number; to: number }) {
 
 /** Where the hover distance's slider stands for Auto: the strip beside framed pages, in points (`floatbar.rs`, `EDGE`). */
 const OWN_HOVER_DISTANCE = 8;
+/** Where the top bar's hover distance's slider stands for Auto: the strip above framed pages, in points (`floattop.rs`, `EDGE`). */
+const OWN_TOP_HOVER_DISTANCE = 16;
+/** The tallest hover distance of the top bar, in points: the bar's height (`settings.rs`, `MAX_TOP_HOVER_DISTANCE`). */
+const MAX_TOP_HOVER_DISTANCE = 42;
 /** The widest hover distance, in points (`settings.rs`, `MAX_HOVER_DISTANCE`). */
 const MAX_HOVER_DISTANCE = 50;
 
@@ -292,6 +296,14 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
         <Toggle label={t("settings.appearance.extension_bar.label")} hint={t("settings.appearance.extension_bar.hint")} checked={draft.extension_bar} onChange={(on) => set({ extension_bar: on }, true)} />
       )}
       {draft.top_bar && (
+        <Toggle label={t("settings.appearance.top_bar_auto_hide.label")} hint={t("settings.appearance.top_bar_auto_hide.hint")} checked={draft.top_bar_auto_hide} onChange={(on) => set({ top_bar_auto_hide: on }, true)} />
+      )}
+      {draft.top_bar && draft.top_bar_auto_hide && (
+        <Field side label={t("settings.appearance.top_bar_hover_distance.label")} hint={t("settings.appearance.top_bar_hover_distance.hint")}>
+          <Slider label={t("settings.appearance.top_bar_hover_distance.label")} value={draft.top_bar_hover_distance} min={1} max={MAX_TOP_HOVER_DISTANCE} step={1} unit=" pt" reset={0} rest={{ at: OWN_TOP_HOVER_DISTANCE, text: t("settings.appearance.hover_distance.automatic") }} onChange={(v, now) => (now ? set({ top_bar_hover_distance: v }, true) : preview({ top_bar_hover_distance: v }))} />
+        </Field>
+      )}
+      {draft.top_bar && (
         <Toggle label={t("settings.appearance.slim_sidebar.label")} hint={t("settings.appearance.slim_sidebar.hint")} checked={draft.slim_sidebar} onChange={(on) => set({ slim_sidebar: on }, true)} />
       )}
       {draft.top_bar && draft.slim_sidebar && (
@@ -347,6 +359,7 @@ export function AppearanceSection({ info, update, open }: { info: Info; update: 
           <Slider label={t("settings.appearance.sidebar_width.label")} value={draft.sidebar_width} min={220} max={360} step={4} unit=" pt" reset={264} onChange={(v, now) => (now ? set({ sidebar_width: v }, true) : preview({ sidebar_width: v }))} />
         </Field>
       )}
+      <Toggle label={t("settings.appearance.animations.label")} hint={t("settings.appearance.animations.hint")} checked={draft.animations} onChange={(on) => set({ animations: on }, true)} />
       <Field side label={t("settings.appearance.hover_delay.label")} hint={t("settings.appearance.hover_delay.hint")}>
         <Slider label={t("settings.appearance.hover_delay.label")} value={draft.hover_delay} min={0} max={1000} step={50} unit=" ms" reset={0} onChange={(v, now) => (now ? set({ hover_delay: v }, true) : preview({ hover_delay: v }))} />
       </Field>

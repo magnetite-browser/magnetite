@@ -382,7 +382,13 @@ pub fn install(mtm: MainThreadMarker) {
         S::ClosePrivateSpace,
     );
     b.command(t!("menu.file.new_split"), "=", SHIFT_CMD, S::NewSplit);
-    b.command(t!("menu.file.new_mini"), "n", OPT_CMD, S::NewMini);
+    // The quick search's keys, which the system hands over from every app.
+    b.command(
+        t!("menu.file.new_mini"),
+        " ",
+        OPT_CMD.union(CTRL),
+        S::NewMini,
+    );
     b.command(t!("menu.file.open_location"), "l", CMD, S::FocusAddress);
     b.separator();
     b.command(t!("menu.file.screenshot"), "2", SHIFT_CMD, S::Capture);
@@ -531,6 +537,20 @@ pub fn install(mtm: MainThreadMarker) {
     ITEMS.with(|i| *i.borrow_mut() = b.items);
     TARGET.with(|t| *t.borrow_mut() = Some(target));
     apply_keys();
+}
+
+/// Hide the item of `shortcut`, or show it again. A hidden item keeps its
+/// keys: they act as before where nothing else takes them (no window open).
+pub(crate) fn set_hidden(shortcut: Shortcut, hidden: bool) {
+    let commands = COMMANDS.with(|c| c.borrow().clone());
+    ITEMS.with(|items| {
+        for ((item, ..), command) in items.borrow().iter().zip(commands) {
+            if command == shortcut {
+                item.setHidden(hidden);
+                item.setAllowsKeyEquivalentWhenHidden(true);
+            }
+        }
+    });
 }
 
 /// The character `AppKit` wants as the key equivalent of `combo`'s key.

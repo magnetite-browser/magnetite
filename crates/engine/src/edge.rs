@@ -1,6 +1,8 @@
 //! The hover zone along the frame's edge on the sidebar's side on Linux,
 //! which slides the floating sidebar out while the docked one is hidden
-//! (`floatbar.rs`). The two display systems need different things:
+//! (`floatbar.rs`), and the one along its top edge for the top bar that
+//! hides itself (`floattop.rs`). The two display systems need different
+//! things:
 //!
 //! - X11: as on Windows, a timer looks where the pointer is. Nothing lies
 //!   over the pages, so the window manager has nothing to put in the wrong
@@ -16,10 +18,22 @@ use std::cell::{Cell, RefCell};
 use cef::*;
 
 use crate::client::MagnetiteClient;
-use crate::engine::{Engine, WindowId};
+use crate::engine::{Engine, WindowId, WindowState};
+use crate::floatbar::HoverEdge;
 
-/// The zone's page under Wayland.
+/// The zone's page under Wayland: the sidebar's, and the top bar's.
 const EDGE_URL: &str = "magnetite://ui/edge";
+const TOP_EDGE_URL: &str = "magnetite://ui/edge?top";
+
+impl HoverEdge {
+    /// Where a window keeps the zone's window under Wayland.
+    fn window(self, win: &mut WindowState) -> &mut Option<EdgeWindow> {
+        match self {
+            Self::Sidebar => &mut win.edge,
+            Self::Top => &mut win.top_edge,
+        }
+    }
+}
 /// How often the pointer is looked at under X11: quick enough to feel
 /// immediate, as on Windows.
 const EVERY_MS: i64 = 80;
@@ -28,17 +42,18 @@ const EVERY_MS: i64 = 80;
 /// window); the zone's window leaves them to it.
 const RESIZE_BORDER: i32 = 4;
 
-/// The zone's window and page under Wayland, one per frame.
+/// A zone's window and page under Wayland, one per frame and zone.
 pub(crate) struct EdgeWindow {
     pub window: Option<Window>,
     pub view: BrowserView,
-    /// Where it is to be (screen DIP); none while the docked sidebar shows.
+    /// Where it is to be (screen DIP); none while there is no such zone.
     zone: Option<Rect>,
 }
 
-/// A frame whose zone is watched under X11.
+/// A frame's zone that is watched under X11.
 struct Watched {
     win: WindowId,
+    edge: HoverEdge,
     frame: Window,
     /// Screen DIP.
     zone: Rect,
@@ -54,11 +69,11 @@ thread_local! {
 }
 
 impl Engine {
-    /// Put the current window's hover zone, along the edge of `frame`, at
-    /// `zone` (screen DIP), or remove it (`None`).
-    pub(crate) fn set_edge_zone(&self, frame: &Window, zone: Option<&Rect>) {
+    /// Put the current window's hover zone at `edge`, along that edge of
+    /// `frame`, at `zone` (screen DIP), or remove it (`None`).
+    pub(crate) fn set_edge_zone(&self, frame: &Window, edge: HoverEdge, zone: Option<&Rect>) {
         if crate::cef_app::runs_on_x11() {
-            watch(self.current_window(), frame, zone);
+            watch(self.current_window(), edge, frame, zone);
             return;
         }
         let border = self.resize_border(frame) > 0;
@@ -69,7 +84,7 @@ impl Engine {
                 zone.clone()
             }
         });
-        self.place_edge_window(zone.as_ref());
+        self.place_edge_window(edge, zone.as_ref());
     }
 
     /// How many of `frame`'s outer points the hover zone leaves to the
@@ -94,11 +109,33 @@ impl Engine {
     /// keyboard, which sends that one away anyway (`page_took_keyboard`).
     /// `reshown`: as for `panel_stack::keep_above`.
     pub(crate) fn raise_hidden_sidebar(&self, reshown: bool) {
-        if reshown && !crate::cef_app::runs_on_x11() && self.edge_width() > self.content_inset() {
-            let edge = (self.lock().win.edge.as_ref()).and_then(|e| e.window.clone());
-            if let Some(window) = edge.filter(|w| w.is_visible() != 0) {
-                crate::panel_stack::keep_above(&window, None, true);
+        if reshown && !crate::cef_app::runs_on_x11() {
+            let inset = self.content_inset();
+            let over_pages = [
+                (HoverEdge::Sidebar, self.edge_width() > inset),
+                (HoverEdge::Top, self.top_edge_height() > inset),
+            ];
+            for (edge, _) in over_pages.into_iter().filter(|&(_, over)| over) {
+                let zone =
+                    (edge.window(&mut self.lock().win).as_ref()).and_then(|e| e.window.clone());
+                if let Some(window) = zone.filter(|w| w.is_visible() != 0) {
+                    crate::panel_stack::keep_above(&window, None, true);
+                }
             }
+        }
+        // The floating top bar while it is out, as the floating sidebar below.
+        let top = (self.lock().win.float_top.as_ref())
+            .filter(|f| f.shown)
+            .map(|f| (f.window.clone(), f.touched));
+        match top {
+            Some((_, true)) => self.show_float_top_bar(false),
+            Some((Some(window), false)) => {
+                if reshown && !crate::cef_app::runs_on_x11() {
+                    self.quiet_float_top_bar();
+                }
+                crate::panel_stack::keep_above(&window, self.top_page().as_ref(), reshown);
+            }
+            _ => {}
         }
         let float = (self.lock().win.float_bar.as_ref())
             .filter(|f| f.shown)
@@ -129,6 +166,7 @@ impl Engine {
                     frame
                         .into_iter()
                         .chain(w.float_bar.as_ref().and_then(|f| f.window.clone()))
+                        .chain(w.float_top.as_ref().and_then(|f| f.window.clone()))
                 })
                 .collect();
             let pages = inner.contents.values().filter_map(|c| c.window.clone());
@@ -138,33 +176,41 @@ impl Engine {
         windows.iter().any(|w| w.is_active() != 0)
     }
 
-    /// Whether the pointer is in the current window's zone now, as the next
-    /// look would find it (X11). Under Wayland the zone's page reports the
-    /// pointer leaving as it happens.
-    pub(crate) fn pointer_in_edge_zone(&self) -> bool {
+    /// Whether the pointer is in the current window's zone at `edge` now, as
+    /// the next look would find it (X11). Under Wayland the zone's page
+    /// reports the pointer leaving as it happens.
+    pub(crate) fn pointer_in_edge_zone(&self, edge: HoverEdge) -> bool {
         if !crate::cef_app::runs_on_x11() {
             return true;
         }
         let win = self.current_window();
         let zone = WATCHED.with_borrow(|watched| {
-            (watched.iter().find(|w| w.win == win)).map(|w| (w.frame.clone(), w.zone.clone()))
+            (watched.iter().find(|w| w.win == win && w.edge == edge))
+                .map(|w| (w.frame.clone(), w.zone.clone()))
         });
         zone.is_some_and(|(frame, zone)| pointer_in(&frame, &zone)) && self.ours_active()
     }
 
-    /// Under Wayland: the zone's window at `zone`, or hidden (`None`).
-    fn place_edge_window(&self, zone: Option<&Rect>) {
-        let existing = (self.lock().win.edge.as_mut()).map(|edge| {
-            let before = std::mem::replace(&mut edge.zone, zone.cloned());
-            (edge.window.clone(), before.map_or(0, |b| b.width))
+    /// Under Wayland: the window of the zone at `edge` at `zone`, or hidden
+    /// (`None`).
+    fn place_edge_window(&self, edge: HoverEdge, zone: Option<&Rect>) {
+        let existing = (edge.window(&mut self.lock().win).as_mut()).map(|at| {
+            let before = std::mem::replace(&mut at.zone, zone.cloned());
+            (at.window.clone(), before)
         });
+        // How far the zone reaches into the window.
+        let reach = |zone: &Rect| match edge {
+            HoverEdge::Sidebar => zone.width,
+            HoverEdge::Top => zone.height,
+        };
         match (existing, zone) {
             (Some((Some(window), before)), Some(zone)) => {
                 window.set_bounds(Some(zone));
                 // Grown over the pages (a wider hover distance): shown
                 // again, above them, as `raise_hidden_sidebar` does when a
                 // page is shown; a page above it would keep the pointer.
-                let over_pages = zone.width > before && self.edge_width() > self.content_inset();
+                let before = before.as_ref().map_or(0, reach);
+                let over_pages = reach(zone) > before && reach(zone) > self.content_inset();
                 if window.is_visible() == 0 {
                     window.show();
                 } else if over_pages {
@@ -172,7 +218,7 @@ impl Engine {
                 }
             }
             (Some((Some(window), _)), None) => window.hide(),
-            (None, Some(zone)) => self.create_edge_window(zone),
+            (None, Some(zone)) => self.create_edge_window(edge, zone),
             // Still being made (it shows itself when ready if `zone` still
             // says so), or nothing to hide.
             _ => {}
@@ -182,7 +228,7 @@ impl Engine {
     /// See-through where the CEF in use can do it (`cef_app::clear_pages`),
     /// as macOS's invisible window is; else in the colour the frame has now
     /// (the CEF releases with Wayland support can).
-    fn create_edge_window(&self, zone: &Rect) {
+    fn create_edge_window(&self, edge: HoverEdge, zone: &Rect) {
         let background = if crate::cef_app::clear_pages() {
             crate::cef_app::CLEAR_BACKGROUND
         } else {
@@ -190,7 +236,10 @@ impl Engine {
         };
         let Some(view) = browser_view_create(
             Some(&mut MagnetiteClient::overlay()),
-            Some(&CefString::from(EDGE_URL)),
+            Some(&CefString::from(match edge {
+                HoverEdge::Sidebar => EDGE_URL,
+                HoverEdge::Top => TOP_EDGE_URL,
+            })),
             Some(&BrowserSettings {
                 background_color: background,
                 ..Default::default()
@@ -201,27 +250,28 @@ impl Engine {
         ) else {
             return;
         };
-        self.lock().win.edge = Some(EdgeWindow {
+        *edge.window(&mut self.lock().win) = Some(EdgeWindow {
             window: None,
             view: view.clone(),
             zone: Some(zone.clone()),
         });
-        let mut delegate = EdgeWindowDelegate::new(view, zone.clone(), self.current_window());
+        let mut delegate = EdgeWindowDelegate::new(view, zone.clone(), self.current_window(), edge);
         window_create_top_level(Some(&mut delegate));
     }
 }
 
-/// Watch `frame`'s zone (window `win`) under X11, or stop (`None`). A
-/// pointer already resting in a new zone counts once it leaves and comes
-/// back, as under Wayland (`Edge.tsx`).
-fn watch(win: WindowId, frame: &Window, zone: Option<&Rect>) {
+/// Watch `frame`'s zone at `edge` (window `win`) under X11, or stop
+/// (`None`). A pointer already resting in a new zone counts once it leaves
+/// and comes back, as under Wayland (`Edge.tsx`).
+fn watch(win: WindowId, edge: HoverEdge, frame: &Window, zone: Option<&Rect>) {
     WATCHED.with_borrow_mut(|watched| {
-        let before =
-            (watched.iter().position(|w| w.win == win)).map(|at| watched.swap_remove(at).inside);
+        let before = (watched.iter().position(|w| w.win == win && w.edge == edge))
+            .map(|at| watched.swap_remove(at).inside);
         if let Some(zone) = zone {
             let inside = before.unwrap_or_else(|| pointer_in(frame, zone));
             watched.push(Watched {
                 win,
+                edge,
                 frame: frame.clone(),
                 zone: zone.clone(),
                 inside,
@@ -252,17 +302,17 @@ fn look() {
                 && pointer_in(&w.frame, &w.zone)
                 && *ours.get_or_insert_with(|| engine.ours_active());
             if inside != w.inside {
-                moved.push((w.win, inside));
+                moved.push((w.win, w.edge, inside));
             }
             w.inside = inside;
         }
         // Leaving first: the engine waits in one zone at a time, and the
         // current window may have changed since the last look.
-        moved.sort_by_key(|&(_, inside)| inside);
+        moved.sort_by_key(|&(_, _, inside)| inside);
         moved
     });
-    for (win, inside) in moved {
-        engine.in_window(win, || engine.pointer_at_edge(inside));
+    for (win, edge, inside) in moved {
+        engine.in_window(win, || engine.pointer_at_edge(edge, inside));
     }
     if WATCHED.with_borrow(Vec::is_empty) {
         LOOKING.set(false);
@@ -333,6 +383,7 @@ wrap_window_delegate! {
         view: BrowserView,
         bounds: Rect,
         win: WindowId,
+        edge: HoverEdge,
     }
     impl ViewDelegate {
         // CEF paints a window in the theme's colour after each theme change:
@@ -355,7 +406,7 @@ wrap_window_delegate! {
             let engine = Engine::global();
             let zone = engine.in_window(self.win, || {
                 let mut inner = engine.lock();
-                let edge = inner.win.edge.as_mut()?;
+                let edge = self.edge.window(&mut inner.win).as_mut()?;
                 edge.window = Some(window.clone());
                 edge.zone.clone()
             });
@@ -366,7 +417,7 @@ wrap_window_delegate! {
         }
         fn on_window_destroyed(&self, _window: Option<&mut Window>) {
             let engine = Engine::global();
-            engine.in_window(self.win, || engine.lock().win.edge = None);
+            engine.in_window(self.win, || *self.edge.window(&mut engine.lock().win) = None);
         }
         fn parent_window(
             &self,

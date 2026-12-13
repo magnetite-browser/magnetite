@@ -14,7 +14,7 @@ nothing typed leaves the device before Enter opens an address or a search.
 | `Cmd+Shift+=`, "+" → New Split, the "Add … split…" commands | empty | opens it in a new tab beside the current one (`split-view.md`) |
 | `Cmd+Shift+N`, "+" → New Space | a name | creates the space (`spaces.md`) |
 | "New profile for this space…" or "… for this favorite…" | a name | creates a separate profile and assigns it |
-| `Cmd+Option+N` in any app (the quick search), File → New Mini Window | empty | opens the address or search in a mini window (`mini-window.md`) |
+| The quick search's keys in any app (`Ctrl+Option+Cmd+Space`), File → New Mini Window | empty | opens the address or search in a mini window (`mini-window.md`) |
 | `Cmd+Option+T` (`Ctrl+Shift+E` elsewhere), "+" → New Isolated Tab, File → New Isolated Tab, the command "New isolated tab" | empty | opens the pick in a new isolated tab (`spaces.md`, "Isolated tabs"); a bookmark too, in the space in front; no peek |
 
 Settings → Tabs and archive → "New Tab opens" can make the first row open

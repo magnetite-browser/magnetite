@@ -233,9 +233,11 @@ fn page_script(url: &str) -> String {
 
 /// The handler for a request a browser (`browser`, if any: service workers
 /// have none) is about to make, when the blocker stops or changes it, the
-/// privacy signal goes with it, or it is a page's own document, whose
-/// address loses its tracking parameters (`trackers::strip`, outermost, as
-/// CEF asks only that one about redirects). The
+/// privacy signal goes with it, it is a page's own document, whose address
+/// loses its tracking parameters (`trackers::strip`), or the third-party
+/// cookie block watches it (`cookie_sites::guard`, outermost, as CEF asks
+/// only that one about redirects and answers; it also keeps CEF from
+/// sending cookies past the block for every request with a handler). The
 /// page counts as the source, so a site's own exceptions and the user's
 /// allowed sites hold for everything in it, also its frames; without a
 /// page, the request's initiator. The request for a page's document itself
@@ -247,7 +249,8 @@ pub(crate) fn resource_request_handler(
 ) -> Option<ResourceRequestHandler> {
     let handler = blocking_handler(browser, request, initiator);
     let handler = crate::privacy::with_signal(request, handler);
-    crate::trackers::strip(request, initiator, handler)
+    let handler = crate::trackers::strip(request, initiator, handler);
+    crate::cookie_sites::guard(browser, request, handler)
 }
 
 /// `resource_request_handler` without the privacy signal and without

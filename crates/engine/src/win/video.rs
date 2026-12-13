@@ -154,6 +154,7 @@ fn ours(hwnd: Hwnd) -> bool {
     frames.any(|w| {
         w.frame.as_ref().is_some_and(|f| is(&f.window))
             || (w.float_bar.as_ref()).is_some_and(|f| f.window.as_ref().is_some_and(is))
+            || (w.float_top.as_ref()).is_some_and(|f| f.window.as_ref().is_some_and(is))
     }) || inner.overlay.as_ref().is_some_and(is)
         || inner.notifications.as_ref().is_some_and(is)
         || (inner.contents.values()).any(|c| c.window.as_ref().is_some_and(is))

@@ -296,11 +296,12 @@ impl Engine {
         };
         // CEF makes no view in a context that is not initialised. Not a
         // panic: this also runs inside CEF's callback (`context_ready`).
+        let mut extra_info = crate::tab_order::extra_info(self, id);
         let Some(view) = browser_view_create(
             Some(&mut client),
             Some(&CefString::from(url)),
             Some(&settings),
-            None,
+            extra_info.as_mut(),
             context.as_mut(),
             Some(&mut delegate),
         ) else {
@@ -970,7 +971,8 @@ impl Engine {
         self.page_window(self.top_page_id()?)
     }
 
-    #[cfg(target_os = "linux")]
+    /// The page in front of the current window: the one shown alone or, of
+    /// a split, the pane with the keyboard.
     pub(crate) fn top_page_id(&self) -> Option<ContentId> {
         let inner = self.lock();
         match inner.win.split.as_ref().filter(|t| t.pane_count() > 1) {
@@ -978,8 +980,11 @@ impl Engine {
                 let panes = tree.ids();
                 // The panel itself may have the keyboard: then the pane
                 // that had it last, or the first.
-                (inner.win.last_focused)
-                    .filter(|id| panes.contains(id))
+                #[cfg(target_os = "linux")]
+                let last = inner.win.last_focused;
+                #[cfg(not(target_os = "linux"))]
+                let last = None;
+                last.filter(|id| panes.contains(id))
                     .or(inner.win.focused_pane.filter(|id| panes.contains(id)))
                     .or_else(|| panes.first().copied())
             }
@@ -1596,6 +1601,10 @@ impl Engine {
                         }
                         Some(f) if matches!(&f.dev_bar_view, Some(v) if is(v)) => {
                             f.dev_bar_browser = Some(browser);
+                            return;
+                        }
+                        Some(f) if matches!(&f.cookie_bar_view, Some(v) if is(v)) => {
+                            f.cookie_bar_browser = Some(browser);
                             return;
                         }
                         Some(_) => {}

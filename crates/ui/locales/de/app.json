@@ -17,14 +17,16 @@
     "open_as_tab": "Als Tab öffnen (Strg+O)",
     "open_as_tab_mac": "Als Tab öffnen (⌘O)",
     "split": "In Split View öffnen",
-    "open_link": "Link in Vorschau öffnen"
+    "open_link": "Link in Vorschau öffnen",
+    "open_image": "Bild in Vorschau öffnen"
   },
   "isolated": {
     "open_link": "Link in isoliertem Tab öffnen"
   },
   "page_menu": {
     "search_for": "Mit {engine} nach „{text}“ suchen",
-    "copy_link_text": "Linktext kopieren"
+    "copy_link_text": "Linktext kopieren",
+    "open_image_new_window": "Bild in neuem Fenster öffnen"
   },
   "panel": {
     "close": "Panel schließen"
@@ -58,7 +60,6 @@
     "taken": {
       "keep_peek": "Vorschau als Tab behalten",
       "quit": "Beenden",
-      "quick_search": "Schnellsuche von überall aus",
       "app_switcher": "App-Umschalter des Systems",
       "system_search": "Systemsuche",
       "close_window": "Fenster schließen",

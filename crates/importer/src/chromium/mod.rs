@@ -218,6 +218,7 @@ fn space(
     }
     Ok(Space {
         shortcut: None,
+        auto_archive_hours: None,
         id: ids.next()?,
         title,
         icon: None,

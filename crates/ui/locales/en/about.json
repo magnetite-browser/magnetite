@@ -22,7 +22,7 @@
   "updates": {
     "label": "Updates",
     "idle": "Not checked.",
-    "unavailable": "This build does not update itself as it has no release key. Updates may be obtained from www.magnetitebrowser.org.",
+    "unavailable": "This build does not update itself as it has no release key. Updates may be obtained from <link:website>www.magnetitebrowser.org</link>.",
     "system": "Your system or package manager is controlling updates to Magnetite. Magnetite will offer to restart when a new version is installed.",
     "checking": "Checking…",
     "up_to_date": "Magnetite is up to date. Last checked {when}.",

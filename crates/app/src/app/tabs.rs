@@ -173,6 +173,97 @@ fn extension_tab_spot(
     })
 }
 
+/// Move tab `id` right before or after the row of tab `beside`, as an
+/// extension asks (`chrome.tabs.move`). A favorite stays among the
+/// favorites and a pinned tab among the pinned tabs of its space (in any
+/// folder but a smart one), as Chrome keeps a pinned tab among the pinned
+/// ones; a Today tab goes to the Today tabs of `beside`'s space. Beside that
+/// row when it is in the same list; else at the end of the list nearer to
+/// it. A page of a split view stays with the split.
+fn move_beside(s: &mut AppState, id: &str, beside: &str, side: Side) {
+    let place = |tab: &str| s.sidebar.all_tabs().position(|t| t.id == tab);
+    let (Some(at), Some(near)) = (place(id), place(beside)) else {
+        return;
+    };
+    if id == beside || s.splits.iter().any(|t| t.contains(&id.to_string())) {
+        return;
+    }
+    let to_end = near > at;
+    let after = usize::from(side == Side::After);
+    if s.is_favorite(id) {
+        let favorites = &mut s.sidebar.favorites;
+        let Some(from) = favorites.iter().position(|f| f.tab.id == id) else {
+            return;
+        };
+        let favorite = favorites.remove(from);
+        let to = match favorites.iter().position(|f| f.tab.id == beside) {
+            Some(b) => b + after,
+            None if to_end => favorites.len(),
+            None => 0,
+        };
+        favorites.insert(to, favorite);
+        return;
+    }
+    let Some((Some(own), _)) = s.find_tab(id) else {
+        return;
+    };
+    let spot = if s.is_pinned_tab(id) {
+        let row = s.row_of(own, beside).filter(|row| row != id);
+        // Counted without the tab, which leaves its place first.
+        let mut pinned = own.pinned.clone();
+        magnetite_core::sidebar::remove_from_tree(&mut pinned, id);
+        let (folder, index) = (row.as_deref())
+            .and_then(|row| pinned_position(&pinned, row, None))
+            .map_or_else(
+                || (None, if to_end { pinned.len() } else { 0 }),
+                |(folder, b)| (folder, b + after),
+            );
+        Spot {
+            space: own.id.clone(),
+            section: Section::Pinned,
+            index,
+            folder,
+        }
+    } else {
+        let sp = match s.find_tab(beside) {
+            Some((Some(sp), _)) => sp,
+            _ => own,
+        };
+        let row = s.row_of(sp, beside).filter(|row| row != id);
+        let today: Vec<&str> = (sp.today.iter())
+            .map(|t| t.id.as_str())
+            .filter(|t| *t != id)
+            .collect();
+        let index = match row.and_then(|row| today.iter().position(|t| *t == row)) {
+            Some(b) if side == Side::Before => b,
+            Some(b) => {
+                // A split's other pages, which show no row, stay with its row.
+                let split = s.splits.iter().find(|t| t.contains(&today[b].to_string()));
+                let with_row = |t: &&&str| split.is_some_and(|x| x.contains(&(**t).to_string()));
+                b + 1 + today[b + 1..].iter().take_while(with_row).count()
+            }
+            None if to_end && sp.id == own.id => today.len(),
+            None => 0,
+        };
+        Spot {
+            space: sp.id.clone(),
+            section: Section::Today,
+            index,
+            folder: None,
+        }
+    };
+    // The page keeps its profile, which the extension's window is of: in a
+    // space of another one it gets it as its own, where a move by hand
+    // would give it the space's. One of its own that is gone stays.
+    let profile = s.profile_for_tab(id);
+    move_tab(s, id, &spot.destination());
+    if let Some(p) = profile.filter(|p| s.profile_for_tab(id).as_ref() != Some(p))
+        && let Some(t) = s.find_tab_mut(id).filter(|t| t.profile_id.is_none())
+    {
+        t.profile_id = Some(p);
+    }
+}
+
 /// The folder holding tab `tab` itself in a pinned tree (`folder`, none at
 /// the top level) and its place in that list. A smart folder's tabs are
 /// not looked at: it fills itself.
@@ -566,7 +657,14 @@ impl MagnetiteApp {
             };
             (url, home, profile)
         });
-        let c = engine.create_content(&url, profile.as_ref());
+        // The other pages have their places first: an extension hears of
+        // this one among them.
+        self.tell_tab_order(engine);
+        let place = self.with_state(|s| s.tab_place(tab_id));
+        let c = match place {
+            Some(place) => engine.create_tab_content(&url, profile.as_ref(), place),
+            None => engine.create_content(&url, profile.as_ref()),
+        };
         self.with_state(|s| {
             s.content_to_tab.insert(c, tab_id.to_string());
             let rt = s.runtime.entry(tab_id.to_string()).or_default();
@@ -693,7 +791,7 @@ impl MagnetiteApp {
     /// in its own window" (Settings) in a new window of its own.
     pub(super) fn open_private_space(&self, engine: &Engine) {
         let (open, alone) = self.with_state(|s| {
-            let alone = s.settings.several_windows && s.settings.private_window;
+            let alone = !s.settings.single_window && s.settings.private_window;
             (s.private_space.is_some(), alone)
         });
         if !open && alone {
@@ -1369,8 +1467,8 @@ impl MagnetiteApp {
 
     /// Remove pinned tab `tab_id` from its space: it goes to the archive at
     /// its pinned page (`archive_pinned`) and comes back from there as a
-    /// Today tab. The row's minus and a middle click do this once its page
-    /// is unloaded; the context menu also while it is loaded.
+    /// Today tab. The row's × and a middle click do this once its page is
+    /// unloaded at its pinned page; the context menu also while it is loaded.
     pub(super) fn remove_pinned(&self, engine: &Engine, tab_id: &str) {
         // The row may be out of date: a sync can have made it a favorite.
         if self.with_state(|s| s.is_pinned_tab(tab_id)) {
@@ -1480,6 +1578,68 @@ impl MagnetiteApp {
             Some(tab) => self.set_pinned(engine, &tab, pinned),
             None => self.push_state(engine),
         }
+    }
+
+    /// An extension moved the tab of page `page` (`chrome.tabs.move`,
+    /// `chrome.windows.create` with a tab): it goes beside the tab of page
+    /// `beside` in the sidebar (`move_beside`) and shows in the window that
+    /// page is in, when that is another one. `new_window` gives it a window
+    /// of its own. A tab that cannot go to another window stays where it
+    /// is: with single window mode on, where a page cannot move to another
+    /// window as it is (`Engine::can_move_pages`) rather than load again,
+    /// and in the private space while that has a window of its own.
+    /// Chromium hears the new order with `request`, which ends the
+    /// extension's call.
+    pub(super) fn extension_moved_tab(
+        &self,
+        engine: &Engine,
+        page: ContentId,
+        beside: Option<(ContentId, Side)>,
+        new_window: bool,
+        request: i32,
+    ) {
+        let (tab, next_to, stays) = self.with_state(|s| {
+            let tab_of = |c: &ContentId| s.content_to_tab.get(c).cloned();
+            let next_to = beside.and_then(|(c, side)| Some((tab_of(&c)?, side)));
+            let tab = tab_of(&page);
+            let private_alone = s.private_window().is_some()
+                && tab.as_deref().is_some_and(|t| s.in_private_space(t));
+            (tab, next_to, s.settings.single_window || private_alone)
+        });
+        let stays = stays || !engine.can_move_pages();
+        let here = engine.content_window(page);
+        let to = beside
+            .map(|(c, _)| engine.content_window(c))
+            .filter(|win| *win != here);
+        if let Some(tab) = tab.filter(|_| !(stays && to.is_some())) {
+            let ids = [tab.clone()];
+            let ((), stale) = self.with_state(|s| {
+                moving(s, &ids, |s| {
+                    if let Some((next, side)) = &next_to {
+                        move_beside(s, &tab, next, *side);
+                    }
+                })
+            });
+            // The other window first: Chromium then hears of the new place
+            // and the new window at once, as one move.
+            if new_window && !stays {
+                self.new_window(engine);
+                self.activate_tab(engine, &tab);
+                self.show_moved(engine, &ids, stale);
+            } else {
+                // Seen from the page's window, which the move changed.
+                let stale = std::cell::Cell::new(stale);
+                let show = || {
+                    if let Some(win) = to {
+                        engine.in_window(win, || self.activate_tab(engine, &tab));
+                    }
+                    self.show_moved(engine, &ids, stale.take());
+                };
+                engine.in_window(here, show).unwrap_or_else(show);
+            }
+        }
+        self.tell_tab_order(engine);
+        engine.finish_tab_move(request);
     }
 
     /// Pin tab `id` at the top of its space's pinned tabs, or move it back
@@ -1659,12 +1819,12 @@ impl MagnetiteApp {
     }
 
     /// At start: the windows of the last run besides the first one open
-    /// again where they were, each showing what it showed, if several
-    /// windows are on (Settings); else they are forgotten.
+    /// again where they were, each showing what it showed, unless single
+    /// window mode is on (Settings); then they are forgotten.
     pub(super) fn reopen_windows(&self, engine: &Engine) {
-        let (reopen, on) =
-            self.with_state(|s| (std::mem::take(&mut s.reopen), s.settings.several_windows));
-        if !on {
+        let (reopen, single) =
+            self.with_state(|s| (std::mem::take(&mut s.reopen), s.settings.single_window));
+        if single {
             return;
         }
         for saved in reopen {
@@ -1851,6 +2011,66 @@ mod tests {
         // Not pinned, beside a pinned page: it stays in Today.
         let (today, pinned) = open_extension_tab(Some(("p", After)), false);
         assert_eq!((today[0].as_str(), pinned), ("n", vec!["p".to_string()]));
+    }
+
+    #[test]
+    fn an_extensions_moved_tab_goes_beside_the_tab_it_named_in_its_own_list() {
+        use magnetite_engine::Side::{After, Before};
+        let mut s = state();
+        let today = |s: &AppState| ids(&s.sidebar.spaces[0].today).join(" ");
+        move_beside(&mut s, "a", "c", After);
+        assert_eq!(today(&s), "b c a");
+        move_beside(&mut s, "a", "b", Before);
+        assert_eq!(today(&s), "a b c");
+        // Beside a pinned tab, a Today tab goes to the top of Today.
+        move_beside(&mut s, "c", "p", After);
+        assert_eq!(today(&s), "c a b");
+        // A pinned tab stays pinned: beside a Today tab it goes to the end
+        // of the pinned tabs, the one nearer to it.
+        s.sidebar.spaces[0].pinned.push(SidebarNode::Tab(tab("q")));
+        move_beside(&mut s, "p", "b", Before);
+        let pinned = (s.sidebar.spaces[0]
+            .pinned
+            .iter()
+            .flat_map(SidebarNode::tabs))
+        .map(|t| t.id.as_str())
+        .collect::<Vec<_>>();
+        assert_eq!((pinned, today(&s)), (vec!["q", "p"], "c a b".into()));
+        // And a favorite stays a favorite.
+        crate::state::testing::favorites(&mut s, vec![tab("f1"), tab("f2")]);
+        move_beside(&mut s, "f1", "f2", After);
+        assert_eq!(s.sidebar.favorite_ids_in_order(), ["f2", "f1"]);
+        move_beside(&mut s, "f2", "a", After);
+        assert_eq!(s.sidebar.favorite_ids_in_order(), ["f1", "f2"]);
+    }
+
+    #[test]
+    fn an_extensions_moved_tab_goes_to_the_space_of_the_tab_it_named() {
+        use magnetite_engine::Side::After;
+        let mut s = state();
+        let mut other = s.sidebar.spaces[0].clone();
+        (other.id, other.pinned, other.today) = ("other".into(), vec![], vec![tab("x"), tab("y")]);
+        other.profile_id = "work".into();
+        s.sidebar.spaces.push(other);
+        s.sidebar.profiles.push(magnetite_core::Profile {
+            id: "work".into(),
+            name: "Work".into(),
+            is_default: false,
+            ephemeral: false,
+            isolated: false,
+            color: None,
+            other: magnetite_core::Other::new(),
+        });
+        let own = s.profile_for_tab("b");
+        move_beside(&mut s, "b", "x", After);
+        assert_eq!(ids(&s.sidebar.spaces[0].today), ["a", "c"]);
+        assert_eq!(ids(&s.sidebar.spaces[1].today), ["x", "b", "y"]);
+        // It keeps the profile it runs in: the extension's window is of it.
+        assert_eq!(s.profile_for_tab("b"), own);
+        // A page of a split view stays with the split.
+        assert!(s.split_insert(Some("a"), "c", Side::Right));
+        move_beside(&mut s, "a", "y", After);
+        assert_eq!(ids(&s.sidebar.spaces[0].today), ["a", "c"]);
     }
 
     #[test]

@@ -1,12 +1,13 @@
-// Settings → Shortcuts: every shortcut whose keys can be changed, with the
-// keys it has and who gets them first in a page, the sites that get them
-// all first, and the spaces, each of which can have keys that go to it. "Change" waits for the next key press
-// and saves it.
+// Settings → Shortcuts: every shortcut whose keys can be changed on this
+// system, with the keys it has and who gets them first in a page, the sites
+// that get them all first, and the spaces, each of which can have keys that
+// go to it. "Change" waits for the next key press and saves it.
 import { Field, Group } from "./fields";
 import { useEffect, useRef, useState } from "react";
 import { SpaceIcon } from "../Glyphs";
 import { accentCss, send } from "../bridge";
-import { rich, t } from "../i18n";
+import { t } from "../i18n";
+import { rich } from "../textMarkup";
 import { keysLabel, pressedKeys, SHORTCUT_GROUPS, SHORTCUT_LABEL, type ShortcutAction, type ShortcutFirst } from "./shortcutKeys";
 import type { Info } from "./types";
 import { PickList } from "./PickList";
@@ -97,10 +98,17 @@ export function ShortcutsSection({ info, reload }: { info: Info; reload: () => v
     // `save` is that of the render that started the wait.
   }, [waitingKey]);
 
-  /** Who gets the keys of `action` first in a page; marked while it is not the default. */
+  /** Who gets the keys of `action` first in a page; marked while it is not the default. Keys the system hands over from every app have no such choice. */
   const firstPick = (action: ShortcutAction) => {
     const now = info.shortcuts.find((s) => s.action === action);
     if (!now) return null;
+    if (now.system_wide) {
+      return (
+        <span className="shortcut-first w-[132px] pl-2 text-[12.5px] text-[var(--muted)]" title={t("settings.shortcuts.system_wide_hint")}>
+          {t("settings.shortcuts.system_wide")}
+        </span>
+      );
+    }
     const pick = (first: ShortcutFirst) => void send({ cmd: "set_shortcut_first", action, first }).then(reload);
     return (
       <span className="shortcut-first" title={now.first === "magnetite" ? t("settings.shortcuts.first.magnetite_hint") : t("settings.shortcuts.first.page_hint")} data-changed={now.first !== now.default_first || undefined}>
@@ -124,11 +132,12 @@ export function ShortcutsSection({ info, reload }: { info: Info; reload: () => v
     const now = info.shortcuts.find((s) => s.action === action);
     if (!now) return null;
     const first = now.default_first === "page" ? t("settings.shortcuts.reset.page_first") : t("settings.shortcuts.first.magnetite");
+    const keys = now.default ? keysLabel(now.default) : t("settings.shortcuts.reset.no_keys");
     return (
       <button
         className="btn sm"
         disabled={now.keys === now.default && now.first === now.default_first}
-        title={t("settings.shortcuts.reset.title", { keys: now.default ? keysLabel(now.default) : t("settings.shortcuts.reset.no_keys"), first })}
+        title={now.system_wide ? t("settings.shortcuts.reset.title_keys", { keys }) : t("settings.shortcuts.reset.title", { keys, first })}
         onClick={() => reset(action)}
       >
         {t("common.reset")}
@@ -176,7 +185,8 @@ export function ShortcutsSection({ info, reload }: { info: Info; reload: () => v
     );
   };
 
-  const first = SHORTCUT_GROUPS[0];
+  // The shortcuts this system has, as the app lists them.
+  const groups = SHORTCUT_GROUPS.map((group) => ({ id: group.id, actions: group.actions.filter((a) => info.shortcuts.some((s) => s.action === a)) }));
   // Saved keys count, also those that do nothing here: "Reset all" clears them too.
   const changed = info.shortcuts.some((s) => s.keys !== s.default || s.first !== s.default_first) || info.spaces.some((s) => s.shortcut) || sites.length > 0;
   return (
@@ -200,8 +210,8 @@ export function ShortcutsSection({ info, reload }: { info: Info; reload: () => v
           </ul>
         )}
       </Group>
-      {SHORTCUT_GROUPS.map((group) => (
-        <Group key={group.id} title={t(`settings.shortcuts.groups.${group.id}`)} fold={first === group ? "open" : "closed"} onFold={() => setRecording((now) => { const target = now?.target; return target?.kind === "action" && group.actions.some((a) => a === target.action) ? null : now; })} count={t("settings.shortcuts.commands", { count: group.actions.length })}>
+      {groups.map((group, i) => (
+        <Group key={group.id} title={t(`settings.shortcuts.groups.${group.id}`)} fold={i === 0 ? "open" : "closed"} onFold={() => setRecording((now) => { const target = now?.target; return target?.kind === "action" && group.actions.some((a) => a === target.action) ? null : now; })} count={t("settings.shortcuts.commands", { count: group.actions.length })}>
           <div className="set-list">
             {group.actions.map((action) =>
               row({ kind: "action", action }, action, <span className="min-w-0 flex-1 truncate" data-search-name>{SHORTCUT_LABEL[action]}</span>),

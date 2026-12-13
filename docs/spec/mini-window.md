@@ -10,9 +10,10 @@ a tab.
 | Trigger | Result |
 |---|---|
 | A link from another app | A mini window, while Settings → Links → "Open links from other apps in" says "a mini window" (the default) and no rule names a space for its site (`spaces.md`, "Links from other apps") |
-| `Cmd+Option+N`, in any app | The quick search (below); Enter opens the pick in a mini window |
-| File → New Mini Window (`Cmd+Option+N`) | The same, from Magnetite's menu bar |
+| The quick search's keys (`Ctrl+Option+Cmd+Space`), in any app | The quick search (below); Enter opens the pick in a mini window |
+| File → New Mini Window | The same, from Magnetite's menu bar, which shows the same keys |
 | "Open Link in New Window" in a page's menu | A mini window with that link, in the page's profile |
+| "Open Image in New Window" in a page's menu | A mini window with that image, in the page's profile |
 
 - A new installation opens links from other apps in a mini window; the
   welcome page asks (`first-start.md`). "A new tab in the current space"
@@ -27,22 +28,27 @@ a tab.
 
 ## Quick search
 
-`Cmd+Option+N` opens the command bar (`command-bar.md`) in a window of its
-own: 640 points wide, near the top of the screen with the pointer, above
-other apps' windows. It finds addresses, web search, site search
+The quick search's keys open the command bar (`command-bar.md`) in a
+window of its own: 640 points wide, near the top of the screen with the
+pointer, above other apps' windows. It finds addresses, web search, site search
 (`gh rust`), bookmarks and visited pages; tabs, archived tabs and commands
 are left out. Enter opens the pick in a new mini window. `Shift+Enter` and
 `Cmd+Enter` do the same as Enter here. Esc, or a click into another window,
 closes it; opened from another app and closed without a pick, that app gets
 the keyboard back.
 
-- The key works while another app is in front. The system hands Magnetite
-  this one combination only; no accessibility permission is needed, and no
-  other typing reaches Magnetite. On Windows the key is `Ctrl+Alt+N`.
-- Settings → General → "Quick search from anywhere (⌥⌘N)" turns it on or
-  off; it is on by default. When another app already holds the combination,
-  Magnetite does without it; File → New Mini Window still works while
-  Magnetite is in front.
+- The keys are `Ctrl+Option+Cmd+Space` on macOS and `Ctrl+Alt+Space` on
+  Windows until the user changes them: Settings → Shortcuts → Magnetite →
+  "Quick search (New Mini Window)" (`shortcuts.md`, "Keys from every
+  app"). "Remove" turns the quick search off on this device; the keys are
+  each device's own.
+- The keys work while another app is in front, and in Magnetite's own
+  windows. The system hands Magnetite this one combination only; no
+  accessibility permission is needed, and no other typing reaches
+  Magnetite. Windows refuses keys another program has registered, and
+  Magnetite does without them then. macOS registers them all the same;
+  which app then gets a press is not known. File → New Mini Window works
+  while Magnetite is in front either way.
 
 ## The window
 
@@ -110,18 +116,21 @@ and cache like any tab, and its visits go into its profile's history like
 a tab's (`history.md`); a private profile's leave none. The choice for links from
 other apps is `settings.external_links` (`"tab"`, `"peek"` or `"mini"`) in
 `<data-dir>/state.json`; it syncs between devices (`sync.md`). The quick
-search switch is `settings.quick_search`, this device's own.
+search's keys are saved like a shortcut's (`shortcuts.md`, "Data"), but
+do not sync.
 
 ## Limits
 
 - The link preview at the bottom of the page (`site-controls.md`) and the
   address row's site panel are the main window's: a mini window has
   neither.
-- No system-wide key on Linux.
+- No quick search on Linux: the system hands no keys of other apps over,
+  and Settings does not list it there.
 
 Code: `crates/app/src/app/mini.rs` (`open_mini`, `mini_to_tab`,
 `mini_navigate`, `mini_shortcut`), `events.rs` (`Ask::target`), `crates/app/src/state/tabs.rs`
 (`keep_mini`), `crates/engine/src/mini.rs` (the row, `mini_to_tab`),
 `content.rs` (`create_page`), `overlay.rs` (`open_quick_search`),
-`mac/hotkey.rs`, `menubar.rs`, `crates/ui/web/src/CommandBar.tsx` (`quick`
+`keys.rs` (`apply_system_keys`), `mac/hotkey.rs`, `win/hotkey.rs`,
+`menubar.rs`, `crates/ui/web/src/CommandBar.tsx` (`quick`
 mode). Why the window is kept when it becomes a tab: ADR-0010.

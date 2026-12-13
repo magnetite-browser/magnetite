@@ -165,7 +165,7 @@ pub fn origin_of(url: &str) -> Option<String> {
 }
 
 /// Host of an origin, without the port; an IPv6 address without its brackets.
-fn host_of_origin(origin: &str) -> &str {
+pub(crate) fn host_of_origin(origin: &str) -> &str {
     let host = origin.split_once("://").map_or(origin, |(_, h)| h);
     match host.strip_prefix('[').and_then(|h| h.split_once(']')) {
         Some((address, _)) => address,
@@ -183,6 +183,14 @@ pub fn registrable_domain(host: &str) -> String {
         return host;
     }
     psl::domain_str(&host).map_or_else(|| host.clone(), str::to_string)
+}
+
+/// `host` is a public suffix itself, of the list's own rules (`co.uk`,
+/// `github.io`): no site of its own. A name the list does not know
+/// (`localhost`) is none.
+pub(crate) fn is_public_suffix(host: &str) -> bool {
+    let host = host.trim_end_matches('.').to_ascii_lowercase();
+    psl::suffix(host.as_bytes()).is_some_and(|s| s.is_known() && s.as_bytes() == host.as_bytes())
 }
 
 /// `host` is `domain` or one of its subdomains (a leading dot is ignored).

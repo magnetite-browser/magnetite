@@ -128,10 +128,10 @@
   "general": {
     "windows": {
       "title": "Fenster",
-      "several": {
-        "label": "Mehrere Fenster",
-        "hint": "„Neues Fenster“ öffnet ein weiteres Fenster mit derselben Seitenleiste. Neu und unter macOS und Windows noch nicht getestet.",
-        "hint_help": "Wählst du einen Tab in einem Fenster aus, wechselt er dorthin. Nach einem Neustart öffnen sich die Fenster wieder."
+      "single": {
+        "label": "Ein-Fenster-Modus",
+        "hint": "Alles bleibt in einem Fenster. Die Tastenkombination für „Neues Fenster“ öffnet stattdessen einen neuen Tab.",
+        "hint_help": "Ohne ihn öffnet „Neues Fenster“ ein weiteres Fenster mit derselben Seitenleiste: Wählst du einen Tab in einem Fenster aus, wechselt er dorthin, und nach einem Neustart öffnen sich die Fenster wieder. Fenster, die schon offen sind, bleiben, bis du sie schließt."
       },
       "private_window": {
         "label": "Privater Space im eigenen Fenster",
@@ -144,6 +144,10 @@
       "auto_pip": {
         "label": "Laufende Videos als Bild-in-Bild",
         "hint": "Verlässt du einen Tab mit einem laufenden Video, läuft es in einem schwebenden Bild-in-Bild-Fenster weiter. Kehrst du zurück, wandert es wieder in die Seite."
+      },
+      "ask_before_quitting": {
+        "label": "Vor dem Beenden nachfragen",
+        "hint": "Das erste ⌘Q zeigt nur „Zum Beenden erneut ⌘Q drücken“; erst ein zweites beendet Magnetite. Ist die Option aus, beendet ⌘Q sofort."
       }
     },
     "sidebar": {
@@ -184,13 +188,6 @@
         "not_codes_other": "Nicht gespeichert: {codes} sind keine Sprachcodes.",
         "over_max": "Nicht gespeichert: Es sind höchstens {max} Sprachen möglich.",
         "refused": "Nicht gespeichert: Das hat nicht geklappt. Verlasse das Feld noch einmal, dann versucht Magnetite es erneut."
-      }
-    },
-    "command_bar": {
-      "title": "Befehlsleiste",
-      "quick_search": {
-        "label": "Schnellsuche von überall ({keys})",
-        "hint": "Öffnet die Befehlsleiste über jeder App. Was du dort auswählst, öffnet sich in einem Mini-Fenster. Magnetite empfängt nur diese Tastenkombination, keine anderen Eingaben."
       }
     },
     "first_start": {
@@ -280,7 +277,7 @@
       "hint": "Was Magnetite mit Tabs macht, die du nicht anrührst. Archivierte Tabs lassen sich wieder öffnen, solange das Archiv sie aufbewahrt.",
       "archive_after": {
         "label": "Heute-Tabs archivieren nach",
-        "hint": "Angeheftete Tabs und Favoriten bleiben, wo sie sind."
+        "hint": "Angeheftete Tabs und Favoriten bleiben, wo sie sind. Ein Space kann eine eigene Zeit haben, auf seiner Seite unter „Spaces“."
       },
       "clear_keeps_current": {
         "label": "„Leeren“ behält den aktuellen Tab",
@@ -355,12 +352,12 @@
     },
     "custom": {
       "label": "Eigene Suchadresse",
-      "hint": "%s steht für den Suchbegriff. Die Adresse gilt, sobald sie mit https:// beginnt und %s enthält.",
-      "invalid": "Nicht gespeichert: Die Adresse muss mit https:// beginnen und %s enthalten."
+      "hint": "<code>%s</code> steht für den Suchbegriff. Die Adresse gilt, sobald sie mit <code>https://</code> beginnt und <code>%s</code> enthält.",
+      "invalid": "Nicht gespeichert: Die Adresse muss mit <code>https://</code> beginnen und <code>%s</code> enthalten."
     },
     "sites": {
       "label": "Website-Suche",
-      "hint": "Gib in der Befehlsleiste ein Kürzel und ein Leerzeichen (oder Tab) ein, dann den Suchbegriff: „gh rust“ durchsucht GitHub. In der Adresse steht %s für den Suchbegriff.",
+      "hint": "Gib in der Befehlsleiste ein Kürzel und ein Leerzeichen (oder Tab) ein, dann den Suchbegriff: „gh rust“ durchsucht GitHub. In der Adresse steht <code>%s</code> für den Suchbegriff.",
       "keyword_placeholder": "Kürzel",
       "keyword": "Kürzel",
       "name": "Name",
@@ -455,6 +452,12 @@
         "hint": "Ein Anruf oder eine andere Direktverbindung nimmt den Weg, den der Rest des Browsers standardmäßig nimmt. So erfährt eine Website die Adresse nicht, die dein VPN verbirgt.",
         "hint_help": "Eine Website bekommt auch keine Adresse aus deinem lokalen Netzwerk. Ein VPN, das nur einen Teil deines Datenverkehrs überträgt, hilft hier nicht: Die Verbindung kann daran vorbeilaufen. Ein Anruf zwischen zwei Geräten im selben Netzwerk läuft dann eventuell über einen Vermittlungsserver, was langsamer sein kann. Gilt für alle Profile und für Verbindungen, die ab jetzt aufgebaut werden, nicht für Seiten in der Web-Engine des Systems."
       }
+    },
+    "cookie_sites": {
+      "title": "Websites mit erlaubten Drittanbieter-Cookies",
+      "hint": "Ihre Seiten können die Cookies anderer Websites nutzen; überall sonst bleiben sie blockiert. Erlaubt im Website-Panel oder in der Leiste über einer Seite, die sie zu brauchen scheint.",
+      "none": "Keine.",
+      "block_again": "Wieder blockieren"
     },
     "told": {
       "title": "Was Websites mitgeteilt wird",
@@ -604,6 +607,18 @@
       "medium": "Mittel",
       "large": "Groß"
     },
+    "top_bar_auto_hide": {
+      "label": "Obere Leiste ausblenden",
+      "hint": "Die obere Leiste nimmt über den Seiten keinen Platz ein. Sie gleitet über sie herein, sobald der Mauszeiger an den oberen Fensterrand kommt, und verschwindet, wenn er sie verlässt. Die Verzögerung am Fensterrand weiter unten gilt auch für sie."
+    },
+    "top_bar_hover_distance": {
+      "label": "Auslösebereich der oberen Leiste",
+      "hint": "Wie nah der Mauszeiger dem oberen Fensterrand kommen muss, bis die ausgeblendete obere Leiste hereingleitet. Automatisch sind es 16 Punkte und 10, wo eine Seite bis an den Fensterrand reicht."
+    },
+    "animations": {
+      "label": "Animationen",
+      "hint": "Seitenleiste und obere Leiste gleiten herein und hinaus, Tasten, Menüs und Bereiche bewegen sich. Ausgeschaltet ändert sich alles sofort, wie mit der Systemeinstellung für weniger Bewegung."
+    },
     "slim_sidebar": {
       "label": "Schmale Seitenleiste",
       "hint": "Nur die Symbole von Favoriten, Tabs und Ordnern, damit die Seiten mehr Platz haben. Beim Darüberfahren steht ihr Name da, ein Rechtsklick öffnet ihr Menü daneben."
@@ -654,8 +669,8 @@
       "hint": "Die Seiten nehmen den Rest des Fensters ein."
     },
     "hover_delay": {
-      "label": "Verzögerung der Seitenleiste",
-      "hint": "Wie lange der Mauszeiger am Fensterrand verweilen muss, bis die ausgeblendete Seitenleiste hereingleitet. Mit Verzögerung kannst du den Mauszeiger darüber hinweg zu einem Fenster oder Bildschirm daneben bewegen."
+      "label": "Verzögerung am Fensterrand",
+      "hint": "Wie lange der Mauszeiger am Fensterrand verweilen muss, bis die ausgeblendete Seitenleiste oder obere Leiste hereingleitet. Mit Verzögerung kannst du den Mauszeiger darüber hinweg zu einem Fenster oder Bildschirm daneben bewegen."
     },
     "hover_distance": {
       "label": "Auslösebereich der Seitenleiste",
@@ -708,6 +723,7 @@
       "find_next": "Nächster Treffer",
       "find_previous": "Vorheriger Treffer",
       "print": "Seite drucken",
+      "quick_search": "Schnellsuche (Neues Mini-Fenster)",
       "bookmarks": "Lesezeichen",
       "history": "Verlauf",
       "downloads": "Downloads",
@@ -733,12 +749,15 @@
     },
     "reset": {
       "title": "Zurücksetzen auf {keys}, {first}",
+      "title_keys": "Zurücksetzen auf {keys}",
       "no_keys": "keine Tasten",
       "page_first": "Seite zuerst"
     },
     "go_to_space": "Zu {space} wechseln",
     "the_space": "dem Space",
     "recording": "Neue Tasten drücken · Esc bricht ab",
+    "system_wide": "In jeder App",
+    "system_wide_hint": "Das System gibt diese Tasten in jeder App an Magnetite weiter, auch in Magnetites eigenen Fenstern. Magnetite empfängt nur diese Tastenkombination, keine anderen Eingaben. Die Tasten gelten nur auf diesem Gerät und werden nicht synchronisiert.",
     "unused": "{keys}, hier nicht genutzt",
     "unused_hint": "Diese Tasten sind auf diesem Gerät fest vergeben oder werden schon anderweitig genutzt",
     "no_keys": "Keine Tasten",
@@ -764,7 +783,7 @@
     "reset_all": {
       "label": "Alle Kurzbefehle zurücksetzen",
       "hint": "Geänderte Kurzbefehle werden mit deinen anderen Geräten synchronisiert, die Tasten eines Space zusammen mit dem Space.",
-      "hint_help": "Neu laden, Zurück, Vorwärts, Zoom, die Ziffern zur Auswahl eines Tabs oder Space und die Schnellsuche von überall behalten ihre Tasten.",
+      "hint_help": "Neu laden, Zurück, Vorwärts, Zoom und die Ziffern zur Auswahl eines Tabs oder Space behalten ihre Tasten.",
       "title": "Alle Kurzbefehle erhalten wieder ihre Standardtasten und ihren ursprünglichen Vorrang – auf allen Websites. Spaces haben danach keine eigenen Tasten mehr",
       "button": "Alle zurücksetzen"
     }

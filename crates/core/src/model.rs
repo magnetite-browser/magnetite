@@ -222,6 +222,11 @@ pub struct Space {
     /// a shortcut.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shortcut: Option<String>,
+    /// After how many hours out of sight this space's Today tabs are
+    /// archived, as Settings' `auto_archive_hours` counts them (`u32::MAX`
+    /// for never). None: Settings' time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_archive_hours: Option<u32>,
     #[serde(default)]
     pub pinned: Vec<SidebarNode>,
     #[serde(default)]

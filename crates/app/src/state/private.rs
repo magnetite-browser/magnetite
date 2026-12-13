@@ -166,6 +166,7 @@ impl AppState {
             }),
             profile_id,
             shortcut: None,
+            auto_archive_hours: None,
             pinned: vec![],
             today: vec![],
             bookmarks: vec![],

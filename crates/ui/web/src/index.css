@@ -588,7 +588,9 @@ select.field { appearance: none; -webkit-appearance: none; background-image: lin
 .label { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--secondary); margin-bottom: 6px; display: block; }
 .hint { font-size: 13px; line-height: 18px; color: var(--muted); margin-top: 6px; }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+/* Settings → Appearance → Animations off (`applyAppearance`): the same. */
+:root[data-still] *, :root[data-still] *::before, :root[data-still] *::after { transition: none !important; animation: none !important; }
 
 /* Monochrome icons at rest; colour returns on hover and for the active item. */
 
@@ -636,6 +638,10 @@ select.field { appearance: none; -webkit-appearance: none; background-image: lin
 .btn.ghost:hover:not(:disabled) { color: var(--fg); background: rgb(var(--ink) / 0.06); }
 .link { display: inline-flex; align-items: center; gap: 3px; color: var(--accent); font-size: 11.5px; }
 .link:hover { text-decoration: underline; }
+/* The texts' own markup (textMarkup.tsx): a link to a web page or a setting, and words in code type. */
+.text-link { color: color-mix(in srgb, var(--accent) 75%, var(--fg)); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 2px; }
+.text-link:hover { text-decoration-color: currentColor; }
+.text-code { padding: 0 3px; border-radius: 4px; background: rgb(var(--ink) / 0.08); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
 
 /* settings lists (smart folders, accounts) */
 .list { max-width: 560px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
@@ -664,11 +670,26 @@ button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
 .window-buttons svg .fill { fill: rgba(0, 0, 0, 0.6); stroke: none; }
 .window-buttons:hover svg { opacity: 1; }
 
+/* the floating top bar's contents slide in each time it appears, from the window's top edge;
+   the bar's background stays, as its window does, so no strip of the page behind shows below it */
+[data-float-top] > * { animation: float-in-top 170ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes float-in-top { from { transform: translateY(-12px); opacity: 0.4; } }
+/* and out before its window hides (floating.ts); 140ms is `SLIDE_OUT_MS` in floatbar.rs */
+[data-float-top][data-leaving] > * { animation: float-out-top 140ms ease-in forwards; }
+@keyframes float-out-top { to { transform: translateY(-12px); opacity: 0.4; } }
+/* its window buttons sit where the system's do in the docked bar */
+[data-float-top] .window-buttons { padding: 0 14px 0 6px; }
+
 /* the floating sidebar slides in each time it appears, from its window edge */
 [data-float] { animation: float-in 170ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 [data-float][data-side="right"] { animation-name: float-in-right; }
 @keyframes float-in { from { transform: translateX(-16px); opacity: 0.4; } }
 @keyframes float-in-right { from { transform: translateX(16px); opacity: 0.4; } }
+/* and out before its window hides (floating.ts); 140ms is `SLIDE_OUT_MS` in floatbar.rs */
+[data-float][data-leaving] { animation: float-out 140ms ease-in forwards; }
+[data-float][data-side="right"][data-leaving] { animation-name: float-out-right; }
+@keyframes float-out { to { transform: translateX(-16px); opacity: 0.4; } }
+@keyframes float-out-right { to { transform: translateX(16px); opacity: 0.4; } }
 
 /* Pages that are not loaded: grey icon and text. Loaded pages keep their
    colours and white text; the background marks the selected one. */
@@ -816,6 +837,12 @@ button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
 .set-more { font: inherit; color: var(--secondary); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 2px; white-space: nowrap; }
 .set-more::after { content: attr(data-label); }
 .set-more:hover { color: var(--fg); }
+/* A line that places the link itself, with `{more}`, has none after it. */
+p:has(.set-more[data-placed]) > .set-more-end { display: none; }
+/* A setting a link led to (`<setting:…>`), marked for a moment (SettingsPage). Drawn behind the row's words, clear of the card's round corners; the row stays above the next ones, so its own open list is not under them. */
+[data-setting][data-flash] { position: relative; isolation: isolate; z-index: 1; }
+[data-setting][data-flash]::before { content: ""; position: absolute; inset: 2px 4px; z-index: -1; border-radius: 8px; background: color-mix(in srgb, var(--accent) 22%, transparent); pointer-events: none; animation: set-flash 1.8s ease-out forwards; }
+@keyframes set-flash { 0%, 40% { opacity: 1; } 100% { opacity: 0; } }
 /* Over the page, under its link; above it or to its left where there is no room. */
 .set-help { position: absolute; inset: auto; top: anchor(bottom); left: anchor(left); position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; margin: 6px 0; width: max-content; max-width: min(440px, calc(100vw - 32px)); max-height: 60vh; overflow-y: auto; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 12px 32px rgb(0 0 0 / calc(0.4 * var(--shade))); font-size: 13px; line-height: 19px; color: var(--secondary); }
 .set-help p + p { margin-top: 8px; }
@@ -939,6 +966,14 @@ textarea.field.code { display: block; width: 100%; height: auto; min-height: 96p
 .device-bar .field.sm.device-preset { width: 104px; }
 .device-group { display: inline-flex; align-items: center; gap: 4px; }
 .device-bar .field.sm.device-size { width: 52px; padding: 0 4px; text-align: center; }
+
+/* cookie bar (CookieBar.tsx): across the top of the page area, above the
+   developer bar, while the tab in front seems to need third-party cookies */
+.cookiebar { height: 100%; padding: 6px 8px 0; }
+.cookiebar[data-buttons] { padding-left: 86px; }
+.cookie-row { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 3px 0 12px; border-radius: 9px; background: color-mix(in srgb, var(--warn) 16%, transparent); font-size: 12px; color: var(--fg); }
+.cookie-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cookie-row .btn.sm { flex: none; height: 24px; }
 
 /* developer bar (DevBar.tsx): across the top of the page area, for local pages */
 .devbar { height: 100%; padding: 6px 8px 0; }

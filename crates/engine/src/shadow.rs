@@ -54,13 +54,19 @@ fn is_web(url: &str) -> bool {
 
 /// A view for the shadow of a system page at `url`, in `context`. None if
 /// Chromium makes no view (a context that is not ready).
-pub(crate) fn view(url: &str, mut context: Option<RequestContext>) -> Option<BrowserView> {
+/// `extra_info` is what CEF is to know of the page from the start
+/// (`tab_order::extra_info`).
+pub(crate) fn view(
+    url: &str,
+    mut context: Option<RequestContext>,
+    mut extra_info: Option<DictionaryValue>,
+) -> Option<BrowserView> {
     let url = if is_web(url) { url } else { "about:blank" };
     browser_view_create(
         Some(&mut ShadowClient::new()),
         Some(&CefString::from(url)),
         Some(&BrowserSettings::default()),
-        None,
+        extra_info.as_mut(),
         context.as_mut(),
         Some(&mut ContentViewDelegate::new(false)),
     )
@@ -69,7 +75,11 @@ pub(crate) fn view(url: &str, mut context: Option<RequestContext>) -> Option<Bro
 impl Engine {
     /// The system page whose shadow `browser` is.
     pub(crate) fn shadow_owner(&self, browser: Option<&Browser>) -> Option<ContentId> {
-        let identifier = browser?.identifier();
+        self.shadow_owner_of(browser?.identifier())
+    }
+
+    /// The same for the browser with `identifier`.
+    fn shadow_owner_of(&self, identifier: i32) -> Option<ContentId> {
         (self.lock().contents.iter())
             .find(|(_, c)| {
                 (c.shadow.as_ref())
@@ -90,6 +100,12 @@ impl Engine {
     pub(crate) fn tab_owner(&self, browser: Option<&Browser>) -> Option<ContentId> {
         self.content_id_for(browser)
             .or_else(|| self.shadow_owner(browser))
+    }
+
+    /// The same for the browser with `identifier`.
+    pub(crate) fn tab_owner_of(&self, identifier: i32) -> Option<ContentId> {
+        self.content_id_of(identifier)
+            .or_else(|| self.shadow_owner_of(identifier))
     }
 
     /// Bring the shadow of system page `id` to the address the page shows.

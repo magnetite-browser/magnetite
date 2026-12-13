@@ -1,7 +1,8 @@
 // The browsers on this computer to import from, each at a click (Settings → Data and privacy), and the bookmarks as a file, to import and export (Settings → Bookmarks).
 import { useEffect, useRef, useState } from "react";
 import { type BookmarkFormat, type ImportSource, send } from "../bridge";
-import { rich, t } from "../i18n";
+import { t } from "../i18n";
+import { rich } from "../textMarkup";
 import { WarningIcon } from "../Icons";
 import { Field } from "./fields";
 import { PickList } from "./PickList";

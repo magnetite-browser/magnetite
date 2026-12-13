@@ -22,7 +22,7 @@
   "updates": {
     "label": "Updates",
     "idle": "Noch nicht geprüft.",
-    "unavailable": "Dieser Build aktualisiert sich nicht selbst, weil er keinen Release-Schlüssel hat. Updates gibt es mit dem nächsten Release auf der Projektseite.",
+    "unavailable": "Dieser Build aktualisiert sich nicht selbst, weil er keinen Release-Schlüssel hat. Updates gibt es auf <link:website>www.magnetitebrowser.org</link>.",
     "system": "Neue Versionen von Magnetite kommen über die Updates deines Systems (dnf, apt oder das Software-Center). Sobald eine installiert ist, bietet Magnetite einen Neustart an.",
     "checking": "Wird geprüft …",
     "up_to_date": "Magnetite ist auf dem neuesten Stand. Zuletzt geprüft: {when}.",

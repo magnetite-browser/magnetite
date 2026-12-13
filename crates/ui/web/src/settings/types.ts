@@ -11,7 +11,7 @@ export interface Info {
   profiles: { id: string; name: string; is_default: boolean; ephemeral?: boolean; isolated?: boolean; color?: Color; synced: boolean }[];
   /** `synced` false: kept on this device alone ("Only on this device"). */
   /** `keys`: the keys that go to the space (Settings → Shortcuts), null without. `shortcut`: the keys saved for it, which may not count here (fixed on this system, or something else has them). */
-  spaces: { id: string; title: string; icon?: string; icon_image?: string | null; accent?: Color | null; profile_id: string; bookmarks: number; bookmark_tree: boolean; pinned: number; synced: boolean; keys: string | null; shortcut: string | null }[];
+  spaces: { id: string; title: string; icon?: string; icon_image?: string | null; accent?: Color | null; profile_id: string; bookmarks: number; bookmark_tree: boolean; pinned: number; synced: boolean; keys: string | null; shortcut: string | null; auto_archive_hours: number | null }[];
   active_space: string;
   /** `url`: the page a favorite shows now; `home`: the address it is a favorite of. */
   favorites: { id: string; title: string; url: string; home?: string | null; profile_id?: string | null; only_in: string[] }[];
@@ -49,7 +49,8 @@ export interface Info {
   system_engine: { available: boolean; known_sites: string[]; name: string; about: string };
   /** Every shortcut whose keys can be changed, with the keys it has and those it began with (null: none). */
   /** `first`: who gets the keys first when a page is in focus, and `default_first` who does until the user says otherwise. */
-  shortcuts: { action: ShortcutAction; keys: string | null; default: string | null; first: ShortcutFirst; default_first: ShortcutFirst }[];
+  /** The shortcuts this system has; `system_wide`: the system hands their keys over from every app, so who gets them first does not apply. */
+  shortcuts: { action: ShortcutAction; keys: string | null; default: string | null; first: ShortcutFirst; default_first: ShortcutFirst; system_wide: boolean }[];
   /** The cameras and microphones connected now, as the main page last read them. */
   media_devices: { cameras: MediaDevice[]; microphones: MediaDevice[] };
   /** Where Chromium keeps its encryption key: macOS Keychain, or its fixed test key (`--mock-keychain`). */

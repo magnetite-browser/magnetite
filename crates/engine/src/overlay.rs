@@ -169,7 +169,13 @@ impl Engine {
         };
         let mut wd =
             OverlayWindowDelegate::new(view, bounds, radius, shadow, activate, slot, detached);
-        window_create_top_level(Some(&mut wd));
+        // The notification panel leaves the keyboard where it is, also
+        // while its window is made (`floatbar::show_quietly`).
+        if slot == Slot::Notifications {
+            crate::floatbar::create_quietly(&mut wd);
+        } else {
+            window_create_top_level(Some(&mut wd));
+        }
         true
     }
 
@@ -320,7 +326,7 @@ wrap_window_delegate! {
         }
         fn on_window_destroyed(&self, window: Option<&mut Window>) {
             let engine = Engine::global();
-            let open = {
+            let (open, none_left) = {
                 let mut inner = engine.lock();
                 let slot = self.slot.get(&mut inner);
                 let open = matches!((window, slot.as_ref()), (Some(w), Some(open))
@@ -328,12 +334,18 @@ wrap_window_delegate! {
                 if open {
                     *slot = None;
                 }
-                open
+                (open, slot.is_none())
             };
             // A find bar closed another way than `close_find` (Alt+F4, the
             // window manager): its search ends with it.
             if open && self.slot == Slot::Find {
                 engine.close_find(false);
+            }
+            // A floating top bar that stayed for this pop-up may go, unless
+            // another took its place. Closed by `close_overlay`, it left
+            // its slot before.
+            if none_left && self.slot == Slot::Overlay {
+                engine.bar_popup_closed();
             }
         }
         fn parent_window(

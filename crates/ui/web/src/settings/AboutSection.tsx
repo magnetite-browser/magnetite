@@ -6,10 +6,9 @@ import appIcon from "../assets/icon.png?url";
 import { BugIcon, CodeIcon, ExternalIcon, GlobeIcon, NotesIcon, PrivacyIcon, type IconComponent } from "../Icons";
 import { onUpdate, send, type SystemPackage, type UpdateInfo } from "../bridge";
 import { language, t } from "../i18n";
+import { WEB_LINKS, rich } from "../textMarkup";
 import { Field, Group, Toggle } from "./fields";
 import type { Info, SettingsPatch } from "./types";
-
-const WEBSITE = "https://magnetitebrowser.org";
 
 /**
  * Version and updates, project links, licences. The version line can be
@@ -35,7 +34,7 @@ export function About({ info, update }: { info: Info; update: (patch: SettingsPa
   // The field of `.github/ISSUE_TEMPLATE/bug_report.yml` with the id `version`.
   const report = repo && `${repo}/issues/new?template=bug_report.yml&version=${encodeURIComponent(version)}`;
   const links: { label: string; url: string | null; Icon: IconComponent }[] = [
-    { label: t("about.links.website"), url: WEBSITE, Icon: GlobeIcon },
+    { label: t("about.links.website"), url: WEB_LINKS.website, Icon: GlobeIcon },
     { label: t("about.links.source"), url: repo, Icon: CodeIcon },
     { label: t("about.links.release_notes"), url: repo && `${repo}/releases`, Icon: NotesIcon },
     { label: t("about.links.report"), url: report, Icon: BugIcon },
@@ -107,7 +106,7 @@ function Updates({ checkUpdates, update }: { checkUpdates: boolean; update: (pat
   };
   const line =
     !st || st.state === "idle" ? t("about.updates.idle")
-    : st.state === "unavailable" ? t("about.updates.unavailable")
+    : st.state === "unavailable" ? rich("about.updates.unavailable")
     : st.state === "system" ? t("about.updates.system")
     : st.state === "checking" ? t("about.updates.checking")
     : st.state === "up_to_date" ? t("about.updates.up_to_date", { when: new Date(st.checked_at * 1000).toLocaleString(language) })

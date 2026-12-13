@@ -13,6 +13,8 @@ use crate::events::{DevPanel, Shortcut};
 use magnetite_ui::t;
 
 const MAC: bool = cfg!(target_os = "macos");
+/// The system hands Magnetite keys pressed in any app (`Action::system_wide`).
+const SYSTEM_KEYS: bool = cfg!(any(target_os = "macos", target_os = "windows"));
 
 /// A command whose keys the user can change.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -47,6 +49,7 @@ pub enum Action {
     FindNext,
     FindPrevious,
     Print,
+    QuickSearch,
     Bookmarks,
     History,
     Downloads,
@@ -62,7 +65,7 @@ pub enum Action {
 impl Action {
     /// Every action, in the order Settings lists them. Of two actions on
     /// the same keys the earlier one gets them.
-    pub const ALL: [Self; 39] = [
+    pub const ALL: [Self; 40] = [
         Self::NewTab,
         Self::NewIsolatedTab,
         Self::FocusAddress,
@@ -92,6 +95,7 @@ impl Action {
         Self::FindNext,
         Self::FindPrevious,
         Self::Print,
+        Self::QuickSearch,
         Self::Bookmarks,
         Self::History,
         Self::Downloads,
@@ -136,6 +140,7 @@ impl Action {
             Self::FindNext => Shortcut::FindNext,
             Self::FindPrevious => Shortcut::FindPrevious,
             Self::Print => Shortcut::Print,
+            Self::QuickSearch => Shortcut::NewMini,
             Self::Bookmarks => Shortcut::Bookmarks,
             Self::History => Shortcut::History,
             Self::Downloads => Shortcut::Downloads,
@@ -152,6 +157,20 @@ impl Action {
     /// The action that runs `shortcut`, if its keys can be changed.
     pub fn of(shortcut: Shortcut) -> Option<Self> {
         Self::ALL.into_iter().find(|a| a.shortcut() == shortcut)
+    }
+
+    /// Keys the system hands to Magnetite from every app, itself included:
+    /// registered with macOS or Windows (`Engine::set_shortcut_keys`), never
+    /// matched in a page, so who gets them first does not apply. They are
+    /// the device's own and never sync (`Overrides::synced`).
+    pub fn system_wide(self) -> bool {
+        self == Self::QuickSearch
+    }
+
+    /// Whether this system has the action (Settings → Shortcuts lists it):
+    /// Linux hands no keys of other apps over.
+    pub fn on_this_system(self) -> bool {
+        SYSTEM_KEYS || !self.system_wide()
     }
 
     /// Who gets the action's keys first until the user says otherwise
@@ -220,6 +239,12 @@ impl Action {
             Self::FindNext => "primary+G",
             Self::FindPrevious => "primary+shift+G",
             Self::Print => "primary+P",
+            // Registered with the system, so taken from every app. macOS
+            // has Space with ⌘ (Spotlight), ⌥⌘ (Finder search), ⌃ and ⌃⌥
+            // (input sources), ⌃⌘ (emoji), not with ⌃⌥⌘. On Windows no
+            // Ctrl+Alt with a letter: that is AltGr typing one on many
+            // keyboard layouts.
+            Self::QuickSearch => "primary+ctrl+alt+Space",
             Self::Bookmarks => "primary+B",
             Self::History if mac => "primary+Y",
             Self::History => "primary+H",
@@ -353,6 +378,11 @@ impl Combo {
         }
     }
 
+    /// The key as a Windows virtual-key code.
+    pub fn key_code(self) -> i32 {
+        self.key
+    }
+
     /// The key's name: `T`, `Tab`, `F6`, `=`.
     pub fn key_name(self) -> String {
         key_name(self.key).unwrap_or_default()
@@ -480,7 +510,6 @@ fn taken() -> impl Iterator<Item = (Combo, &'static str)> {
             ("primary+alt+shift+V", t!("menu.edit.paste_match_style")),
             ("primary+[", t!("menu.history.back")),
             ("primary+]", t!("menu.history.forward")),
-            ("primary+alt+N", t!("app.shortcuts.taken.quick_search")),
             ("primary+Tab", t!("app.shortcuts.taken.app_switcher")),
             ("primary+Space", t!("app.shortcuts.taken.system_search")),
         ]
@@ -613,10 +642,12 @@ impl Overrides {
         }
     }
 
-    /// The action that has `combo` now.
+    /// The action that has `combo` now, of those this system has.
     pub fn action_for(&self, combo: Combo) -> Option<Action> {
         let combo = combo.here();
-        (Action::ALL.into_iter()).find(|a| self.combo_of(*a) == Some(combo))
+        (Action::ALL.into_iter())
+            .filter(|a| a.on_this_system())
+            .find(|a| self.combo_of(*a) == Some(combo))
     }
 
     /// Give `action` the keys `combo` (`None`: no keys). An action that had
@@ -673,7 +704,9 @@ impl Overrides {
     /// systems).
     fn take_from_others(&mut self, keeper: Option<Action>, combo: Combo) {
         let combo = Some(combo.here());
-        for other in Action::ALL {
+        // An action this system does not have keeps its keys: nothing here
+        // could show or use the loss.
+        for other in Action::ALL.into_iter().filter(|a| a.on_this_system()) {
             // Also default keys that do not count now (`combo_of`): they
             // would once the action that has them lets go.
             let keys = match self.0.get(&other) {
@@ -700,6 +733,25 @@ impl Overrides {
             fine && !(own == action.default_on(true) && own == action.default_on(false))
         });
         self
+    }
+
+    /// What syncs to the other devices: all but the keys of the actions the
+    /// system hands over (`Action::system_wide`). Those stay the device's
+    /// own: a version without such an action drops its keys when it reads
+    /// the chain's copy and writes the copy back without them.
+    #[must_use]
+    pub fn synced(&self) -> Self {
+        let mut synced = self.clone();
+        synced.0.retain(|action, _| !action.system_wide());
+        synced
+    }
+
+    /// Take another device's keys (`synced`) in place of these, keeping
+    /// this device's own keys of the actions the system hands over.
+    pub fn adopt(&mut self, mut synced: Self) {
+        synced.0.retain(|action, _| !action.system_wide());
+        (synced.0).extend(self.0.iter().filter(|(action, _)| action.system_wide()));
+        *self = synced;
     }
 
     pub fn is_empty(&self) -> bool {

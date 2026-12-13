@@ -569,7 +569,8 @@ fn key_event(event: &NSEvent) -> Option<KeyEvent> {
 
 /// The Windows key code of a key: by the character it types where it types
 /// one (so a shortcut follows the keyboard layout), else by where it lies.
-fn windows_key(typed: Option<char>, key_code: u16) -> Option<i32> {
+/// `hotkey.rs` goes the other way with it.
+pub(crate) fn windows_key(typed: Option<char>, key_code: u16) -> Option<i32> {
     const PUNCTUATION: [(char, i32); 11] = [
         (';', 0xBA),
         ('=', 0xBB),

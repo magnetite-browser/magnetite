@@ -103,6 +103,7 @@ mod tests {
             accent: None,
             profile_id: "p".into(),
             shortcut: None,
+            auto_archive_hours: None,
             pinned: vec![
                 SidebarNode::Tab(tab("p1")),
                 SidebarNode::Folder(Folder {

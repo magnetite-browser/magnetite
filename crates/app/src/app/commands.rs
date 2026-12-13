@@ -9,7 +9,7 @@ use magnetite_core::sidebar::Section;
 use magnetite_core::smart::{Service, SmartFolder, SmartSource};
 use magnetite_core::split::Side;
 use magnetite_core::{Color, SidebarNode, Space, TabItem};
-use magnetite_engine::{Engine, MediaAction, Shortcut};
+use magnetite_engine::{Engine, HoverEdge, MediaAction, Shortcut};
 use magnetite_importer::ImportError;
 use magnetite_ui::t;
 use serde::Deserialize;
@@ -442,6 +442,13 @@ pub(super) enum UiCommand {
         id: String,
         #[serde(default)]
         color: Option<Color>,
+    },
+    /// Give a space its own auto-archive time in hours (`NEVER_ARCHIVE` for
+    /// never), or none to follow Settings.
+    SetSpaceArchive {
+        id: String,
+        #[serde(default)]
+        hours: Option<u32>,
     },
     DeleteSpace {
         id: String,
@@ -933,6 +940,22 @@ pub(super) enum UiCommand {
         url: String,
         page_first: bool,
     },
+    /// Site panel: whether third-party cookies are blocked, and whether the
+    /// site of the page at `url` may use them all the same.
+    SiteCookies {
+        url: String,
+    },
+    /// Site panel and the bar above a page: let the site of the page at
+    /// `url` use third-party cookies, or block them there again.
+    SetSiteCookies {
+        url: String,
+        allowed: bool,
+    },
+    /// The bar above a page: no more offers to allow third-party cookies on
+    /// `site` in this run.
+    CloseCookieOffer {
+        site: String,
+    },
     /// Site panel: block ads on the site of the page at `url` again, or not.
     SetSiteAds {
         url: String,
@@ -1131,10 +1154,27 @@ pub(super) enum UiCommand {
         touch: bool,
     },
     /// The pointer arrived at the hidden sidebar's edge or left it (the
-    /// edge's page under Wayland, `Engine::pointer_at_edge`).
+    /// edge's page under Wayland, `Engine::pointer_at_edge`); with `top`,
+    /// at the top edge of the top bar that hides itself.
     SidebarEdge {
         inside: bool,
+        #[serde(default)]
+        top: bool,
     },
+    /// Slide the floating top bar out or hide it.
+    FloatTopBar {
+        show: bool,
+        /// A finger brought it out (`Engine::touch_float_top_bar`).
+        #[serde(default)]
+        touch: bool,
+        /// Not shown because the pointer left its page: the hover zone has
+        /// a say (`Engine::page_left_float_top_bar`).
+        #[serde(default)]
+        left: bool,
+    },
+    /// A press on the floating top bar's empty space started to move: it
+    /// moves the window (`Engine::drag_frame`).
+    WindowDrag,
     /// Settings' slider for the hover distance stands at `points` (0:
     /// Auto). The answer has the width the current window's hover zone
     /// takes for it (`width`, in points) and whether the docked sidebar is
@@ -1423,10 +1463,14 @@ impl MagnetiteApp {
     /// Show the top bar and dock the sidebar as `appearance` has them. The
     /// side changes before the bar goes and after it comes, so no window is
     /// laid out with the sidebar on the right and no bar for the window's
-    /// buttons.
+    /// buttons. Whether the bar hides itself is set before it comes: it
+    /// takes no row first.
     pub(super) fn apply_layout(engine: &Engine, appearance: &crate::state::Appearance) {
         engine.set_sidebar_width(appearance.docked_width());
         let side = appearance.docked_side();
+        engine.set_top_bar_auto_hide(appearance.top_bar_auto_hide);
+        engine.set_top_bar_hover_distance(appearance.top_bar_hover_distance);
+        engine.set_float_animations(appearance.animations);
         if appearance.top_bar {
             engine.set_top_bar_visible(true);
             engine.set_sidebar_side(side);
@@ -2557,7 +2601,7 @@ impl MagnetiteApp {
                             profile["synced"] = json!(!kept_profiles.contains(&p.id));
                             profile
                         }).collect::<Vec<_>>(),
-                        "spaces": s.sidebar.spaces.iter().filter(|sp| !s.is_private_space(&sp.id)).map(|sp| json!({"id": sp.id, "title": sp.title, "icon": sp.icon, "icon_image": sp.icon_image, "accent": sp.accent, "profile_id": sp.profile_id, "bookmarks": sp.bookmarks.iter().flat_map(SidebarNode::tabs).count(), "bookmark_tree": !sp.bookmarks.is_empty(), "pinned": s.plain_pinned(&sp.id).len(), "synced": !s.unsynced_spaces.contains(&sp.id), "keys": space_keys.iter().find_map(|(own, keys)| (own.id == sp.id).then(|| keys.to_string())), "shortcut": sp.shortcut})).collect::<Vec<_>>(),
+                        "spaces": s.sidebar.spaces.iter().filter(|sp| !s.is_private_space(&sp.id)).map(|sp| json!({"id": sp.id, "title": sp.title, "icon": sp.icon, "icon_image": sp.icon_image, "accent": sp.accent, "profile_id": sp.profile_id, "bookmarks": sp.bookmarks.iter().flat_map(SidebarNode::tabs).count(), "bookmark_tree": !sp.bookmarks.is_empty(), "pinned": s.plain_pinned(&sp.id).len(), "synced": !s.unsynced_spaces.contains(&sp.id), "keys": space_keys.iter().find_map(|(own, keys)| (own.id == sp.id).then(|| keys.to_string())), "shortcut": sp.shortcut, "auto_archive_hours": sp.auto_archive_hours})).collect::<Vec<_>>(),
                         "active_space": s.active_space,
                         "favorites": s.sidebar.favorites_in_order().into_iter().map(|(_, t)| json!({"id": t.id, "title": t.title, "url": t.url, "home": t.home_url, "profile_id": s.profile_for_tab(&t.id), "only_in": t.only_in.iter().filter(|sp| s.space(sp).is_some()).collect::<Vec<_>>()})).collect::<Vec<_>>(),
                         "archive_count": s.archive.len(),
@@ -2582,12 +2626,13 @@ impl MagnetiteApp {
                             "name": magnetite_engine::Engine::system_engine_name().0,
                             "about": magnetite_engine::Engine::system_engine_name().1,
                         },
-                        "shortcuts": magnetite_engine::Action::ALL.iter().map(|action| json!({
+                        "shortcuts": (magnetite_engine::Action::ALL.iter()).filter(|a| a.on_this_system()).map(|action| json!({
                             "action": action,
                             "keys": s.settings.shortcuts.combo_of(*action).map(|c| c.to_string()),
                             "default": action.default_combo().map(|c| c.to_string()),
                             "first": s.settings.shortcut_priority.first(*action),
                             "default_first": action.default_first(),
+                            "system_wide": action.system_wide(),
                         })).collect::<Vec<_>>(),
                     })
                 }));
@@ -2636,6 +2681,12 @@ impl MagnetiteApp {
                         sp.accent = color.map(Color::sanitised);
                     }
                 });
+                self.push_state(engine);
+            }
+            UiCommand::SetSpaceArchive { id, hours } => {
+                if !self.with_state(|s| s.set_space_archive_hours(&id, hours)) {
+                    return Err("no such space".into());
+                }
                 self.push_state(engine);
             }
             UiCommand::SetAppearanceImage { slot, space, data } => {
@@ -2693,6 +2744,8 @@ impl MagnetiteApp {
                 let devices_before = self.with_state(|s| s.settings.device_order.clone());
                 let dns_before = self.with_state(|s| s.settings.system_dns);
                 let cookies_before = self.with_state(|s| s.settings.block_third_party_cookies);
+                let cookie_sites_before =
+                    self.with_state(|s| s.settings.cross_site_cookie_sites.clone());
                 let (settings, code_changed) = self.with_state(|s| {
                     let settings = s.settings.patched(patch)?;
                     let code_changed = settings.site_code != s.settings.site_code;
@@ -2716,6 +2769,7 @@ impl MagnetiteApp {
                 engine.set_extension_new_tabs(settings.new_tab_opens == NewTabOpens::Extension);
                 magnetite_engine::set_global_privacy_control(settings.global_privacy_control);
                 magnetite_engine::set_strip_tracking_parameters(settings.strip_trackers_on_open);
+                engine.set_ask_before_quitting(settings.ask_before_quitting);
                 engine.set_direct_connections_limited(settings.limit_direct_connections);
                 // Refused (an extension or a policy decides it), the setting
                 // stays as it was, as for the DNS switch below.
@@ -2725,6 +2779,11 @@ impl MagnetiteApp {
                     engine.set_third_party_cookies_blocked(cookies_before);
                     self.with_state(|s| s.settings.block_third_party_cookies = cookies_before);
                 }
+                if settings.cross_site_cookie_sites != cookie_sites_before {
+                    self.apply_cookie_sites(engine);
+                }
+                // Turned off, or a site allowed: the offers that no longer hold go.
+                self.settle_cookie_offers();
                 // Only when it changed: see `set_system_dns`. Refused, the
                 // setting stays as it was (what Chromium took is undone), and
                 // the page hears so once the rest is applied.
@@ -2748,7 +2807,7 @@ impl MagnetiteApp {
                 }
                 self.settle_private_engines();
                 engine.set_system_engine_sites(self.system_engine_sites());
-                engine.set_quick_search_key(settings.quick_search);
+                engine.hide_new_window_item(settings.single_window);
                 self.dev_settings_changed(engine);
                 // Open pages get changed CSS at once.
                 if code_changed {
@@ -2877,7 +2936,21 @@ impl MagnetiteApp {
                 #[cfg(target_os = "linux")]
                 engine.sidebar_pressed();
             }
-            UiCommand::SidebarEdge { inside } => engine.pointer_at_edge(inside),
+            UiCommand::SidebarEdge { inside, top } => {
+                let edge = if top {
+                    HoverEdge::Top
+                } else {
+                    HoverEdge::Sidebar
+                };
+                engine.pointer_at_edge(edge, inside);
+            }
+            UiCommand::FloatTopBar { show, touch, left } => match (show, touch, left) {
+                (true, true, _) => engine.touch_float_top_bar(),
+                (true, false, _) => engine.show_float_top_bar(true),
+                (false, _, true) => engine.page_left_float_top_bar(),
+                (false, _, false) => engine.show_float_top_bar(false),
+            },
+            UiCommand::WindowDrag => engine.drag_frame(),
             UiCommand::HoverDistance { points, show } => {
                 let (width, shown) = (engine.hover_zone_width(points), engine.sidebar_visible());
                 if show && shown {
@@ -3432,6 +3505,11 @@ impl MagnetiteApp {
                 lock(&self.capture).result = None;
             }
             UiCommand::SiteAds { url } => return Ok(self.site_ads(&url)),
+            UiCommand::SiteCookies { url } => return Ok(self.site_cookies(&url)),
+            UiCommand::SetSiteCookies { url, allowed } => {
+                self.set_site_cookies(engine, &url, allowed);
+            }
+            UiCommand::CloseCookieOffer { site } => self.close_cookie_offer(engine, site),
             UiCommand::SiteShortcuts { url } => return Ok(self.site_shortcuts(&url)),
             UiCommand::SetSiteShortcuts { url, page_first } => {
                 self.set_site_shortcuts(engine, &url, page_first);

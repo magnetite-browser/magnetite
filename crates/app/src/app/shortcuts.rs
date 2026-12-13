@@ -12,9 +12,10 @@ use crate::state::typed_site;
 use crate::url_policy;
 
 impl MagnetiteApp {
-    /// Hand the engine the keys the shortcuts have now and who gets them
-    /// first, by shortcut and by site (Settings → Shortcuts, the site
-    /// panel): at start, and whenever they change here or through sync.
+    /// Hand the engine the keys the shortcuts have now (the quick search's
+    /// it registers system-wide) and who gets them first, by shortcut and
+    /// by site (Settings → Shortcuts, the site panel): at start, and
+    /// whenever they change here or through sync.
     pub(super) fn apply_shortcut_keys(&self, engine: &Engine) {
         let (keys, first, sites) = self.with_state(|s| {
             let settings = &s.settings;
@@ -265,13 +266,14 @@ impl MagnetiteApp {
                 Self::ui_call(engine, "openSitePanel", &json!({}));
             }
             Shortcut::NewTab => self.new_tab(engine),
-            // Without several windows (Settings) the key keeps what it did
-            // before: a new tab.
+            // In single window mode (Settings) the key keeps what it did
+            // before there were several windows: a new tab. The menu bar
+            // has no New Window item then (`hide_new_window_item`).
             Shortcut::NewWindow => {
-                if self.with_state(|s| s.settings.several_windows) {
-                    self.new_window(engine);
-                } else {
+                if self.with_state(|s| s.settings.single_window) {
                     self.handle_shortcut(engine, Shortcut::NewTab);
+                } else {
+                    self.new_window(engine);
                 }
             }
             Shortcut::CloseWindow => {

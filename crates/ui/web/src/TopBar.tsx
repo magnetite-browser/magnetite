@@ -3,16 +3,93 @@
 // sidebar's top rows: the sidebar button, back, forward and reload, the
 // address, pinned extensions and, outside macOS, the window buttons.
 // Empty space drags the window; a double-click there maximizes it.
+// With "Hide the top bar" on, the bar has no row in the window: this page
+// then also runs as magnetite://ui/topbar?float, in a window of its own that
+// floats over the pages while the pointer is at the window's top edge
+// (`floattop.rs`).
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { WindowButtons } from "./App";
+import { useFloatLeaving } from "./floating";
 import { AddressRow } from "./AddressRow";
 import { record } from "./recorder";
 import { Back, Close, Forward, Maximize, Minus, Reload, SidebarIcon, SplitIcon } from "./Icons";
 import { PinnedExtensions, SLOT } from "./PinnedExtensions";
 import { windowBackground } from "./backgrounds";
 import { IS_LINUX, IS_MAC, accentCss, applyAppearance, dockedSide, findTab, hostOf, keyLabel, lookOf, onRecord, send, subscribe, type UiState } from "./bridge";
-import { rich, t } from "./i18n";
+import { t } from "./i18n";
+import { rich } from "./textMarkup";
 import { keysHint } from "./settings/shortcutKeys";
 import { useSidebarShortcuts } from "./useSidebarShortcuts";
+
+/** This page is the top bar floating over the pages while the bar hides itself. */
+const FLOAT = new URLSearchParams(location.search).has("float");
+/** How far a press on the floating bar's empty space moves before it drags the window, in points. */
+const DRAG_START = 4;
+
+const hideFloat = () => send({ cmd: "float_top_bar", show: false });
+/** The pointer left the floating bar's page. */
+const leftFloat = () => send({ cmd: "float_top_bar", show: false, left: true });
+
+/**
+ * Floating top bar only: say when the pointer left (the bar hides shortly
+ * after, unless the pointer is back or one of its pop-ups is open), and
+ * report each appearance so the slide-in plays again, and whether it
+ * slides out now.
+ */
+function useFloatLifecycle(): { shownAt: number; leaving: boolean } {
+  const [shownAt, setShownAt] = useState(0);
+  const leaving = useFloatLeaving(FLOAT, () => setShownAt(Date.now()), () => void send({ cmd: "float_top_bar", show: true }));
+  useEffect(() => {
+    if (!FLOAT) return;
+    let timer: number | undefined;
+    let inside = false;
+    const root = document.documentElement;
+    const enter = () => {
+      inside = true;
+      window.clearTimeout(timer);
+    };
+    // One timer at most, as for the floating sidebar.
+    const leave = () => {
+      inside = false;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(leftFloat, 280);
+    };
+    // The bar stayed for its pop-up, which closed: it goes unless the pointer is over it.
+    window.__magnetite.barPopupClosed = () => {
+      if (!inside) leftFloat();
+    };
+    root.addEventListener("mouseleave", leave);
+    root.addEventListener("mouseenter", enter);
+    return () => {
+      window.clearTimeout(timer);
+      delete window.__magnetite.barPopupClosed;
+      root.removeEventListener("mouseleave", leave);
+      root.removeEventListener("mouseenter", enter);
+    };
+  }, []);
+  return { shownAt, leaving };
+}
+
+/**
+ * Floating top bar only: a press on its empty space that starts to move
+ * moves the window, as the docked bar's empty space does (its window is not
+ * the frame, so `app-region` cannot). Not on Linux (`Engine::drag_frame`).
+ */
+function dragWindow(e: React.PointerEvent) {
+  if (!FLOAT || IS_LINUX || e.button !== 0 || (e.target as Element).closest(".no-drag, button, input")) return;
+  const { clientX, clientY } = e;
+  const stop = () => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", stop);
+  };
+  const move = (m: PointerEvent) => {
+    if (Math.hypot(m.clientX - clientX, m.clientY - clientY) < DRAG_START) return;
+    stop();
+    send({ cmd: "window_drag" });
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", stop);
+}
 
 /** The least the address keeps beside pinned extensions, in points. */
 const ADDRESS_MIN = 240;
@@ -27,7 +104,9 @@ export function TopBar() {
   useEffect(() => {
     send({ cmd: "get_state" }).then((s) => window.__magnetite?.setState(s));
   }, []);
-  useSidebarShortcuts(false, () => {});
+  const { shownAt, leaving } = useFloatLifecycle();
+  // Esc sends the floating bar away, once a click gave it the keyboard.
+  useSidebarShortcuts(false, FLOAT ? hideFloat : () => {});
   useEffect(() => onRecord(() => void record()), []);
   // The window's width in points: how many pinned extensions fit depends on it.
   const [width, setWidth] = useState(window.innerWidth);
@@ -57,13 +136,20 @@ export function TopBar() {
   const room = Math.max(0, Math.floor((width / zoom - RESERVED - ADDRESS_MIN) / SLOT));
   return (
     <div
+      key={shownAt}
       className="topbar titlebar-drag"
+      data-float-top={FLOAT || undefined}
+      data-leaving={leaving || undefined}
+      onPointerDown={dragWindow}
       style={{ ["--space" as string]: accentCss(space?.accent), ["--bg" as string]: state.chrome, ...windowBackground("topbar", state.chrome, state.active_space, lookOf(state.settings.appearance, state.active_space), dockedSide(state.settings.appearance), space?.accent) }}
       onDoubleClick={(e) => e.target === e.currentTarget && send({ cmd: "window_maximize" })}
-      // Chromium does not tell which part of the window a press went to (`page_keyboard.rs`).
-      onPointerDownCapture={() => IS_LINUX && send({ cmd: "bar_pressed" })}
+      // Chromium does not tell which part of the window a press went to (`page_keyboard.rs`). The floating bar is a
+      // window of its own, as the floating sidebar, which says nothing either.
+      onPointerDownCapture={() => IS_LINUX && !FLOAT && send({ cmd: "bar_pressed" })}
     >
-      <div className={`flex shrink-0 items-center gap-0.5 ${IS_MAC ? "pl-[86px]" : "pl-2"}`}>
+      {/* The floating bar's window has no buttons of the system's: it draws them, as the floating sidebar does. */}
+      <div className={`flex shrink-0 items-center gap-0.5 ${IS_MAC && !FLOAT ? "pl-[86px]" : "pl-2"}`}>
+        {FLOAT && IS_MAC && <WindowButtons hide={hideFloat} />}
         <button className="ib no-drag" onClick={() => send({ cmd: "toggle_sidebar" })} title={`${state.sidebar_visible ? t("page.top_bar.hide_sidebar") : t("page.top_bar.show_sidebar")}${keysHint(state.keys, "toggle_sidebar")}`}><SidebarIcon /></button>
         <button className="ib no-drag" disabled={!frontRt?.can_go_back} onClick={() => send({ cmd: "go_back" })} onAuxClick={(e) => e.button === 1 && send({ cmd: "open_history_tab", step: -1 })} title={t("page.top_bar.back", { keys: keyLabel("⌘[", "Alt+←") })}><Back /></button>
         <button className="ib no-drag" disabled={!frontRt?.can_go_forward} onClick={() => send({ cmd: "go_forward" })} onAuxClick={(e) => e.button === 1 && send({ cmd: "open_history_tab", step: 1 })} title={t("page.top_bar.forward", { keys: keyLabel("⌘]", "Alt+→") })}><Forward /></button>

@@ -1,5 +1,5 @@
-//! The system-wide quick search key (what `mac/hotkey.rs` does with Carbon):
-//! Ctrl+Alt+N, also while another program is in front.
+//! The system-wide quick search key (what `mac/hotkey.rs` does with Carbon),
+//! also while another program is in front.
 //!
 //! Windows sends a registered key to a window. Ours is one nobody sees, made
 //! for these messages only.
@@ -9,6 +9,7 @@ use std::ffi::c_void;
 
 use crate::engine::Engine;
 use crate::events::{EngineEvent, Shortcut};
+use crate::keymap::Combo;
 
 type Hwnd = *mut c_void;
 
@@ -62,15 +63,16 @@ const HWND_MESSAGE: isize = -3;
 const WM_HOTKEY: u32 = 0x312;
 const MOD_ALT: u32 = 0x1;
 const MOD_CONTROL: u32 = 0x2;
+const MOD_SHIFT: u32 = 0x4;
 /// Holding the keys down is one press.
 const MOD_NOREPEAT: u32 = 0x4000;
-const KEY_N: u32 = 0x4E;
 const QUICK_SEARCH: i32 = 1;
 
 thread_local! {
     /// The window the key's messages go to, once made.
     static WINDOW: Cell<isize> = const { Cell::new(0) };
-    static REGISTERED: Cell<bool> = const { Cell::new(false) };
+    /// The keys registered, while there are.
+    static REGISTERED: Cell<Option<Combo>> = const { Cell::new(None) };
 }
 
 unsafe extern "system" fn on_message(
@@ -132,10 +134,11 @@ fn window() -> Hwnd {
     hwnd
 }
 
-/// Register Ctrl+Alt+N system-wide (`on`), or let it go. UI thread only.
-/// Taken by another program, it stays unregistered (traced).
-pub fn set_quick_search_hotkey(on: bool) {
-    if on == REGISTERED.get() {
+/// Register `keys` system-wide in place of the keys registered so far, or
+/// none (`None`). UI thread only. Keys another program holds stay
+/// unregistered (traced), and are tried again with the next call.
+pub fn set_quick_search_hotkey(keys: Option<Combo>) {
+    if keys == REGISTERED.get() {
         return;
     }
     let hwnd = window();
@@ -145,20 +148,26 @@ pub fn set_quick_search_hotkey(on: bool) {
     }
     // SAFETY: our own window; the key is ours until it is unregistered.
     unsafe {
-        if on {
-            let ok = RegisterHotKey(
-                hwnd,
-                QUICK_SEARCH,
-                MOD_CONTROL | MOD_ALT | MOD_NOREPEAT,
-                KEY_N,
-            ) != 0;
-            REGISTERED.set(ok);
-            if !ok {
-                crate::trace("the quick search key is taken by another program");
-            }
-        } else {
+        if REGISTERED.take().is_some() {
             UnregisterHotKey(hwnd, QUICK_SEARCH);
-            REGISTERED.set(false);
+        }
+        let Some(combo) = keys else {
+            return;
+        };
+        // Outside macOS `primary` and `ctrl` are the one Control key.
+        let modifiers = [
+            (combo.primary || combo.ctrl, MOD_CONTROL),
+            (combo.alt, MOD_ALT),
+            (combo.shift, MOD_SHIFT),
+        ]
+        .into_iter()
+        .filter_map(|(held, flag)| held.then_some(flag))
+        .fold(MOD_NOREPEAT, |all, flag| all | flag);
+        let key = combo.key_code().cast_unsigned();
+        if RegisterHotKey(hwnd, QUICK_SEARCH, modifiers, key) != 0 {
+            REGISTERED.set(Some(combo));
+        } else {
+            crate::trace("the quick search key is taken by another program");
         }
     }
 }

@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { SpaceIcon } from "../Glyphs";
 import { accentCss, send } from "../bridge";
 import { useArmed } from "../dismiss";
-import { language, rich, t } from "../i18n";
+import { language, t } from "../i18n";
+import { rich } from "../textMarkup";
 import { Field, Group, Switch } from "./fields";
 import type { Info } from "./types";
 

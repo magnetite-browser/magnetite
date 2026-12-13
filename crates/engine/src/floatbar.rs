@@ -14,7 +14,7 @@ use crate::engine::{Engine, WindowId};
 
 /// Gap between the panel and the window edges while the frame around the
 /// pages shows; without it the panel reaches them, as the pages do.
-const MARGIN: i32 = 6;
+pub(crate) const MARGIN: i32 = 6;
 /// Width of the hover zone along the window's edge unless Settings say
 /// one (`set_hover_distance`): the gap beside the pages while the frame
 /// around them shows.
@@ -28,6 +28,46 @@ const EDGE_OVER_PAGE: i32 = 3;
 /// over a moment later, after it mapped the window.
 #[cfg(target_os = "linux")]
 const QUIET: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// How long a floating panel's page takes to slide out before its window
+/// hides, in milliseconds (`float-out` in the UI's `index.css`).
+const SLIDE_OUT_MS: i64 = 140;
+
+/// Which of a window's hover zones: the one that slides the hidden sidebar
+/// out, or the one of the top bar that hides itself (`floattop.rs`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HoverEdge {
+    Sidebar,
+    Top,
+}
+
+impl HoverEdge {
+    /// Where the engine keeps the wait in this zone (`pointer_at_edge`).
+    fn arrived(
+        self,
+        inner: &mut crate::engine::Inner,
+    ) -> &mut Option<(WindowId, std::time::Instant)> {
+        match self {
+            Self::Sidebar => &mut inner.edge_arrived,
+            Self::Top => &mut inner.top_arrived,
+        }
+    }
+}
+
+/// Where a hover zone lies in its frame, in points.
+#[cfg(not(target_os = "linux"))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Strip {
+    /// `width` wide along the edge at `side`, from `top` below the frame's
+    /// top edge down.
+    Side {
+        width: i32,
+        top: i32,
+        side: SidebarSide,
+    },
+    /// `height` tall along the top edge, the frame's whole width.
+    Top { height: i32 },
+}
 
 /// The floating sidebar's window and page.
 pub(crate) struct FloatBar {
@@ -65,8 +105,10 @@ impl Engine {
                     show_quietly(&window);
                     #[cfg(target_os = "linux")]
                     crate::panel_stack::keep_above(&window, self.top_page().as_ref(), false);
+                    self.float_leaving(HoverEdge::Sidebar, false);
                 } else {
-                    window.hide();
+                    // At once when the docked sidebar takes its place.
+                    self.hide_sliding(&window, HoverEdge::Sidebar, !self.sidebar_visible());
                 }
             }
             None if show => self.create_float_sidebar(bounds),
@@ -82,6 +124,64 @@ impl Engine {
                 f.quiet_until = None;
             }
         }
+    }
+
+    /// The floating sidebar and the floating top bar slide out before they
+    /// hide (`true`, Settings → Appearance → Animations), or hide at once.
+    pub fn set_float_animations(&self, on: bool) {
+        self.lock().float_animations = on;
+    }
+
+    /// Hide `window`, the current window's floating panel at `edge`, which
+    /// its state already calls hidden: with `slide`, and with animations
+    /// on, its page slides out first (`floating.ts`) and the window hides
+    /// when that is over, unless the panel was shown again meanwhile.
+    pub(crate) fn hide_sliding(&self, window: &Window, edge: HoverEdge, slide: bool) {
+        let slide = slide && window.is_visible() != 0 && self.lock().float_animations;
+        if !slide || !self.float_leaving(edge, true) {
+            window.hide();
+            return;
+        }
+        let win = self.current_window();
+        Engine::post_delayed(
+            Box::new(move || {
+                let engine = Engine::global();
+                engine.in_window(win, || {
+                    let inner = engine.lock();
+                    let (window, shown) = match edge {
+                        HoverEdge::Sidebar => (inner.win.float_bar.as_ref())
+                            .map_or((None, false), |f| (f.window.clone(), f.shown)),
+                        HoverEdge::Top => (inner.win.float_top.as_ref())
+                            .map_or((None, false), |f| (f.window.clone(), f.shown)),
+                    };
+                    drop(inner);
+                    if let Some(window) = window.filter(|_| !shown) {
+                        window.hide();
+                    }
+                });
+            }),
+            SLIDE_OUT_MS,
+        );
+    }
+
+    /// Tell the page of the current window's floating panel at `edge` that
+    /// it slides out now (`true`), or is shown again. False if it has no
+    /// page to tell.
+    pub(crate) fn float_leaving(&self, edge: HoverEdge, leaving: bool) -> bool {
+        let browser = match edge {
+            HoverEdge::Sidebar => self.float_sidebar_browser(),
+            HoverEdge::Top => self.float_top_bar_browser(),
+        };
+        let Some(frame) = browser.and_then(|b| b.main_frame()) else {
+            return false;
+        };
+        self.eval_in_ui(
+            &frame,
+            &format!(
+                "window.__magnetite && window.__magnetite.floatLeaving && window.__magnetite.floatLeaving({leaving})"
+            ),
+        );
+        true
     }
 
     /// How long the pointer has to rest in the hover zone before the
@@ -123,32 +223,38 @@ impl Engine {
         zone_width(points, framed, self.lock().sidebar_width, border)
     }
 
-    /// The pointer arrived in the current window's hover zone (`true`) or
-    /// left it, as each system's zone reports it (`mac::set_edge_zone`,
-    /// `win::set_edge_zone`, `edge.rs`; every window has its own). The
-    /// floating sidebar slides out once the pointer has rested there for the
-    /// hover delay, so a pointer passing on to a window or screen beside
-    /// this one leaves it hidden. An arrival while the pointer already waits
-    /// there changes nothing; one in another window's zone ends the wait
-    /// there, whichever of the two zones reports first.
-    pub fn pointer_at_edge(&self, inside: bool) {
+    /// The pointer arrived in the current window's hover zone at `edge`
+    /// (`true`) or left it, as each system's zone reports it
+    /// (`mac::set_edge_zone`, `win::set_edge_zone`, `edge.rs`; every window
+    /// has its own). The floating sidebar, or the floating top bar, slides
+    /// out once the pointer has rested there for the hover delay, so a
+    /// pointer passing on to a window or screen beside this one leaves it
+    /// hidden. An arrival while the pointer already waits there changes
+    /// nothing; one in another window's zone ends the wait there, whichever
+    /// of the two zones reports first.
+    pub fn pointer_at_edge(&self, edge: HoverEdge, inside: bool) {
         let win = self.current_window();
         let (arrived, delay) = {
             let mut inner = self.lock();
+            let delay = inner.hover_delay_ms;
+            let waiting = edge.arrived(&mut inner);
             let here = |&(at, _): &(WindowId, std::time::Instant)| at == win;
             if !inside {
-                inner.edge_arrived.take_if(|arrived| here(arrived));
+                waiting.take_if(|arrived| here(arrived));
+                drop(inner);
+                if edge == HoverEdge::Top {
+                    self.pointer_left_top_bar();
+                }
                 return;
             }
-            if inner.edge_arrived.as_ref().is_some_and(here) {
+            if waiting.as_ref().is_some_and(here) {
                 return;
             }
-            let delay = inner.hover_delay_ms;
-            inner.edge_arrived = (delay > 0).then(|| (win, std::time::Instant::now()));
-            (inner.edge_arrived, delay)
+            *waiting = (delay > 0).then(|| (win, std::time::Instant::now()));
+            (*waiting, delay)
         };
         let Some(arrived) = arrived else {
-            self.show_float_sidebar(true);
+            self.slide_out(edge);
             return;
         };
         Engine::post_delayed(
@@ -159,9 +265,10 @@ impl Engine {
                 // zone.
                 let rested = {
                     let mut inner = engine.lock();
-                    let rested = inner.edge_arrived == Some(arrived);
+                    let waiting = edge.arrived(&mut inner);
+                    let rested = *waiting == Some(arrived);
                     if rested {
-                        inner.edge_arrived = None;
+                        *waiting = None;
                     }
                     rested
                 };
@@ -170,20 +277,36 @@ impl Engine {
                         // The zones that look where the pointer is (macOS,
                         // Windows, X11) see it leave only at their next look: once
                         // more now, for a delay shorter than their pace.
-                        #[cfg(target_os = "windows")]
-                        let still = crate::win::pointer_in_edge_zone(win);
-                        #[cfg(target_os = "linux")]
-                        let still = engine.pointer_in_edge_zone();
-                        #[cfg(target_os = "macos")]
-                        let still = crate::mac::pointer_in_edge_zone(win);
-                        if still {
-                            engine.show_float_sidebar(true);
+                        if engine.pointer_in_zone(win, edge) {
+                            engine.slide_out(edge);
                         }
                     });
                 }
             }),
             i64::from(delay),
         );
+    }
+
+    /// What the hover zone at `edge` of the current window brings out.
+    fn slide_out(&self, edge: HoverEdge) {
+        match edge {
+            HoverEdge::Sidebar => self.show_float_sidebar(true),
+            HoverEdge::Top => self.show_float_top_bar(true),
+        }
+    }
+
+    /// Whether the pointer is in the zone at `edge` of window `win`, the
+    /// current one, right now. Where the zone is a window of its own
+    /// (Wayland) its page reports the pointer leaving as it happens: true.
+    #[cfg_attr(target_os = "linux", allow(unused_variables))]
+    #[cfg_attr(not(target_os = "linux"), allow(clippy::unused_self))]
+    pub(crate) fn pointer_in_zone(&self, win: WindowId, edge: HoverEdge) -> bool {
+        #[cfg(target_os = "windows")]
+        return crate::win::pointer_in_edge_zone(win, edge);
+        #[cfg(target_os = "linux")]
+        return self.pointer_in_edge_zone(edge);
+        #[cfg(target_os = "macos")]
+        return crate::mac::pointer_in_edge_zone(win, edge);
     }
 
     /// A finger brought the floating sidebar out (the hover zone's page
@@ -208,6 +331,7 @@ impl Engine {
         if touched {
             self.show_float_sidebar(false);
         }
+        self.page_took_keyboard_from_top_bar();
     }
 
     /// Whether the floating sidebar is out.
@@ -235,6 +359,8 @@ impl Engine {
             Some((f.window.clone()?, f.view.clone()))
         });
         if let Some((window, view)) = handles {
+            #[cfg(target_os = "windows")]
+            crate::win::let_activate(window.window_handle());
             window.activate();
             view.request_focus();
         }
@@ -267,35 +393,50 @@ impl Engine {
         self.keyboard_to_page(None);
     }
 
-    /// The current window's hover zone exists exactly while its docked
-    /// sidebar is hidden, at the edge of the sidebar's side.
+    /// The current window's hover zones: the sidebar's exists exactly while
+    /// its docked sidebar is hidden, at the edge of the sidebar's side; the
+    /// top bar's while the top bar hides itself, along the top edge, and
+    /// not over a page in full screen.
     pub(crate) fn update_edge_zone(&self) {
         let (frame, hidden) = (self.frame_window(), !self.sidebar_visible());
+        let top_hidden = self.top_bar_hides() && self.lock().win.fullscreen_page.is_none();
         // No zone, no wait in it (`pointer_at_edge`): it may not see the
         // pointer leave any more.
-        if !hidden {
+        {
             let win = self.current_window();
-            self.lock().edge_arrived.take_if(|&mut (at, _)| at == win);
+            let mut inner = self.lock();
+            if !hidden {
+                inner.edge_arrived.take_if(|&mut (at, _)| at == win);
+            }
+            if !top_hidden {
+                inner.top_arrived.take_if(|&mut (at, _)| at == win);
+            }
         }
         let Some(frame) = frame else { return };
         let side = self.sidebar_side();
         let width = self.edge_width();
-        // Not beside the top bar: its ends hold the window's buttons.
-        let top = self.top_bar_offset();
+        // Not beside the top bar, docked or floating: its ends hold the
+        // window's buttons.
+        let top = self.top_bar_room();
+        let height = self.top_edge_height();
         // macOS and Windows look where the pointer is, from the frame as it
         // lies then.
         #[cfg(not(target_os = "linux"))]
         {
-            let at = hidden.then_some((width, top, side));
+            let (win, handle) = (self.current_window(), frame.window_handle());
+            let at = hidden.then_some(Strip::Side { width, top, side });
+            let at_top = top_hidden.then_some(Strip::Top { height });
             #[cfg(target_os = "macos")]
-            crate::mac::set_edge_zone(self.current_window(), frame.window_handle(), at);
+            use crate::mac::set_edge_zone;
             #[cfg(target_os = "windows")]
-            crate::win::set_edge_zone(self.current_window(), frame.window_handle(), at);
+            use crate::win::set_edge_zone;
+            set_edge_zone(win, handle, HoverEdge::Sidebar, at);
+            set_edge_zone(win, handle, HoverEdge::Top, at_top);
         }
         #[cfg(target_os = "linux")]
-        let zone = {
+        {
             let b = frame.bounds();
-            Rect {
+            let zone = Rect {
                 x: match side {
                     SidebarSide::Left => b.x,
                     SidebarSide::Right => b.x + b.width - width,
@@ -303,14 +444,20 @@ impl Engine {
                 y: b.y + top,
                 width,
                 height: (b.height - top).max(1),
-            }
-        };
-        #[cfg(target_os = "linux")]
-        self.set_edge_zone(&frame, hidden.then_some(&zone));
+            };
+            let top_zone = Rect {
+                x: b.x,
+                y: b.y,
+                width: b.width.max(1),
+                height,
+            };
+            self.set_edge_zone(&frame, HoverEdge::Sidebar, hidden.then_some(&zone));
+            self.set_edge_zone(&frame, HoverEdge::Top, top_hidden.then_some(&top_zone));
+        }
     }
 
     /// Along the edge of the sidebar's side, the window's height (below the
-    /// top bar while it is on), the sidebar's width. Without the frame it
+    /// top bar while it is on, docked or floating), the sidebar's width. Without the frame it
     /// reaches the window's edge, so the thin hover zone there lies under
     /// it and the pointer leaving the zone enters the panel, which hides
     /// when the pointer leaves it.
@@ -318,7 +465,7 @@ impl Engine {
         let frame = self.frame_window()?;
         let b = frame.bounds();
         let margin = if self.content_inset() > 0 { MARGIN } else { 0 };
-        let top = self.top_bar_offset() + margin;
+        let top = self.top_bar_room() + margin;
         let width = self.sidebar_width();
         Some(Rect {
             x: match self.sidebar_side() {
@@ -356,7 +503,7 @@ impl Engine {
             quiet_until: Some(std::time::Instant::now() + QUIET),
         });
         let mut wd = FloatWindowDelegate::new(view, bounds, self.current_window());
-        window_create_top_level(Some(&mut wd));
+        create_quietly(&mut wd);
     }
 }
 
@@ -366,7 +513,7 @@ impl Engine {
 /// edge of that sidebar: the pointer that brought it out is over it then,
 /// and it hides when the pointer leaves it. Wider than the window's resize
 /// border (`border`), which the zone leaves to the window (`edge.rs`).
-fn zone_width(points: u32, framed: bool, sidebar: i32, border: i32) -> i32 {
+pub(crate) fn zone_width(points: u32, framed: bool, sidebar: i32, border: i32) -> i32 {
     let set = i32::try_from(points).unwrap_or(i32::MAX);
     let width = match (set, framed) {
         (1.., _) => set,
@@ -381,7 +528,7 @@ fn zone_width(points: u32, framed: bool, sidebar: i32, border: i32) -> i32 {
 /// is not choosing. A click into the panel focuses it as usual, and the
 /// pointer moves over it as over a focused window (hover, pointer-out). On
 /// Linux the window system gives a window that is shown the keyboard all the
-/// same: the floating sidebar hands it back (`quiet_float_sidebar`).
+/// same: the floating panels hand it back (`quiet_float_sidebar`).
 pub(crate) fn show_quietly(window: &Window) {
     #[cfg(target_os = "macos")]
     {
@@ -391,11 +538,24 @@ pub(crate) fn show_quietly(window: &Window) {
             window.bring_to_top();
         });
     }
+    #[cfg(target_os = "windows")]
+    crate::win::keep_inactive(window.window_handle());
     #[cfg(not(target_os = "macos"))]
     {
         window.show();
         window.bring_to_top();
     }
+}
+
+/// Make a floating panel's window: on Windows it does not take the keyboard
+/// while it is made either (`show_quietly`).
+pub(crate) fn create_quietly(delegate: &mut WindowDelegate) {
+    #[cfg(target_os = "windows")]
+    crate::win::create_inactive(|| {
+        window_create_top_level(Some(delegate));
+    });
+    #[cfg(not(target_os = "windows"))]
+    window_create_top_level(Some(delegate));
 }
 
 wrap_browser_view_delegate! {

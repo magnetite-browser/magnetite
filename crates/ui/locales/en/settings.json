@@ -128,10 +128,10 @@
   "general": {
     "windows": {
       "title": "Windows",
-      "several": {
-        "label": "Several windows",
-        "hint": "New Window opens another window on the same sidebar. New, and untested on macOS and Windows.",
-        "hint_help": "Choosing a tab in one window moves it there. Windows open again after a restart."
+      "single": {
+        "label": "Single window mode",
+        "hint": "Everything stays in one window. The keys for New Window open a new tab instead.",
+        "hint_help": "Without it, New Window opens another window on the same sidebar: choosing a tab in one window moves it there, and the windows open again after a restart. Windows that are already open stay until you close them."
       },
       "private_window": {
         "label": "Private space in its own window",
@@ -144,6 +144,10 @@
       "auto_pip": {
         "label": "Pop out playing videos",
         "hint": "When you leave a tab with a playing video, it continues in a floating picture-in-picture window. Coming back puts it into the page again."
+      },
+      "ask_before_quitting": {
+        "label": "Ask before quitting",
+        "hint": "The first ⌘Q only shows \"Press ⌘Q again to quit\"; a second press quits. Off: ⌘Q quits at once."
       }
     },
     "sidebar": {
@@ -184,13 +188,6 @@
         "not_codes_other": "Not saved: {codes} are no language codes.",
         "over_max": "Not saved: no more than {max} languages.",
         "refused": "Not saved: that did not work. Leave the field again to try once more."
-      }
-    },
-    "command_bar": {
-      "title": "Command bar",
-      "quick_search": {
-        "label": "Quick search from anywhere ({keys})",
-        "hint": "Opens the command bar over any app; what you pick opens in a mini window. Only that key combination reaches Magnetite, no other typing."
       }
     },
     "first_start": {
@@ -280,7 +277,7 @@
       "hint": "What Magnetite does with tabs you leave alone. An archived tab can be opened again for as long as the archive keeps it.",
       "archive_after": {
         "label": "Archive Today tabs after",
-        "hint": "Pinned tabs and favorites are left where they are."
+        "hint": "Pinned tabs and favorites are left where they are. A space can have its own time, on its page in Spaces."
       },
       "clear_keeps_current": {
         "label": "Clear keeps the tab you are on",
@@ -355,12 +352,12 @@
     },
     "custom": {
       "label": "Custom search address",
-      "hint": "Use %s where the query goes. Takes effect when it starts with https:// and contains %s.",
-      "invalid": "Not saved: the address must start with https:// and contain %s."
+      "hint": "Use <code>%s</code> where the query goes. Takes effect when it starts with <code>https://</code> and contains <code>%s</code>.",
+      "invalid": "Not saved: the address must start with <code>https://</code> and contain <code>%s</code>."
     },
     "sites": {
       "label": "Site search",
-      "hint": "Type a keyword and a space (or Tab) in the command bar, then what to look for: “gh rust” searches GitHub. Use %s where the query goes.",
+      "hint": "Type a keyword and a space (or Tab) in the command bar, then what to look for: “gh rust” searches GitHub. Use <code>%s</code> where the query goes.",
       "keyword_placeholder": "keyword",
       "keyword": "Keyword",
       "name": "Name",
@@ -455,6 +452,12 @@
         "hint": "A call or another direct connection takes the route the rest of the browser takes by default, so a website does not learn the address your VPN hides.",
         "hint_help": "A website gets no address of your local network either. A VPN that carries only part of your traffic does not help here: the connection can go out past it. A call between two devices on the same network may then go through a relay, which can be slower. Applies to every profile and to connections started from now on, not to pages shown in the system's own web engine."
       }
+    },
+    "cookie_sites": {
+      "title": "Sites allowed third-party cookies",
+      "hint": "Their pages can use the cookies of other sites; everywhere else they stay blocked. Allowed in the site panel, or in the bar above a page that seems to need them.",
+      "none": "None.",
+      "block_again": "Block again"
     },
     "told": {
       "title": "What websites are told",
@@ -604,6 +607,18 @@
       "medium": "Medium",
       "large": "Large"
     },
+    "top_bar_auto_hide": {
+      "label": "Hide the top bar",
+      "hint": "The top bar takes no room above the pages. It slides in over them when the pointer comes to the window's top edge, and goes when the pointer leaves it. The hover delay below counts for it too."
+    },
+    "top_bar_hover_distance": {
+      "label": "Top bar hover distance",
+      "hint": "How close to the window's top edge the pointer has to come before the hidden top bar slides in. Automatic is 16 points, and 10 where a page reaches the window's edge."
+    },
+    "animations": {
+      "label": "Animations",
+      "hint": "The sidebar and the top bar slide in and out, and buttons, menus and panels move. Off, everything changes at once, as with the system's setting for less motion."
+    },
     "slim_sidebar": {
       "label": "Slim sidebar",
       "hint": "Only the icons of favorites, tabs and folders, for more room for the pages. A hover names them; a right-click opens their menu beside it."
@@ -654,8 +669,8 @@
       "hint": "The pages take the rest of the window."
     },
     "hover_delay": {
-      "label": "Sidebar hover delay",
-      "hint": "How long the pointer rests at the window's edge before the hidden sidebar slides out. With a delay, the pointer can pass over it to a window or screen beside this one."
+      "label": "Hover delay",
+      "hint": "How long the pointer rests at the window's edge before the hidden sidebar or top bar slides out. With a delay, the pointer can pass over it to a window or screen beside this one."
     },
     "hover_distance": {
       "label": "Sidebar hover distance",
@@ -708,6 +723,7 @@
       "find_next": "Next match",
       "find_previous": "Previous match",
       "print": "Print the page",
+      "quick_search": "Quick search (New Mini Window)",
       "bookmarks": "Bookmarks",
       "history": "History",
       "downloads": "Downloads",
@@ -733,12 +749,15 @@
     },
     "reset": {
       "title": "Back to {keys}, {first}",
+      "title_keys": "Back to {keys}",
       "no_keys": "no keys",
       "page_first": "page first"
     },
     "go_to_space": "Go to {space}",
     "the_space": "the space",
     "recording": "Press the new keys · Esc cancels",
+    "system_wide": "In every app",
+    "system_wide_hint": "The system hands these keys to Magnetite in every app, Magnetite's own windows included. Only this key combination reaches Magnetite, no other typing. The keys are this device's own and do not sync.",
     "unused": "{keys}, not used here",
     "unused_hint": "These keys are fixed on this device, or something else has them",
     "no_keys": "No keys",
@@ -764,7 +783,7 @@
     "reset_all": {
       "label": "Reset all shortcuts",
       "hint": "Changed shortcuts sync to your other devices, a space's keys with the space.",
-      "hint_help": "Reload, back, forward, zoom, the digits that choose a tab or a space, and the quick search from anywhere keep their keys.",
+      "hint_help": "Reload, back, forward, zoom, and the digits that choose a tab or a space keep their keys.",
       "title": "Every shortcut gets its default keys back and goes first to whom it did, on every site; the spaces have no keys of their own",
       "button": "Reset all"
     }

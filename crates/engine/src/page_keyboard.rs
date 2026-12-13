@@ -216,7 +216,11 @@ impl Engine {
     /// get it by a click.
     fn keyboard_off_the_bars(&self) {
         let frame = self.lock().win.frame.as_ref().map(|f| {
-            let bars = [f.top_bar_view.clone(), f.dev_bar_view.clone()];
+            let bars = [
+                f.top_bar_view.clone(),
+                f.dev_bar_view.clone(),
+                f.cookie_bar_view.clone(),
+            ];
             (f.window.clone(), f.sidebar_view.clone(), bars)
         });
         let Some((window, sidebar, bars)) = frame else {

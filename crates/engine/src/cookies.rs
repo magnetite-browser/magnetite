@@ -93,6 +93,7 @@ impl Engine {
         let contexts: Vec<(RequestContext, bool)> = {
             let mut inner = self.lock();
             inner.block_third_party_cookies = block;
+            crate::cookie_sites::set_blocking(block);
             (inner.contexts.iter())
                 .map(|(id, ctx)| (ctx.clone(), inner.ready_contexts.contains(id)))
                 .collect()

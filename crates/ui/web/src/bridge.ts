@@ -128,6 +128,8 @@ export interface Space {
   profile_id: Id;
   /** The keys saved for the space; those that count are in `UiState.space_keys`. */
   shortcut?: string;
+  /** The space's own auto-archive time in hours (`NEVER_ARCHIVE`: never); none follows `Settings.auto_archive_hours`. It syncs with the space. */
+  auto_archive_hours?: number;
   pinned: SidebarNode[];
   today: TabItem[];
   /** Saved addresses in folders. No tabs: one opens as a new tab of this space. */
@@ -167,6 +169,8 @@ export interface TabRuntime {
   dev: DevState;
   /** The unread count the page shows in its title ("(3) WhatsApp"); its tab's title comes without it. */
   unread_count: number | null;
+  /** The site the bar above the page offers to allow third-party cookies on: the page seems to need them (CookieBar.tsx). */
+  cookie_offer?: string | null;
 }
 
 /** What a page is shown as instead of this computer's own settings (`dev.rs`). */
@@ -329,7 +333,7 @@ export const extensionIcon = (id: string) => `/ext-icons/${id}`;
 
 export type Axis = "row" | "column";
 export type Side = "left" | "right" | "top" | "bottom";
-/** What the centred command palette opens for; every command-bar prompt uses it. `quick`: the quick search from anywhere (⌥⌘N), whose pick opens in a mini window. `spaces`: the list of all spaces, to go to one (`SpacePicker`). */
+/** What the centred command palette opens for; every command-bar prompt uses it. `quick`: the quick search from anywhere (its keys work in every app), whose pick opens in a mini window. `spaces`: the list of all spaces, to go to one (`SpacePicker`). */
 export const PALETTE_MODES = ["new", "split", "navigate", "new_space", "new_profile", "quick", "spaces", "isolated"] as const;
 export type PaletteMode = (typeof PALETTE_MODES)[number];
 export type SplitNode =
@@ -379,14 +383,13 @@ export interface Settings {
   link_rules: LinkRule[];
   /** The user's own CSS and JavaScript per site (Settings → User scripts and styles). */
   site_code: SiteCode[];
-  /** The system-wide quick search key (⌥⌘N) is on; this device's own choice. */
-  quick_search: boolean;
   chrome_toolbar: boolean;
   /** Unpacked extensions stay on while Developer mode is off; this device's own, applies at the next start. */
   keep_unpacked_extensions: boolean;
   appearance: Appearance;
   auto_pip: boolean;
-  several_windows: boolean;
+  /** One window only: no New Window in the menu bar, its key opens a new tab; this device's own choice. */
+  single_window: boolean;
   /** With several windows, the private space opens in a window of its own; this device's own choice. */
   private_window: boolean;
   strip_trackers: boolean;
@@ -401,6 +404,8 @@ export interface Settings {
   pinned_extensions: string[];
   /** Look for a new release at start and every five hours. */
   check_updates: boolean;
+  /** ⌘Q quits on the second press only (macOS); off, the first quits. This device's own choice. */
+  ask_before_quitting: boolean;
   /** What a click on the sidebar's library button opens, and the icon it shows (Settings → General). */
   library_opens: LibraryView;
   /** What New Tab opens: the command bar, or the page of the extension that replaces the new tab page in the space's profile (the command bar where there is none). */
@@ -417,6 +422,8 @@ export interface Settings {
   global_privacy_control: boolean;
   /** Block the cookies of sites embedded in other sites' pages, in every profile (Settings → Data and privacy). */
   block_third_party_cookies: boolean;
+  /** The sites whose pages may use third-party cookies all the same (Settings → Data and privacy, the site panel, the cookie bar). */
+  cross_site_cookie_sites: string[];
   /** Direct connections (calls) take the browser's own route only and name no local address (Settings → Data and privacy). */
   limit_direct_connections: boolean;
   /** Look up website addresses with the system's resolver only, not Chromium's own DNS client or Secure DNS (Settings → Network). */
@@ -496,6 +503,12 @@ export interface Appearance {
   sidebar_width: number;
   /** Navigation, address and window buttons in a bar across the top. */
   top_bar: boolean;
+  /** The top bar takes no room: it floats over the pages while the pointer is at the window's top edge. Counts only with the top bar. */
+  top_bar_auto_hide: boolean;
+  /** How close to the window's top edge the pointer has to come before the top bar that hides itself slides in, in points, 1 to 42; 0 leaves it to the window (16, or 10 where a page reaches the edge). */
+  top_bar_hover_distance: number;
+  /** The sidebar and the top bar slide in and out, and the rest of Magnetite's own pages moves; off: nothing does, as with the system's "Reduce motion". */
+  animations: boolean;
   /** The side the sidebar is docked on; the right counts only with the top bar (`dockedSide`). */
   sidebar_side: SidebarSide;
   /** A row of extension icons below the sidebar's address, in place of the icons in its title band. */
@@ -602,8 +615,11 @@ export const DEFAULT_LOOK: SpaceLook = { tint: 8, sidebar_effect: "none", sideba
 export const lookOf = (a: Appearance, id: Id): SpaceLook => a.looks[id] ?? DEFAULT_LOOK;
 
 /** Apply text size and row density to this page. */
-export function applyAppearance(a: Pick<Appearance, "text_scale" | "density">) {
+export function applyAppearance(a: Pick<Appearance, "text_scale" | "density" | "animations">) {
   const root = document.documentElement;
+  // Nothing moves: as with the system's "Reduce motion" (`index.css`).
+  if (a.animations) delete root.dataset.still;
+  else root.dataset.still = "";
   root.style.zoom = String(a.text_scale / 100);
   root.style.setProperty("--zoom", root.style.zoom);
   root.dataset.density = a.density;
@@ -681,6 +697,9 @@ export type Command =
   | { cmd: "device_set"; page: number; config: DeviceConfig | null }
   | { cmd: "site_ads"; url: string }
   | { cmd: "set_site_ads"; url: string; blocking: boolean }
+  | { cmd: "site_cookies"; url: string }
+  | { cmd: "set_site_cookies"; url: string; allowed: boolean }
+  | { cmd: "close_cookie_offer"; site: string }
   | { cmd: "site_shortcuts"; url: string }
   /** The site of the page at `url`, or the site `url` names, gets the keys of every shortcut first from now on, or each shortcut's own choice counts there again. From the site panel and Settings only. */
   | { cmd: "set_site_shortcuts"; url: string; page_first: boolean }
@@ -825,10 +844,16 @@ export type Command =
   | { cmd: "sidebar_pressed" }
   | { cmd: "float_sidebar"; show: boolean; touch?: boolean }
   /** The pointer arrived at the hidden sidebar's edge or left it (Wayland's edge page); the sidebar slides out after the hover delay. */
-  | { cmd: "sidebar_edge"; inside: boolean }
+  | { cmd: "sidebar_edge"; inside: boolean; top?: boolean }
+  /** Slide the floating top bar out (the top edge's page under Wayland) or hide it; `left`: because the pointer left its page, which hides it only where no hover zone watches the pointer, and not while one of its pop-ups is open. */
+  | { cmd: "float_top_bar"; show: boolean; touch?: boolean; left?: boolean }
+  /** A press on the floating top bar's empty space started to move: it moves the window. */
+  | { cmd: "window_drag" }
   /** Settings' slider for the hover distance stands at `points` (0: Auto); with `show` the docked sidebar shows the strip along the window's edge for a moment. */
   | { cmd: "hover_distance"; points: number; show?: boolean }
   | { cmd: "set_space_color"; id: Id; color: Color | null }
+  /** `hours` null: the space follows Settings again. */
+  | { cmd: "set_space_archive"; id: Id; hours: number | null }
   | { cmd: "set_space_icon_image"; id: Id; data: string | null }
   | { cmd: "set_folder_icon"; id: Id; icon: string | null }
   | { cmd: "toggle_devtools" }
@@ -1106,6 +1131,8 @@ interface Replies {
   device_get: DeviceConfig | null;
   /** `site`: the registrable domain of the page asked about; null for no web page. */
   site_ads: { site: string | null; enabled: boolean; blocking: boolean };
+  /** `site`: as for `site_ads`. `blocking`: third-party cookies are blocked (Settings → Data and privacy). `allowed`: the site's pages may use them all the same. */
+  site_cookies: { site: string | null; blocking: boolean; allowed: boolean };
   /** `site`: as for `site_ads`. `page_first`: its pages get the keys of every shortcut first. */
   site_shortcuts: { site: string | null; page_first: boolean };
   /** `site`: as for `site_ads`, and null also where the system has no engine to use. `known`: one of the services that always open there (Settings → Protected video). */
@@ -1139,6 +1166,10 @@ declare global {
       update: (u: UpdateInfo) => void;
       /** Settings' slider for the hover distance stands at `points`: the docked sidebar shows the strip. */
       hoverDistance: (d: { points: number }) => void;
+      /** A pop-up of the floating top bar closed (its page sets this): the bar hides unless the pointer is over it. */
+      barPopupClosed?: () => void;
+      /** A floating panel slides out before its window hides, or is shown again before that (its page sets this, `floating.ts`). */
+      floatLeaving?: (on: boolean) => void;
       panelNote: (n: PanelNote) => void;
       /** The notification panel moved between a top and a bottom corner while open. */
       panelBottom: (bottom: boolean) => void;

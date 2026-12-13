@@ -4,7 +4,8 @@ import { Favicon } from "./Favicon";
 import { Arrow, Command as CommandIcon } from "./Icons";
 import { IS_MAC, findTab, findTabInSpace, hostOf, profileName, send, type Command, type DevServer, type Autofill, type PaletteMode, type SearchResult, type Side, type SiteSearch, type UiState } from "./bridge";
 import { useDismiss } from "./dismiss";
-import { rich, t } from "./i18n";
+import { t } from "./i18n";
+import { rich } from "./textMarkup";
 import type { English } from "./i18n/english.gen";
 
 /**

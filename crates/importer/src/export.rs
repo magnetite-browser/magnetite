@@ -243,6 +243,7 @@ mod tests {
             accent: None,
             profile_id: "p".into(),
             shortcut: None,
+            auto_archive_hours: None,
             pinned: vec![tab("pinned, not a bookmark", "https://pinned.example/")],
             today: vec![],
             bookmarks,

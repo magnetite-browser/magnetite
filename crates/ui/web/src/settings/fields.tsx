@@ -1,8 +1,9 @@
 // The Settings page's building blocks: a card per group of settings, a row
 // per setting with its name, a description and its control.
-import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown } from "../Icons";
 import { t } from "../i18n";
+import { MoreLink, type SettingName } from "../textMarkup";
 
 /** Whether a setting is drawn inside a `Group`: then it is a row of it, else a card of its own. */
 const InGroup = createContext(false);
@@ -11,27 +12,36 @@ const InGroup = createContext(false);
 export const Unfolded = createContext(false);
 
 /**
- * The line about a setting, and `help`: what is wanted once, not at every
- * visit. A link after the line shows it in a bubble over the page, so
- * nothing below moves; a click beside it or Esc closes it. A translation
- * without the help text has no link.
+ * `hint` with `link` where it says `{more}`. A line from `t` still has the
+ * word as typed; in one from `rich` it is a node that shows `MoreLink`.
+ * Without a link, `{more}` shows nothing.
  */
-export function Hint({ hint, help, className = "set-hint" }: { hint?: React.ReactNode; help?: string; className?: string }) {
+function placeMore(hint: ReactNode, link: ReactNode): ReactNode {
+  if (typeof hint !== "string") return <MoreLink.Provider value={link}>{hint}</MoreLink.Provider>;
+  const [before, ...after] = hint.split("{more}");
+  return <>{before}{after.length > 0 && link}{after.join("")}</>;
+}
+
+/**
+ * The line about a setting, and `help`: what is wanted once, not at every
+ * visit. A link shows it in a bubble over the page, so nothing below
+ * moves; a click beside it or Esc closes it. The link stands where the
+ * line has `{more}`, else after it. A translation without the help text
+ * has no link.
+ */
+export function Hint({ hint, help, className = "set-hint" }: { hint?: ReactNode; help?: string; className?: string }) {
   const id = `help-${useId().replace(/\W/g, "")}`;
   if (!hint && !help) return null;
   // The bubble hangs on its link (CSS anchor positioning), wherever the line breaks.
   const anchor = (name: string) => ({ [name]: `--${id}` }) as React.CSSProperties;
+  // Its words are drawn by CSS: the search reads a setting's text, and would find "about" in every one.
+  const more = (placed?: boolean) => <button type="button" className="set-more" data-placed={placed || undefined} aria-label={t("common.more_about")} data-label={t("common.more_about")} popoverTarget={id} style={anchor("anchorName")} />;
   return (
     <>
       <p className={className}>
-        {hint}
-        {help && (
-          <>
-            {hint && " "}
-            {/* Its words are drawn by CSS: the search reads a setting's text, and would find "about" in every one. */}
-            <button type="button" className="set-more" aria-label={t("common.more_about")} data-label={t("common.more_about")} popoverTarget={id} style={anchor("anchorName")} />
-          </>
-        )}
+        {placeMore(hint, help ? more(true) : null)}
+        {/* Hidden by CSS when the line has placed the link itself. */}
+        {help && <span className="set-more-end">{hint && " "}{more()}</span>}
       </p>
       {help && (
         <div id={id} popover="auto" className="set-help" style={anchor("positionAnchor")}>
@@ -49,9 +59,10 @@ export function Hint({ hint, help, className = "set-hint" }: { hint?: React.Reac
  * says what is behind it; `onFold` hears when the rows are hidden, by the
  * button or by a search that ends. While a search marks the settings
  * (`Unfolded`) the rows show whatever the fold, and the name is no button:
- * there is nothing to fold then, and the fold stays as it was.
+ * there is nothing to fold then, and the fold stays as it was. `anchor`:
+ * the name texts link to it by (`SETTING_LINKS`), as with `Field`.
  */
-export function Group({ title, hint, help, fold, count, onFold, children }: { title?: string; hint?: React.ReactNode; help?: string; fold?: "open" | "closed"; count?: string; onFold?: () => void; children: React.ReactNode }) {
+export function Group({ title, hint, help, fold, count, onFold, anchor, children }: { title?: string; hint?: ReactNode; help?: string; fold?: "open" | "closed"; count?: string; onFold?: () => void; anchor?: SettingName; children: ReactNode }) {
   const [folded, setFolded] = useState(fold === "closed");
   const unfolded = useContext(Unfolded);
   const open = !folded || unfolded;
@@ -64,7 +75,7 @@ export function Group({ title, hint, help, fold, count, onFold, children }: { ti
     was.current = open;
   }, [open]);
   return (
-    <section className="set-card set-group" data-folded={!open || undefined}>
+    <section className="set-card set-group" data-folded={!open || undefined} data-setting={anchor}>
       {(title || hint || help) && (
         <div className="set-group-head">
           {title && (!fold || unfolded) && <h2 className="set-label set-group-title">{title}</h2>}
@@ -91,9 +102,10 @@ export function Group({ title, hint, help, fold, count, onFold, children }: { ti
  * One setting: its name and explanation, and its control, below them or
  * (`side`, for a short one) to their right. `help` is more about it, shown
  * on demand (`Hint`). The search finds it by the name, the explanation and
- * the help.
+ * the help. `anchor`: the name texts link to it by, `<setting:name>` (one
+ * of `SETTING_LINKS`).
  */
-export function Field({ label, hint, help, side, children }: { label: string; hint?: React.ReactNode; help?: string; side?: boolean; children?: React.ReactNode }) {
+export function Field({ label, hint, help, side, anchor, children }: { label: string; hint?: ReactNode; help?: string; side?: boolean; anchor?: SettingName; children?: ReactNode }) {
   const grouped = useContext(InGroup);
   const name = (
     <div className="min-w-0 flex-1" data-search-name={grouped || undefined}>
@@ -102,7 +114,7 @@ export function Field({ label, hint, help, side, children }: { label: string; hi
     </div>
   );
   return (
-    <div className={grouped ? "set-row" : "set-card"} data-search-row={grouped || undefined}>
+    <div className={grouped ? "set-row" : "set-card"} data-search-row={grouped || undefined} data-setting={anchor}>
       {side && children ? (
         <div className="set-sided">{name}<div className="set-side" role="group" aria-label={label}>{children}</div></div>
       ) : (
@@ -114,15 +126,16 @@ export function Field({ label, hint, help, side, children }: { label: string; hi
 
 /**
  * An on/off setting: the switch on the right. A click on its name or its
- * explanation turns it too; with `help` only the name does, as the
- * explanation then holds a link.
+ * explanation turns it too (a link in it stays a link); with `help` only
+ * the name does, as the explanation then holds the help's link. `anchor`
+ * as with `Field`.
  */
-export function Toggle({ label, hint, help, checked, onChange }: { label: string; hint?: string; help?: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ label, hint, help, anchor, checked, onChange }: { label: string; hint?: ReactNode; help?: string; anchor?: SettingName; checked: boolean; onChange: (v: boolean) => void }) {
   const grouped = useContext(InGroup);
   const id = useId();
   if (help) {
     return (
-      <div className={`${grouped ? "set-row" : "set-card"} flex items-start gap-4`} data-search-row={grouped || undefined}>
+      <div className={`${grouped ? "set-row" : "set-card"} flex items-start gap-4`} data-search-row={grouped || undefined} data-setting={anchor}>
         <div className="min-w-0 flex-1" data-search-name={grouped || undefined}>
           <label htmlFor={id} className="set-label block cursor-default">{label}</label>
           <Hint hint={hint} help={help} />
@@ -132,10 +145,10 @@ export function Toggle({ label, hint, help, checked, onChange }: { label: string
     );
   }
   return (
-    <label className={`${grouped ? "set-row" : "set-card"} flex cursor-default items-start gap-4`} data-search-row={grouped || undefined}>
+    <label className={`${grouped ? "set-row" : "set-card"} flex cursor-default items-start gap-4`} data-search-row={grouped || undefined} data-setting={anchor}>
       <span className="min-w-0 flex-1" data-search-name={grouped || undefined}>
         <span className="set-label block">{label}</span>
-        {hint && <span className="set-hint block">{hint}</span>}
+        {hint && <span className="set-hint block">{placeMore(hint, null)}</span>}
       </span>
       <Switch label={label} checked={checked} onChange={onChange} />
     </label>

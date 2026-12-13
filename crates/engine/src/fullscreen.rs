@@ -45,6 +45,9 @@ impl Engine {
                 f.set_fullscreen(i32::from(fullscreen));
             }
             self.reposition_contents();
+            // The top bar that hides itself stays out of a page's full screen.
+            self.sync_float_top_bar();
+            self.update_edge_zone();
             if fullscreen {
                 // Over the other pages of a split, a peek and a web panel.
                 if let Some(w) = self.page_window(id) {

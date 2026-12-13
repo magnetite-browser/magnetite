@@ -30,9 +30,9 @@ const patch = (colour: string, at: string, size: string) => `radial-gradient(${s
  * A part of the window that paints its own background: the sidebar (docked
  * or floating), the frame around the pages, the top bar.
  */
-export type WindowPart = "sidebar" | "frame" | "topbar" | "devbar";
+export type WindowPart = "sidebar" | "frame" | "topbar" | "devbar" | "cookiebar";
 
-/** How far above the developer bar the window begins: the top bar's height while it is on (`--above`, set by the bar). */
+/** How far above the developer bar or the cookie bar the window begins: the height of the bars above it (`--above`, set by the bar). */
 const ABOVE = "var(--above, 0px)";
 
 /** The window's width and height on this page (`--win-w` and `--win-h` are the app's, in window points; `--zoom` is the text size). */
@@ -48,13 +48,13 @@ const WINDOW_SIZE = `${WINDOW_W} ${WINDOW_H}`;
  * that its tiles count from the window's top left corner everywhere; a
  * percentage places a tile against the part's far edge, and a whole tile
  * more or less changes nothing, so "100% minus the window's size" is the
- * window's near edge. The frame and the developer bar are on the far side
- * from the sidebar; the top bar spans the window.
+ * window's near edge. The frame, the developer bar and the cookie bar are
+ * on the far side from the sidebar; the top bar spans the window.
  */
 function placement(part: WindowPart, side: SidebarSide): { anchor: string; grain: string } {
   const right = part !== "topbar" && (part === "sidebar") === (side === "right");
   const [x, grainX] = right ? ["right", `calc(100% - ${WINDOW_W})`] : ["left", "0"];
-  const [y, grainY] = part === "topbar" ? ["top", "0"] : part === "devbar" ? [ABOVE, ABOVE] : ["bottom", `calc(100% - ${WINDOW_H})`];
+  const [y, grainY] = part === "topbar" ? ["top", "0"] : part === "devbar" || part === "cookiebar" ? [ABOVE, ABOVE] : ["bottom", `calc(100% - ${WINDOW_H})`];
   return { anchor: `${x} ${y}`, grain: `${grainX} ${grainY}` };
 }
 
