@@ -52,6 +52,21 @@ impl MagnetiteApp {
         self.push_state(engine);
     }
 
+    /// Show `url` (from `source`) as a peek in a new isolated profile of its
+    /// own: a link a rule isolates. The peek on screen goes first, since
+    /// closing it drops the isolated profiles nothing uses yet
+    /// (`push_state`), as the new one would be.
+    pub(super) fn open_isolated_peek(
+        &self,
+        engine: &Engine,
+        url: &str,
+        source: url_policy::Source,
+    ) {
+        self.close_peek(engine);
+        let profile = self.with_state(AppState::new_isolated_profile);
+        self.open_peek(engine, url, source, Some(&profile));
+    }
+
     /// Close the peek on screen in the current window.
     pub(super) fn close_peek(&self, engine: &Engine) {
         let c = self.with_state(|s| s.take_peek().map(|p| p.content));

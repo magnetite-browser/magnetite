@@ -122,13 +122,17 @@ impl EngineDelegate for MagnetiteApp {
                     let peeks = s.peeks.len();
                     s.peeks.retain(|_, p| p.content != id);
                     let was_peek = s.peeks.len() < peeks;
+                    let minis = s.minis.len();
                     s.minis.retain(|m| m.content != id);
+                    let was_mini = s.minis.len() < minis;
                     s.drop_phone(id);
                     let tab = s.content_to_tab.remove(&id);
                     if let Some(rt) = tab.as_ref().and_then(|tab| s.runtime.get_mut(tab)) {
                         rt.unload();
                     }
-                    was_peek || tab.is_some()
+                    // A mini window's isolated profile goes with it
+                    // (`push_state` prunes it).
+                    was_peek || was_mini || tab.is_some()
                 });
                 if by_itself {
                     self.push_state(engine);
@@ -320,8 +324,7 @@ impl EngineDelegate for MagnetiteApp {
                 // peek, in an isolated profile of its own; keeping it as a
                 // tab makes an isolated tab of it.
                 if isolate && new_window && !background && source == url_policy::Source::Page {
-                    let profile = self.with_state(AppState::new_isolated_profile);
-                    self.open_peek(engine, &url, source, Some(&profile));
+                    self.open_isolated_peek(engine, &url, source);
                     return;
                 }
                 // A link from another app that a rule isolates opens as
@@ -330,14 +333,14 @@ impl EngineDelegate for MagnetiteApp {
                 if isolate && source == url_policy::Source::OtherApp {
                     let how =
                         self.with_state(|s| Target::for_other_apps(&s.settings.external_links));
-                    if how != Target::Tab {
+                    if how == Target::Peek {
+                        self.open_isolated_peek(engine, &url, source);
+                        engine.activate_frame();
+                        return;
+                    }
+                    if how == Target::Mini {
                         let profile = self.with_state(AppState::new_isolated_profile);
-                        if how == Target::Peek {
-                            self.open_peek(engine, &url, source, Some(&profile));
-                            engine.activate_frame();
-                        } else {
-                            self.open_mini(engine, &url, source, Some(&profile), None);
-                        }
+                        self.open_mini(engine, &url, source, Some(&profile), None);
                         return;
                     }
                 }

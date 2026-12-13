@@ -69,7 +69,7 @@
       "keys_none": "No keys go straight to this space.",
       "keys_change": "Change in Shortcuts",
       "links": "Links from other apps",
-      "links_set": "Open here for {sites}.",
+      "links_set": "Links to {sites} belong to this space.",
       "links_none": "No site's links are sent to this space.",
       "links_change": "Change in Links"
     },

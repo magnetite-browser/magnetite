@@ -54,10 +54,12 @@ impl MagnetiteApp {
         self.with_state(|s| s.minis.iter().any(|m| m.content == id))
     }
 
-    /// Close mini window `id`: its page is dropped, nothing is archived.
+    /// Close mini window `id`: its page is dropped, nothing is archived, and
+    /// an isolated profile it ran in goes with it (`push_state`).
     pub(super) fn close_mini(&self, engine: &Engine, id: ContentId) {
         self.with_state(|s| s.minis.retain(|m| m.content != id));
         engine.close_content(id);
+        self.push_state(engine);
     }
 
     /// "Open in": mini window `id`'s page becomes a Today tab of `space`

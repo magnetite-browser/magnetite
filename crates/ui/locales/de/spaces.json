@@ -69,7 +69,7 @@
       "keys_none": "Für diesen Space ist kein Kurzbefehl festgelegt.",
       "keys_change": "In „Tastaturkurzbefehle“ ändern",
       "links": "Links aus anderen Apps",
-      "links_set": "Links zu {sites} öffnen sich hier.",
+      "links_set": "Links zu {sites} gehören zu diesem Space.",
       "links_none": "Für keine Website öffnen sich Links hier.",
       "links_change": "In „Links“ ändern"
     },
