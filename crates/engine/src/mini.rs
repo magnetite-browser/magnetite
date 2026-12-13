@@ -563,8 +563,8 @@ wrap_panel_delegate! {
         // A theme change resets the row's background, and that of every
         // view in it, to the theme's: when the row comes into its window, and
         // when light and dark change places (`Engine::set_chrome_color`). The
-        // row takes the window's colour; the views in it are see-through
-        // (`see_through`), so it shows behind them.
+        // row takes the window's colour; so do its buttons (`MiniButton`),
+        // and its panels are see-through (`see_through`).
         fn on_theme_changed(&self, view: Option<&mut View>) {
             if let Some(view) = view {
                 Engine::global().paint_mini_row(self.id, view);
@@ -582,7 +582,7 @@ fn see_through(view: Option<&mut View>) {
     }
 }
 
-// The address bar's panel: nothing of its own.
+// The address bar's panel: see-through, nothing of its own.
 wrap_panel_delegate! {
     struct Bar {}
     impl ViewDelegate {
@@ -684,10 +684,18 @@ wrap_button_delegate! {
         action: Action,
     }
     impl ViewDelegate {
-        // See-through on the row, and the copy button on the address field
-        // it lies over.
+        // The row's colour, not see-through: CEF takes the colour of the
+        // hover and press highlight from this background, and a clear one
+        // gives a clear highlight. The copy button lies over the address
+        // field's rounded end, which a square fill would cut off: it stays
+        // see-through.
         fn on_theme_changed(&self, view: Option<&mut View>) {
-            see_through(view);
+            let Some(view) = view else { return };
+            let background = match self.action {
+                Action::Copy => 0,
+                _ => Engine::global().lock().win.chrome_color,
+            };
+            view.set_background_color(background);
         }
     }
     impl ButtonDelegate {
