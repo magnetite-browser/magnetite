@@ -382,6 +382,14 @@ the space beside it comes to the front for the link.
   one; the others become background tabs, each in the space its rule
   names. Links without a rule open in the space that was in front when
   they arrived, also after one with a rule brought its space forward.
+- A link without a rule to the site of a favorite whose profile is its
+  own, a lasting one that no space uses (such as one made for the
+  favorite), runs in that profile, so the favorite's logins count. It
+  opens as the setting says: as a new tab in the space in front, a peek
+  over it, or a mini window. The site is the registrable domain of the
+  favorite's address, as its lock has it; of several such favorites the
+  first in the sidebar counts. A favorite of the main profile, of a
+  space's profile or of a private one changes nothing.
 - A rule whose space is gone does nothing, and a less exact rule that fits
   counts in its place; Settings marks it until another space is chosen or
   the rule removed.

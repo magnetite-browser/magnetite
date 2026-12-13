@@ -81,7 +81,9 @@ A row above the page holds, from left to right:
   when it opens, like a peek opened by a link from another app. A link to
   a site with a rule runs in the profile of the rule's space, or in an
   isolated profile of its own for a rule for "an isolated tab", which a
-  tab made of it keeps (`spaces.md`, "Isolated tabs").
+  tab made of it keeps (`spaces.md`, "Isolated tabs"). One without a rule
+  to the site of a favorite with a profile of its own runs in that
+  profile (`spaces.md`, "Links from other apps").
 - A link in the page navigates it. A link that asks for a new tab or window
   follows the rules for pages (`peek.md`): it opens in the main window, as
   a peek or a tab, and the main window comes to the front.

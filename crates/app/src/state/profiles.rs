@@ -2,6 +2,7 @@
 //! which are kept as one list per profile.
 
 use magnetite_core::{Id, SidebarNode, TabItem};
+use magnetite_engine::{host_of, registrable_domain};
 
 use super::{AppState, new_id, now};
 
@@ -257,6 +258,28 @@ impl AppState {
         })
     }
 
+    /// The profile a link from another app to `url` runs in when no rule
+    /// fits it (Settings → Links): that of the first favorite on its site
+    /// (the registrable domain of the favorite's address, as its lock has
+    /// it) whose profile is its own, a lasting one that no space uses. A
+    /// favorite of the main profile or of a space's keeps no logins apart.
+    pub fn favorite_profile_for(&self, url: &str) -> Option<&str> {
+        let site = |u: &str| host_of(u).map(|h| registrable_domain(&h));
+        let wanted = site(url)?;
+        let own = |id: &str| {
+            (self.sidebar.profiles.iter())
+                .any(|p| p.id == id && !p.is_default && !p.ephemeral && !p.isolated)
+                && !self.sidebar.spaces.iter().any(|sp| sp.profile_id == id)
+        };
+        (self.sidebar.favorites.iter())
+            .filter(|f| own(&f.profile_id))
+            .find(|f| {
+                site(f.tab.home_url.as_deref().unwrap_or(&f.tab.url)).as_deref()
+                    == Some(wanted.as_str())
+            })
+            .map(|f| f.profile_id.as_str())
+    }
+
     /// Whether something runs in a profile: a space, a favorite, a tab
     /// opened from a page of that profile (it keeps the profile), a peek
     /// or a mini window.
@@ -410,7 +433,7 @@ fn each_tab_mut(nodes: &mut [SidebarNode], f: &mut dyn FnMut(&mut TabItem)) {
 
 #[cfg(test)]
 mod tests {
-    use magnetite_core::{Profile, Space, TabItem};
+    use magnetite_core::{Favorite, Profile, Space, TabItem};
 
     use super::{ChosenProfile, MAX_DELETED_PROFILES};
     use crate::state::TabRuntime;
@@ -847,5 +870,55 @@ mod tests {
         // The favorite runs in the default profile, whatever the space uses.
         s.active_tab.insert(space, "fav".into());
         assert_eq!(s.front_context().map(|c| c.id), None);
+    }
+
+    #[test]
+    fn a_link_to_a_favorites_site_runs_in_the_favorites_own_profile() {
+        let mut s = state();
+        let profile = |id: &str, ephemeral: bool| Profile {
+            id: id.into(),
+            name: id.into(),
+            is_default: false,
+            ephemeral,
+            isolated: false,
+            color: None,
+            other: magnetite_core::Other::new(),
+        };
+        s.sidebar.profiles.push(profile("reddit", false));
+        s.sidebar.profiles.push(profile("work", false));
+        s.sidebar.profiles.push(profile("secret", true));
+        s.sidebar.spaces[0].profile_id = "work".into();
+        let main = s
+            .sidebar
+            .profiles
+            .iter()
+            .find(|p| p.is_default)
+            .unwrap()
+            .id
+            .clone();
+        let favorite = |profile: &str, home: &str| Favorite {
+            profile_id: profile.into(),
+            tab: TabItem {
+                home_url: Some(home.into()),
+                ..tab(profile)
+            },
+        };
+        s.sidebar.favorites = vec![
+            favorite(&main, "https://github.com/"),
+            favorite("work", "https://mail.example.com/"),
+            favorite("secret", "https://bank.example/"),
+            favorite("reddit", "https://www.reddit.com/"),
+        ];
+        // Any page of the site, on another subdomain too.
+        assert_eq!(
+            s.favorite_profile_for("https://old.reddit.com/r/rust"),
+            Some("reddit")
+        );
+        assert_eq!(s.favorite_profile_for("https://example.org/"), None);
+        // The main profile, a space's or a private one keeps nothing apart.
+        assert_eq!(s.favorite_profile_for("https://github.com/acme"), None);
+        assert_eq!(s.favorite_profile_for("https://mail.example.com/"), None);
+        assert_eq!(s.favorite_profile_for("https://bank.example/"), None);
+        assert_eq!(s.favorite_profile_for("mailto:someone@reddit.com"), None);
     }
 }

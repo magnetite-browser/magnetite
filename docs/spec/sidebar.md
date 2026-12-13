@@ -383,6 +383,8 @@ Code: `crates/engine/src/tabshare.rs`, `tabshare_hook.js`;
 ## Favorites
 
 - A favorite runs in a profile: its cookies and logins are that profile's.
+  A link from another app to its site runs in that profile too when the
+  profile is the favorite's own (`spaces.md`, "Links from other apps").
   The sidebar shows the favorites of all profiles as one grid in one
   order, which is theirs alone: dragging a tile, or Settings → Favorites,
   sorts a favorite among all of them, and its profile stays. The order of

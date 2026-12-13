@@ -367,6 +367,11 @@ impl EngineDelegate for MagnetiteApp {
                 let ruled = (source == url_policy::Source::OtherApp)
                     .then(|| self.link_rule_space(&url))
                     .flatten();
+                // One without a rule to a favorite's site runs in that
+                // favorite's own profile, if it has one.
+                let favorite = (source == url_policy::Source::OtherApp && ruled.is_none())
+                    .then(|| self.favorite_profile(&url))
+                    .flatten();
                 let (target, opens, from_mini, from_tab) = self.with_state(|s| {
                     // A web panel counts as the peek does: narrow, and over
                     // the page, it is no place for a second page.
@@ -389,7 +394,7 @@ impl EngineDelegate for MagnetiteApp {
                     (target, opens, from_mini, from_tab)
                 });
                 let background = opens != NewTabLinks::Switch;
-                let context = context.as_deref();
+                let context = context.as_deref().or(favorite.as_deref());
                 if target != Target::Mini
                     && let Some(space) = &ruled
                     && self.with_state(|s| s.active_space != *space)
@@ -763,6 +768,13 @@ impl MagnetiteApp {
         })
     }
 
+    /// The own profile of a favorite on the site of `url`, for a link from
+    /// another app that no rule names a place for
+    /// (`AppState::favorite_profile_for`).
+    fn favorite_profile(&self, url: &str) -> Option<String> {
+        self.with_state(|s| s.favorite_profile_for(url).map(str::to_owned))
+    }
+
     /// Open `urls` as links from another app: as macOS hands them over,
     /// following the setting for links from outside, those to a site with
     /// a rule in the rule's space or isolated. There is one peek, and
@@ -785,11 +797,12 @@ impl MagnetiteApp {
                     self.open_isolated(engine, &url, true, url_policy::Source::OtherApp);
                     continue;
                 }
-                match self.link_rule_space(&url) {
-                    Some(space) => self.open_background_in_space(engine, &url, &space),
-                    None => {
-                        self.open_url_from(engine, &url, true, url_policy::Source::OtherApp, None);
-                    }
+                if let Some(space) = self.link_rule_space(&url) {
+                    self.open_background_in_space(engine, &url, &space);
+                } else {
+                    let favorite = self.favorite_profile(&url);
+                    let source = url_policy::Source::OtherApp;
+                    self.open_url_from(engine, &url, true, source, favorite.as_deref());
                 }
                 continue;
             }
