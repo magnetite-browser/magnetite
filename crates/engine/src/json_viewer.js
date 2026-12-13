@@ -70,9 +70,12 @@
         : String(value);
 
   // The filter: lower case, "" for none. `inside` says which objects and
-  // arrays hold a match, found once per filter.
+  // arrays hold a match, `own` which objects have one among their own
+  // entries (a key, or a value that is no object or array), both found once
+  // per filter.
   let query = "";
   let inside = new WeakMap();
+  let own = new WeakMap();
   const hit = (s) => query !== "" && s.toLowerCase().includes(query);
   // A string matches by its text, not as written with quotes and escapes.
   const matches = (holder, key, value, keyed) =>
@@ -82,13 +85,17 @@
     const keyed = !Array.isArray(value);
     const { length, key: keyAt } = keysOf(value);
     let found = false;
+    let mine = false;
     for (let i = 0; i < length; i++) {
       const key = keyAt(i);
       const child = value[key];
       const deeper = isContainer(child) && search(child);
-      found = matches(value, key, child, keyed) || deeper || found;
+      const match = matches(value, key, child, keyed);
+      mine = mine || match;
+      found = match || deeper || found;
     }
     inside.set(value, found);
+    if (keyed) own.set(value, mine);
     return found;
   };
   /** `s` into `parent`, with what the filter matches marked. */
@@ -127,22 +134,26 @@
 
   /** The rows of the entries of `value` into `parent`, from its entry
    * `from` on; with a filter only those that match or hold a match, unless
-   * `all`. */
+   * `all`. An object with a match of its own (`own`) shows all its entries,
+   * so a matching record is read whole: an object or array beside the match
+   * that holds none shows everything once opened, one that holds a match is
+   * filtered as usual. */
   const fill = (parent, value, all, from = 0) => {
     const keyed = !Array.isArray(value);
     const { length, key: keyAt } = keysOf(value);
+    const whole = query !== "" && keyed && own.get(value) === true;
     let rows = 0;
     for (let i = from; i < length; i++) {
       const key = keyAt(i);
       const child = value[key];
-      const shown =
-        all || !query || matches(value, key, child, keyed) || (isContainer(child) && inside.get(child));
+      const holds = isContainer(child) && inside.get(child) === true;
+      const shown = all || whole || !query || matches(value, key, child, keyed) || holds;
       if (!shown) continue;
       if (rows === STEP) {
         parent.append(more(parent, value, all, i));
         return;
       }
-      parent.append(node(value, key, child, keyed, all || (query !== "" && keyed && hit(key))));
+      parent.append(node(value, key, child, keyed, all || (query !== "" && keyed && hit(key)) || (whole && !holds)));
       rows += 1;
     }
   };
@@ -291,6 +302,7 @@
 
   const draw = () => {
     inside = new WeakMap();
+    own = new WeakMap();
     tree.replaceChildren();
     // A document that is one value, or an empty object or array: one row,
     // without a key.
