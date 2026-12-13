@@ -361,6 +361,7 @@ impl MagnetiteApp {
                             url,
                             runtime,
                             profile,
+                            space: None,
                         },
                         width: dev::PHONE_WIDTH,
                     });

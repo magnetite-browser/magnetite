@@ -324,6 +324,23 @@ impl EngineDelegate for MagnetiteApp {
                     self.open_peek(engine, &url, source, Some(&profile));
                     return;
                 }
+                // A link from another app that a rule isolates opens as
+                // Settings say: a peek or a mini window gets an isolated
+                // profile of its own, a tab is an isolated tab (below).
+                if isolate && source == url_policy::Source::OtherApp {
+                    let how =
+                        self.with_state(|s| Target::for_other_apps(&s.settings.external_links));
+                    if how != Target::Tab {
+                        let profile = self.with_state(AppState::new_isolated_profile);
+                        if how == Target::Peek {
+                            self.open_peek(engine, &url, source, Some(&profile));
+                            engine.activate_frame();
+                        } else {
+                            self.open_mini(engine, &url, source, Some(&profile), None);
+                        }
+                        return;
+                    }
+                }
                 if isolate {
                     // A page's link asked for in the background follows
                     // Settings → Links (`None`); any other comes to the front.
@@ -342,7 +359,8 @@ impl EngineDelegate for MagnetiteApp {
                     return;
                 }
                 // A link from another app to a site with a rule belongs to
-                // the rule's space.
+                // the rule's space, and opens as Settings say: a tab or a
+                // peek there, or a mini window in its profile.
                 let ruled = (source == url_policy::Source::OtherApp)
                     .then(|| self.link_rule_space(&url))
                     .flatten();
@@ -359,7 +377,6 @@ impl EngineDelegate for MagnetiteApp {
                         own_window,
                         background,
                         from_peek,
-                        ruled: ruled.is_some(),
                     };
                     let from_mini = from.is_some_and(|c| s.minis.iter().any(|m| m.content == c));
                     let target = ask.target(&s.settings.external_links);
@@ -370,21 +387,22 @@ impl EngineDelegate for MagnetiteApp {
                 });
                 let background = opens != NewTabLinks::Switch;
                 let context = context.as_deref();
+                if target != Target::Mini
+                    && let Some(space) = &ruled
+                    && self.with_state(|s| s.active_space != *space)
+                {
+                    self.activate_space(engine, space);
+                }
                 let in_front = match target {
                     Target::Peek => {
                         self.open_peek(engine, &url, source, context);
                         !background
                     }
                     Target::Mini => {
-                        self.open_mini(engine, &url, source, context);
+                        self.open_mini(engine, &url, source, context, ruled.as_deref());
                         false
                     }
                     Target::Tab => {
-                        if let Some(space) = &ruled
-                            && self.with_state(|s| s.active_space != *space)
-                        {
-                            self.activate_space(engine, space);
-                        }
                         let below = from_tab.as_deref();
                         let tab = self.open_new_tab(engine, &url, opens, source, context, below);
                         // Asked for in front is not always shown: a tab of
@@ -743,11 +761,10 @@ impl MagnetiteApp {
     }
 
     /// Open `urls` as links from another app: as macOS hands them over,
-    /// following the setting for links from outside, except those to a site
-    /// with a rule, which become tabs in the rule's space or isolated tabs.
-    /// There is one
-    /// peek, and opening it closes the one before: of several addresses the
-    /// last gets it, the others become background tabs.
+    /// following the setting for links from outside, those to a site with
+    /// a rule in the rule's space or isolated. There is one peek, and
+    /// opening it closes the one before: of several addresses the last gets
+    /// it, the others become background tabs.
     pub(super) fn open_from_other_app(&self, engine: &Engine, urls: Vec<String>) {
         let peek = self.with_state(|s| s.settings.external_links == "peek");
         self.leave_private_space(engine);
@@ -773,6 +790,8 @@ impl MagnetiteApp {
                 }
                 continue;
             }
+            // A link without a rule goes to the space in front when it
+            // arrived; one with a rule finds its space itself.
             if self.link_rule_space(&url).is_none() && self.with_state(|s| s.active_space != front)
             {
                 self.activate_space(engine, &front);
@@ -814,6 +833,19 @@ enum Target {
     Mini,
 }
 
+impl Target {
+    /// Where Settings → Links → "Open links from other apps in" opens a link
+    /// (`external_links`: "tab", "peek" or "mini"), with a rule for its site
+    /// or without.
+    fn for_other_apps(external_links: &str) -> Self {
+        match external_links {
+            "peek" => Self::Peek,
+            "mini" => Self::Mini,
+            _ => Self::Tab,
+        }
+    }
+}
+
 /// What came with an `OpenUrlRequested`, as far as the choice of `Target`
 /// goes.
 struct Ask {
@@ -825,15 +857,13 @@ struct Ask {
     background: bool,
     /// The peek or a web panel asked: what it opens becomes a tab.
     from_peek: bool,
-    /// A link from another app to a site with a rule (Settings → Links).
-    ruled: bool,
 }
 
 impl Ask {
     /// "Open Link in New Window" gets a mini window. A link from another app
-    /// goes where Settings say (`external_links`: "tab", "peek" or "mini"),
-    /// unless a rule names a space for its site: then it is a tab there. A
-    /// page locked to its site, or one that asks
+    /// goes where Settings say (`Target::for_other_apps`), also one to a
+    /// site with a rule, which only picks the space and profile. A page
+    /// locked to its site, or one that asks
     /// for a new window, gets a peek, unless it is the peek itself or the
     /// link opens in the background. Everything else becomes a tab, and so
     /// does every file dropped on a page, a locked one too: one tab per file.
@@ -841,11 +871,10 @@ impl Ask {
         if self.own_window {
             return Target::Mini;
         }
-        if self.source == url_policy::Source::OtherApp && !self.ruled {
-            match external_links {
-                "peek" => return Target::Peek,
-                "mini" => return Target::Mini,
-                _ => {}
+        if self.source == url_policy::Source::OtherApp {
+            let target = Target::for_other_apps(external_links);
+            if target != Target::Tab {
+                return target;
             }
         }
         let locked = self.locked && self.source != url_policy::Source::Drop;
@@ -886,7 +915,6 @@ mod tests {
             own_window: false,
             background: false,
             from_peek: false,
-            ruled: false,
         }
     }
 
@@ -909,17 +937,6 @@ mod tests {
         // Only links from other apps: a page's or the UI's never.
         assert_eq!(ask(Source::Page).target("mini"), Target::Tab);
         assert_eq!(ask(Source::User).target("mini"), Target::Tab);
-    }
-
-    #[test]
-    fn a_link_with_a_rule_becomes_a_tab_whatever_the_setting_says() {
-        let ruled = Ask {
-            ruled: true,
-            ..ask(Source::OtherApp)
-        };
-        for setting in ["tab", "peek", "mini"] {
-            assert_eq!(ruled.target(setting), Target::Tab);
-        }
     }
 
     #[test]

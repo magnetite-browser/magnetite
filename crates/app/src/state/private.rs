@@ -499,6 +499,7 @@ mod tests {
                 title: String::new(),
                 runtime: TabRuntime::default(),
                 profile: of_two,
+                space: None,
             },
         );
         let mut closed = s.close_private_space();
@@ -608,14 +609,15 @@ mod tests {
             title: String::new(),
             runtime: TabRuntime::default(),
             profile: profile.into(),
+            space: None,
         };
         // A private mini window asked into another space, and a plain one
         // asked into the private space.
         s.minis = vec![page(7, &of_tab), page(8, &plain)];
-        let kept = s.keep_mini(7, &first).unwrap();
+        let kept = s.keep_mini(7, Some(&first)).unwrap();
         assert!(s.in_private_space(&kept));
         assert_eq!(s.profile_for_tab(&kept).unwrap(), of_tab);
-        let kept = s.keep_mini(8, &private).unwrap();
+        let kept = s.keep_mini(8, Some(&private)).unwrap();
         assert!(!s.in_private_space(&kept) && !s.is_private_tab(&kept));
 
         // The tabs close; a peek of the profile is left in another window.

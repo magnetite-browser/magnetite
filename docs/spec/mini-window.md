@@ -9,16 +9,16 @@ a tab.
 
 | Trigger | Result |
 |---|---|
-| A link from another app | A mini window, while Settings → Links → "Open links from other apps in" says "a mini window" (the default) and no rule names a space for its site (`spaces.md`, "Links from other apps") |
+| A link from another app | A mini window, while Settings → Links → "Open links from other apps in" says "a mini window" (the default), also for a site a rule names a space for (`spaces.md`, "Links from other apps") |
 | The quick search's keys (`Ctrl+Option+Cmd+Space`), in any app | The quick search (below); Enter opens the pick in a mini window |
 | File → New Mini Window | The same, from Magnetite's menu bar, which shows the same keys |
 | "Open Link in New Window" in a page's menu | A mini window with that link, in the page's profile |
 | "Open Image in New Window" in a page's menu | A mini window with that image, in the page's profile |
 
 - A new installation opens links from other apps in a mini window; the
-  welcome page asks (`first-start.md`). "A new tab in the current space"
-  and "a peek window" (`peek.md`) are the other choices. An installation
-  from before mini windows were the default keeps what it had.
+  welcome page asks (`first-start.md`). "A new tab" and "a peek window"
+  (`peek.md`) are the other choices. An installation from before mini
+  windows were the default keeps what it had.
 - An address Magnetite does not open from that source, such as
   `javascript:` or `data:`, opens nothing (`docs/design/security.md`).
 - Several mini windows can be open at once. Each new one opens centred on
@@ -60,7 +60,7 @@ A row above the page holds, from left to right:
 | ↻ | reload |
 | The address field | shows the page's address without `https://`, a long one cut off at the end. It is edited in place; Enter goes to what it holds, in this window |
 | 🔗, at the field's right end | copies the page's link, as Copy Link does; shows a tick for a moment |
-| "Open in <space>" | keeps the page as a tab of the space in front of the main window (`Cmd+O`) |
+| "Open in <space>" | keeps the page as a tab of the space in front of the main window, or of the space a rule named for the link (`Cmd+O`) |
 | ▾ | a menu of all spaces: "Open in <space>" for each |
 | ✕ | close |
 
@@ -78,7 +78,10 @@ A row above the page holds, from left to right:
   while Settings → "Remove trackers from copied links" is on. Copied by key or
   from the menu bar, the link button shows the tick too.
 - The page runs in the profile of the space in front of the main window
-  when it opens, like a peek opened by a link from another app.
+  when it opens, like a peek opened by a link from another app. A link to
+  a site with a rule runs in the profile of the rule's space, or in an
+  isolated profile of its own for a rule for "an isolated tab", which a
+  tab made of it keeps (`spaces.md`, "Isolated tabs").
 - A link in the page navigates it. A link that asks for a new tab or window
   follows the rules for pages (`peek.md`): it opens in the main window, as
   a peek or a tab, and the main window comes to the front.

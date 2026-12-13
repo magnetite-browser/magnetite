@@ -306,17 +306,16 @@ impl AppState {
     }
 
     /// Turn the mini window's page in window `content` into a Today tab of
-    /// space `space` (the active space if there is no such space), like a
-    /// kept peek. Returns the tab's id.
-    pub fn keep_mini(&mut self, content: ContentId, space: &str) -> Option<Id> {
+    /// space `space`, or when `None` of the one the window opened for
+    /// (`Peek::space`), like a kept peek. The active space takes it when
+    /// there is no such space. Returns the tab's id.
+    pub fn keep_mini(&mut self, content: ContentId, space: Option<&str>) -> Option<Id> {
         let pos = self.minis.iter().position(|m| m.content == content)?;
         let page = self.minis.remove(pos);
-        let space = if self.space(space).is_some() {
-            space
-        } else {
-            &self.active_space
-        };
-        let space = self.keep_space(&page.profile, space);
+        let space = (space.or(page.space.as_deref()))
+            .filter(|sp| self.space(sp).is_some())
+            .map_or_else(|| self.active_space.clone(), str::to_owned);
+        let space = self.keep_space(&page.profile, &space);
         Some(self.keep_page(page, &space))
     }
 
@@ -1421,6 +1420,7 @@ mod tests {
                 title: String::new(),
                 runtime: TabRuntime::default(),
                 profile,
+                space: None,
             },
         );
         s.set_page_title(5, "(4) Chat");
@@ -1524,6 +1524,7 @@ mod tests {
                     ..TabRuntime::default()
                 },
                 profile: s.active_space().profile_id.clone(),
+                space: None,
             },
         );
         // Events of the peek's page go to the peek, not to a tab.
@@ -1553,6 +1554,7 @@ mod tests {
             title: String::new(),
             runtime: TabRuntime::default(),
             profile: String::new(),
+            space: None,
         };
         for (tab, content) in [("a", 1), ("b", 2), ("c", 3)] {
             s.runtime.entry(tab.into()).or_default().content = Some(content);
@@ -1605,6 +1607,7 @@ mod tests {
             title: String::new(),
             runtime: TabRuntime::default(),
             profile: peeked.clone(),
+            space: None,
         };
         s.peeks.insert(PeekOver::Tab(fav.clone()), peek);
         s.remove_favorite(&fav);
@@ -1632,6 +1635,7 @@ mod tests {
             profile_id: "work-profile".into(),
             ..s.sidebar.spaces[0].clone()
         });
+        let profile = s.active_space().profile_id.clone();
         let page = |content| Peek {
             content,
             url: format!("https://example.org/{content}"),
@@ -1641,14 +1645,15 @@ mod tests {
                 loaded: true,
                 ..TabRuntime::default()
             },
-            profile: s.active_space().profile_id.clone(),
+            profile: profile.clone(),
+            space: None,
         };
         s.minis = vec![page(7), page(8)];
         // Events of a mini window's page go to it, not to a tab.
         s.page_runtime(8).expect("the mini window").can_go_back = true;
         assert!(s.runtime.values().all(|r| !r.can_go_back));
 
-        let id = s.keep_mini(8, "work").expect("a tab");
+        let id = s.keep_mini(8, Some("work")).expect("a tab");
         assert_eq!(s.minis.len(), 1, "the other mini window stays");
         assert_eq!(s.sidebar.spaces[1].today[0].id, id, "top of Today in work");
         let tab = &s.sidebar.spaces[1].today[0];
@@ -1662,11 +1667,38 @@ mod tests {
         assert!(s.runtime[&id].can_go_back && s.runtime[&id].content == Some(8));
 
         // A space that is gone: the active one takes it, in its own profile.
-        let id = s.keep_mini(7, "gone").expect("a tab");
+        let id = s.keep_mini(7, Some("gone")).expect("a tab");
         assert_eq!(s.sidebar.spaces[0].today[0].id, id);
         assert_eq!(s.sidebar.spaces[0].id, first);
         assert_eq!(s.find_tab(&id).unwrap().1.profile_id, None);
-        assert_eq!(s.keep_mini(7, &first), None, "no such mini window any more");
+        assert_eq!(
+            s.keep_mini(7, Some(&first)),
+            None,
+            "no such mini window any more"
+        );
+
+        // One opened for a rule's space goes there unless another is chosen.
+        s.minis = vec![
+            Peek {
+                space: Some("work".into()),
+                profile: "work-profile".into(),
+                ..page(9)
+            },
+            Peek {
+                space: Some("work".into()),
+                profile: "work-profile".into(),
+                ..page(10)
+            },
+        ];
+        let id = s.keep_mini(9, None).expect("a tab");
+        assert_eq!(s.sidebar.spaces[1].today[0].id, id, "in the rule's space");
+        assert_eq!(
+            s.find_tab(&id).unwrap().1.profile_id,
+            None,
+            "in that space's profile"
+        );
+        let id = s.keep_mini(10, Some(&first)).expect("a tab");
+        assert_eq!(s.sidebar.spaces[0].today[0].id, id, "in the chosen space");
     }
 
     #[test]

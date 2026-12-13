@@ -25,6 +25,9 @@ pub(crate) struct MiniChrome {
     address: Textfield,
     copy: LabelButton,
     open: LabelButton,
+    /// The space "Open in" names when it is one of the spaces offered: the
+    /// one a rule names for the page's site (`create_mini`).
+    home: Option<String>,
     /// Every button of the row with the icon it shows (none: text), for
     /// painting them again in another mode (`paint_mini_row`).
     buttons: Vec<(LabelButton, Option<Glyph>)>,
@@ -143,9 +146,11 @@ fn show_address(field: &Textfield, url: &str) {
     field.select_range(Some(&Range { from: 0, to: 0 }));
 }
 
-/// "Open in <space>" for the space shown first.
-fn open_label(spaces: &[(String, String)]) -> String {
-    spaces.first().map_or_else(
+/// "Open in <space>" for `home` when it is one of `spaces`, else for the
+/// space shown first.
+fn open_label(spaces: &[(String, String)], home: Option<&str>) -> String {
+    let named = home.and_then(|home| spaces.iter().find(|(id, _)| id == home));
+    named.or(spaces.first()).map_or_else(
         || t!("app.mini.open_as_tab").to_string(),
         |(_, title)| t!("app.mini.open_in", space = title),
     )
@@ -153,8 +158,13 @@ fn open_label(spaces: &[(String, String)]) -> String {
 
 impl MiniChrome {
     /// The row for mini window `id` on `background` (ARGB), its open button
-    /// naming the first of `spaces` (`(id, title)`).
-    fn new(id: ContentId, background: u32, spaces: &[(String, String)]) -> Option<Self> {
+    /// naming `home` or the first of `spaces` (`(id, title)`).
+    fn new(
+        id: ContentId,
+        background: u32,
+        spaces: &[(String, String)],
+        home: Option<String>,
+    ) -> Option<Self> {
         let row = panel_create(Some(&mut RowDelegate::new(id)))?;
         row.set_background_color(background);
         let ink = ink(background);
@@ -226,7 +236,7 @@ impl MiniChrome {
         let open = add(
             &row,
             Action::Open,
-            &open_label(spaces),
+            &open_label(spaces, home.as_deref()),
             t!("app.mini.open_as_tab_tip"),
         )?;
         let menu = menu_button_create(
@@ -255,6 +265,7 @@ impl MiniChrome {
             address,
             copy,
             open,
+            home,
             buttons,
             url: String::new(),
             edited: false,
@@ -284,21 +295,29 @@ pub(crate) fn pointer_screen_area() -> Rect {
 }
 
 impl Engine {
-    /// Open `url` in a new mini window in `profile`'s context. The window
-    /// comes to the front with the keyboard in the page. Returns the page's id.
-    pub fn create_mini(&self, url: &str, profile: Option<&crate::ContextProfile>) -> ContentId {
+    /// Open `url` in a new mini window in `profile`'s context, its "Open in"
+    /// naming space `home` rather than the first one offered
+    /// (`set_mini_spaces`). The window comes to the front with the keyboard
+    /// in the page. Returns the page's id.
+    pub fn create_mini(
+        &self,
+        url: &str,
+        profile: Option<&crate::ContextProfile>,
+        home: Option<&str>,
+    ) -> ContentId {
         // A pick from the quick search: the app stays in front.
         self.lock().quick_from_outside = false;
-        self.create_page(url, profile, true)
+        self.create_page(url, profile, true, home)
     }
 
     /// The row for new mini window `id`, in the current chrome colour.
     pub(crate) fn mini_chrome(&self, id: ContentId) -> Option<MiniChrome> {
-        let (background, spaces) = {
-            let inner = self.lock();
-            (inner.win.chrome_color, inner.mini_spaces.clone())
+        let (background, spaces, home) = {
+            let mut inner = self.lock();
+            let home = inner.mini_homes.remove(&id);
+            (inner.win.chrome_color, inner.mini_spaces.clone(), home)
         };
-        MiniChrome::new(id, background, &spaces)
+        MiniChrome::new(id, background, &spaces, home)
     }
 
     /// Where a new mini window goes: centred on the screen with the
@@ -348,22 +367,28 @@ impl Engine {
     }
 
     /// The spaces "Open in" offers, `(id, title)`, the one its button names
-    /// first. Open mini windows follow.
+    /// first, unless the window names its own (`create_mini`). Open mini
+    /// windows follow.
     pub fn set_mini_spaces(&self, spaces: Vec<(String, String)>) {
-        let (rows, label) = {
+        let rows = {
             let mut inner = self.lock();
             if inner.mini_spaces == spaces {
                 return;
             }
-            let label = open_label(&spaces);
-            inner.mini_spaces = spaces;
-            let rows: Vec<(Panel, LabelButton)> = (inner.contents.values())
+            let rows: Vec<(Panel, LabelButton, String)> = (inner.contents.values())
                 .filter_map(|c| c.mini.as_ref())
-                .map(|m| (m.row.clone(), m.open.clone()))
+                .map(|m| {
+                    (
+                        m.row.clone(),
+                        m.open.clone(),
+                        open_label(&spaces, m.home.as_deref()),
+                    )
+                })
                 .collect();
-            (rows, label)
+            inner.mini_spaces = spaces;
+            rows
         };
-        for (row, open) in rows {
+        for (row, open, label) in rows {
             open.set_text(Some(&CefString::from(label.as_str())));
             View::from(&row).invalidate_layout();
             row.layout();
@@ -768,7 +793,18 @@ wrap_menu_model_delegate! {
 
 #[cfg(test)]
 mod tests {
-    use super::shown_address;
+    use super::{open_label, shown_address};
+
+    #[test]
+    fn open_in_names_the_home_space_while_it_is_offered() {
+        let spaces = [
+            ("work".to_string(), "Work".to_string()),
+            ("reddit".to_string(), "Reddit".to_string()),
+        ];
+        assert!(open_label(&spaces, Some("reddit")).contains("Reddit"));
+        assert!(open_label(&spaces, None).contains("Work"));
+        assert!(open_label(&spaces, Some("gone")).contains("Work"));
+    }
 
     #[test]
     fn the_shown_address_drops_what_every_address_has() {

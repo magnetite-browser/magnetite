@@ -44,6 +44,7 @@ impl MagnetiteApp {
                     ..TabRuntime::default()
                 },
                 profile,
+                space: None,
             };
             s.peeks.insert(over, peek);
         });

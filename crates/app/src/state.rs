@@ -127,6 +127,11 @@ pub struct Peek {
     /// Profile id the page runs in.
     #[serde(skip)]
     pub profile: String,
+    /// The space a mini window's page goes to when kept without a space
+    /// chosen ("Open in"): the one a rule names for the site of a link from
+    /// another app. None: the active space then.
+    #[serde(skip)]
+    pub space: Option<Id>,
 }
 
 /// What a peek lies over (`peek.md`): the tab in front when it opened,

@@ -145,21 +145,25 @@ impl Engine {
     /// first page of a profile each run), the id has no window yet: it gets
     /// one as soon as the context is ready (`context_ready`).
     pub fn create_content(&self, url: &str, profile: Option<&crate::ContextProfile>) -> ContentId {
-        self.create_page(url, profile, false)
+        self.create_page(url, profile, false, None)
     }
 
     /// `create_content`, or a mini window (`mini`) that shows itself once
-    /// it exists.
+    /// it exists, its "Open in" naming space `home` (`create_mini`).
     pub(crate) fn create_page(
         &self,
         url: &str,
         profile: Option<&crate::ContextProfile>,
         mini: bool,
+        home: Option<&str>,
     ) -> ContentId {
         let id = {
             let mut inner = self.lock();
             let id = inner.next_id;
             inner.next_id += 1;
+            if let Some(home) = home.filter(|_| mini) {
+                inner.mini_homes.insert(id, home.to_string());
+            }
             id
         };
         crate::trace(&format!("create_content #{id}"));
@@ -1360,6 +1364,7 @@ impl Engine {
             let shares = inner.shares.forget(id);
             inner.permission_requests.remove(&id);
             inner.locks.remove(&id);
+            inner.mini_homes.remove(&id);
             inner.muted.remove(&id);
             inner.pinned.remove(&id);
             inner.mobile.remove(&id);

@@ -26,10 +26,11 @@ it as a tab, or put it beside the current tab in split view.
   they wait, load in the background or come to the front (`sidebar.md`,
   "Tab rows").
 - Settings → Links → "Open links from other apps in" offers "a mini
-  window" (the default, `mini-window.md`), "a new tab in the current space"
-  and "a peek window".
-- A rule can send the links to a site to a space of their own: they open
-  as tabs there, never as a peek (`spaces.md`, "Links from other apps").
+  window" (the default, `mini-window.md`), "a new tab" and "a peek window".
+- A rule can send the links to a site to a space of their own: as peeks
+  they open over that space, which comes to the front, in its profile; a
+  rule for "an isolated tab" gives the peek an isolated profile of its own
+  (`spaces.md`, "Links from other apps").
 - An address Magnetite does not open from that source, such as
   `javascript:` or `data:`, opens nothing.
 

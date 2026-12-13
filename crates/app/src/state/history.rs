@@ -493,6 +493,7 @@ mod tests {
             title: String::new(),
             runtime: crate::state::TabRuntime::default(),
             profile: work.clone(),
+            space: None,
         });
         s.record_visit(3, "https://example.org/f");
         s.record_visit(4, "https://example.org/m");
@@ -559,6 +560,7 @@ mod tests {
             title: String::new(),
             runtime: crate::state::TabRuntime::default(),
             profile: s.active_space().profile_id.clone(),
+            space: None,
         });
         s.record_visit(4, "https://example.org/m");
         assert_eq!(s.history.len(), 2);

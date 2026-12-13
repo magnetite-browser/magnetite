@@ -212,15 +212,15 @@
       },
       "open_in": {
         "label": "Links aus anderen Apps öffnen in",
-        "hint": "Gilt für Links aus Mail, Slack und anderen Apps, wenn Magnetite dein Standardbrowser ist.",
+        "hint": "Gilt für Links aus Mail, Slack und anderen Apps, wenn Magnetite dein Standardbrowser ist. Ein neuer Tab öffnet sich im Space im Vordergrund, außer eine Regel unten nennt einen anderen.",
         "mini": "einem Mini-Fenster",
-        "tab": "einem neuen Tab im aktuellen Space",
+        "tab": "einem neuen Tab",
         "peek": "einem Vorschaufenster"
       },
       "rules": {
         "label": "Links zu diesen Websites öffnen sich in einem eigenen Space oder Tab",
-        "hint": "Ein Link aus einer anderen App zu einer dieser Websites öffnet sich in ihrem Space oder in einem neuen isolierten Tab.",
-        "hint_help": "Der Link nutzt das Profil dieses Spaces. Eine Regel für einen isolierten Tab gilt auch für Links, die du auf Webseiten anklickst, außer die Seite ist schon auf dieser Website. Eine Website schließt ihre Subdomains ein; github.com/acme steht nur für diesen Teil von GitHub. Treffen mehrere Regeln zu, gilt die genaueste.",
+        "hint": "Ein Link aus einer anderen App zu einer dieser Websites bekommt das Profil ihres Spaces oder ein isoliertes und öffnet sich wie oben eingestellt. Als neuer Tab öffnet er sich in diesem Space.",
+        "hint_help": "Ein Mini-Fenster, das für einen Space aufgeht, bietet „In … öffnen“ für diesen Space an. Eine Regel für einen isolierten Tab gilt auch für Links, die du auf Webseiten anklickst, außer die Seite ist schon auf dieser Website. Eine Website schließt ihre Subdomains ein; github.com/acme steht nur für diesen Teil von GitHub. Treffen mehrere Regeln zu, gilt die genaueste.",
         "site": "Website",
         "opens_in": "öffnet sich in",
         "choose_space": "einem Space …",

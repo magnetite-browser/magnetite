@@ -2100,7 +2100,7 @@ impl MagnetiteApp {
             }
             UiCommand::OpenMini { url } => {
                 let url = self.normalise_url(&url);
-                self.open_mini(engine, &url, url_policy::Source::User, None);
+                self.open_mini(engine, &url, url_policy::Source::User, None, None);
             }
             UiCommand::MakeDefaultBrowser => {
                 if let Some(ticket) = engine.defer_reply() {
