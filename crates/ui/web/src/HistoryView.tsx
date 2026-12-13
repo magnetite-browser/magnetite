@@ -43,7 +43,8 @@ export function HistoryView({ count, profile, picked, badge, profiles, onPick, p
     const at = button.getBoundingClientRect();
     const items: MenuItem[] = profiles.map((p) => ({
       label: profileName(p),
-      dot: profileColor(profiles, p.id),
+      // A plain profile gets the empty ring, as in Settings, so the names line up.
+      dot: profileColor(profiles, p.id) ?? "",
       selected: p.id === profile,
       onClick: () => onPick(p.id),
     }));
