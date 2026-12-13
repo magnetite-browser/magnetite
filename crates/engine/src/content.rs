@@ -933,6 +933,16 @@ impl Engine {
         hide_before();
         // Raised over by the panel: the find bar and the notifications.
         self.place_floats();
+        // A floating sidebar that is out lies under the panel now, and its
+        // page does not see the pointer leave when a click in it chose the
+        // panel. It goes, or it would still count as out and come back over
+        // the panel with the window's next move or resize
+        // (`show_float_sidebar` follows the window). Linux keeps it above
+        // the panel instead (`raise_hidden_sidebar`).
+        #[cfg(target_os = "windows")]
+        if self.float_sidebar_shown() {
+            self.show_float_sidebar(false);
+        }
         view.request_focus();
         self.raise_peek(true);
     }

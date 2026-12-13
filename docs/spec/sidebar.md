@@ -536,7 +536,7 @@ over the edge to a window or screen beside this one does not bring the
 sidebar out. Every window has this edge for its own sidebar; on Windows
 and Linux only the window in use reacts, as another Magnetite window may lie
 over that edge. The sidebar that slid out leaves when the pointer does, or on
-Esc; its sidebar button or `Cmd+S` docks it again. On Linux under Wayland a
+Esc, and on Windows when a web panel opens over it; its sidebar button or `Cmd+S` docks it again. On Linux under Wayland a
 press on that edge slides it out at once, and so does a finger, which also
 gives it the keyboard; it then leaves when a page takes the keyboard back: a
 tap on the page, or a tab picked in it. The sidebar is docked at every start.
