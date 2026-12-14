@@ -1547,18 +1547,8 @@ impl MagnetiteApp {
                 .is_some_and(|t| closing.iter().any(|c| c == t));
             let panes = s.visible_panes();
             let on_screen = panes.iter().any(|t| t == tab_id);
-            let order = s.visible_tab_ids();
-            let stays = |t: &&String| !closing.contains(t) && !with.contains(t);
-            let next = match order.iter().position(|t| t == tab_id) {
-                Some(p) => {
-                    (order[p..].iter().find(stays)).or_else(|| order[..p].iter().rev().find(stays))
-                }
-                // No row in this space (a favorite, or a page of another
-                // space in the split): another page on screen, else the
-                // space's first tab.
-                None => (panes.iter().find(stays)).or_else(|| order.iter().find(stays)),
-            }
-            .cloned();
+            // Never an unloaded pinned tab: with none to go to, none is in front.
+            let next = s.tab_after_close(tab_id, &closing, with);
             // By where the tab is, not by its home page: a favorite, or
             // anything of a space that is not in Today.
             let is_pinned = s.find_tab(tab_id).is_some_and(|(space, _)| {

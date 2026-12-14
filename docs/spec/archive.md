@@ -37,7 +37,8 @@ Not archived:
 
 An archived tab leaves its split view, and its page is closed. After
 closing the active tab, the next tab of the space becomes active, or the
-previous one if it was the last.
+previous one if it was the last. A pinned tab or favorite whose page is not
+loaded is passed over; with no other tab, none is active.
 
 ## Auto-archive
 
