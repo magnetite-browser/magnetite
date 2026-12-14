@@ -114,7 +114,8 @@ the row turns the icon into a back arrow that takes the page back.
   of memory, such pages are unloaded without waiting, also with "never":
   at the system's warning the half that was off screen the longest, at its
   critical level all of them.
-- While no page is on screen (every tab closed, or a new space), the page
+- While no page is on screen (every tab closed, only pinned tabs or
+  favorites left whose pages are not loaded, or a new space), the page
   area shows the logo and "Press ⌘T to open a tab", or the picture chosen
   for the space's empty window (`spaces.md`, "Look").
 - **Favorites and pinned tabs stay loaded** once opened, until they are
@@ -365,8 +366,9 @@ Code: `crates/engine/src/tabshare.rs`, `tabshare_hook.js`;
 - A tab that comes to Today from Pinned or the favorites counts as used at
   that moment, so auto-archive does not take it for the time before.
 - Closing the tab in front shows the next one of the space (a favorite:
-  another page on screen, else the space's first tab). With none left, no
-  tab is in front; a closed pinned tab does not load again by itself.
+  another page on screen, else the space's first tab), passing over pinned
+  tabs and favorites whose pages are not loaded. With none left, no tab is
+  in front; a closed pinned tab does not load again by itself.
 - "Remove from favorites" and "Move to …" put the tab at the top of Today,
   in the current space or the chosen one. A private favorite stays private
   there: a Today tab in its profile, neither saved nor archived. Where the spaces use more than

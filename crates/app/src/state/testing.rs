@@ -77,6 +77,15 @@ pub(crate) fn state() -> AppState {
     }
 }
 
+/// `tab` has its page open.
+pub(crate) fn loaded(s: &mut AppState, tab: &str) {
+    let page = super::TabRuntime {
+        content: Some(1),
+        ..Default::default()
+    };
+    s.runtime.insert(tab.to_string(), page);
+}
+
 /// `tab` as one more favorite of the default profile, last of all.
 pub fn favorite(s: &mut AppState, tab: TabItem) {
     let profile_id = s.default_profile_id();

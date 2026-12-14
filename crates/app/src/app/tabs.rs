@@ -1539,7 +1539,7 @@ impl MagnetiteApp {
         lock(&self.start_loads)
             .waiting
             .retain(|id| !closed.contains(id));
-        let (contents, next, was_active, on_screen) = self.with_state(|s| {
+        let (contents, next, was_active, on_screen, round_over) = self.with_state(|s| {
             let kept = kept_split(s);
             let closing = kept.clone().unwrap_or_else(|| vec![tab_id.to_owned()]);
             let was_active = s
@@ -1579,13 +1579,19 @@ impl MagnetiteApp {
                 s.archive_tab(tab_id).into_iter().collect()
             };
             // Nothing to move on to: no tab is in front (an unloaded pinned
-            // tab must not stay "active" and load again by itself).
-            if was_active && next.is_none() {
+            // tab must not stay "active" and load again by itself). A round
+            // of `Ctrl+Tab` is over, as when another tab comes to the front.
+            let none_in_front = was_active && next.is_none();
+            if none_in_front {
                 let space = s.active_space.clone();
                 s.active_tab.remove(&space);
             }
-            (contents, next, was_active, on_screen)
+            let round_over = none_in_front && s.switcher.take().is_some();
+            (contents, next, was_active, on_screen, round_over)
         });
+        if round_over {
+            engine.close_overlay();
+        }
         for c in contents {
             engine.close_content(c);
         }

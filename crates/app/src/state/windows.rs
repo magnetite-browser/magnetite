@@ -227,7 +227,7 @@ mod tests {
     use magnetite_core::split::Side;
 
     use super::super::AppState;
-    use super::super::testing::{state, tab};
+    use super::super::testing::{loaded, state, tab};
 
     #[test]
     fn a_new_window_starts_in_the_same_space_without_a_tab() {
@@ -256,15 +256,6 @@ mod tests {
         assert_eq!(s.visible_panes(), vec![tab]);
         s.enter(1);
         assert_eq!(s.visible_panes(), Vec::<String>::new());
-    }
-
-    /// `tab` has its page open.
-    fn loaded(s: &mut AppState, tab: &str) {
-        let page = crate::state::TabRuntime {
-            content: Some(1),
-            ..Default::default()
-        };
-        s.runtime.insert(tab.to_string(), page);
     }
 
     #[test]

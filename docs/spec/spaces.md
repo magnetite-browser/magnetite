@@ -140,8 +140,9 @@ the digit keys of its place).
 
 Switching changes the sidebar lists, the colour and the page on screen. The
 space shows the tab that was last active in it, if that tab is still in the
-space or is a favorite; otherwise its first tab, pinned before Today. An
-empty space shows no page. Pages of other spaces stay loaded in the
+space or is a favorite; otherwise its first tab, pinned before Today,
+passing over pinned tabs whose pages are not loaded. A space with no such
+tab shows no page. Pages of other spaces stay loaded in the
 background.
 
 ## Profiles
