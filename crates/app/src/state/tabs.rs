@@ -504,13 +504,13 @@ impl AppState {
     ///
     /// `closing` is what closes with `tab_id` (its kept split, else just
     /// `tab_id`), `with` the other tabs closed at the same time: none of
-    /// them is chosen. Neither is a pinned tab or favorite whose page is
-    /// not loaded: it would load only to fill the space.
+    /// them is chosen. Nor is a pinned tab or favorite whose page is not
+    /// loaded: it would load only to fill the space.
     ///
     /// From a sidebar row, the nearest row below that can be chosen, else
-    /// the nearest above. From a tab with no row (a favorite, or a page of
-    /// another space in the split), another page on screen, else the first
-    /// row that can be chosen.
+    /// the nearest above, else another page on screen. From a tab with no
+    /// row (a favorite, or a page of another space in the split), another
+    /// page on screen, else the first row that can be chosen.
     pub fn tab_after_close(&self, tab_id: &str, closing: &[Id], with: &[Id]) -> Option<Id> {
         let space = self.active_space();
         let stays = |t: &&Id| {
@@ -520,11 +520,12 @@ impl AppState {
         };
         let order = self.visible_tab_ids();
         let panes = self.visible_panes();
+        let on_screen = || panes.iter().find(stays);
         match order.iter().position(|t| t == tab_id) {
-            Some(p) => {
-                (order[p..].iter().find(stays)).or_else(|| order[..p].iter().rev().find(stays))
-            }
-            None => (panes.iter().find(stays)).or_else(|| order.iter().find(stays)),
+            Some(p) => (order[p..].iter().find(stays))
+                .or_else(|| order[..p].iter().rev().find(stays))
+                .or_else(on_screen),
+            None => on_screen().or_else(|| order.iter().find(stays)),
         }
         .cloned()
     }
@@ -1247,6 +1248,22 @@ mod tests {
         assert_eq!(
             s.tab_after_close("q", &["q".into()], &today).as_deref(),
             Some("p")
+        );
+    }
+
+    #[test]
+    fn closing_the_last_today_tab_of_a_split_shows_its_other_page() {
+        // Split f | c, f a loaded favorite; a and b close with c.
+        let mut s = state();
+        crate::state::testing::favorite(&mut s, tab("f"));
+        loaded(&mut s, "f");
+        s.splits = vec![pair("f", "c")];
+        let space = s.active_space.clone();
+        s.active_tab.insert(space, "c".into());
+        let ab: Vec<Id> = ["a", "b"].map(String::from).into();
+        assert_eq!(
+            s.tab_after_close("c", &["c".into()], &ab).as_deref(),
+            Some("f")
         );
     }
 

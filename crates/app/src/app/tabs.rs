@@ -802,6 +802,11 @@ impl MagnetiteApp {
             // nothing: the active space must always exist.
             s.space(space_id)?;
             let target = s.tab_for_space(space_id);
+            // Nothing to show: a remembered tab that lives elsewhere now
+            // must not show here either.
+            if target.is_none() {
+                s.active_tab.remove(space_id);
+            }
             // Before activating the tab: a favorite belongs to no space and
             // opens in the active one.
             s.active_space = space_id.to_string();
@@ -809,9 +814,10 @@ impl MagnetiteApp {
         });
         match switched {
             Some(Some(tab)) => self.activate_tab(engine, &tab),
-            // A space without tabs: every page leaves the screen, the other
-            // pages of a split and a peek included (it waits with its tab).
-            // A round of `Ctrl+Tab` is over, as when a tab is chosen.
+            // No tab to show (`tab_for_space`): every page leaves the
+            // screen, the other pages of a split and a peek included (it
+            // waits with its tab). A round of `Ctrl+Tab` is over, as when a
+            // tab is chosen.
             Some(None) => {
                 if self.with_state(|s| s.switcher.take().is_some()) {
                     engine.close_overlay();
