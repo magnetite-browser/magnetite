@@ -72,7 +72,8 @@ impl AppState {
     /// The tab to show on switching to space `id`: the one last used there if
     /// it is still in that space or a favorite, else the space's first tab,
     /// passing over pinned tabs whose page is not loaded (they would load
-    /// only to fill the space). `None`: the space shows no page.
+    /// only to fill the space) and web panels (they take no page area).
+    /// `None`: the space shows no page.
     pub fn tab_for_space(&self, id: &str) -> Option<Id> {
         let space = self.space(id)?;
         self.active_tab
@@ -86,7 +87,7 @@ impl AppState {
             .or_else(|| {
                 let pinned = (space.pinned.iter())
                     .flat_map(SidebarNode::tabs)
-                    .filter(|t| self.has_page(&t.id));
+                    .filter(|t| !t.panel && self.has_page(&t.id));
                 pinned.chain(&space.today).next().map(|t| t.id.clone())
             })
     }
@@ -1622,18 +1623,24 @@ mod tests {
     #[test]
     fn switching_to_a_space_without_its_last_tab_wakes_no_unloaded_pinned_tab() {
         let mut s = state();
+        let panel = TabItem {
+            panel: true,
+            ..tab("w")
+        };
         s.sidebar.spaces.push(Space {
             id: "two".into(),
-            pinned: vec![SidebarNode::Tab(tab("u")), SidebarNode::Tab(tab("l"))],
+            pinned: [panel, tab("u"), tab("l")].map(SidebarNode::Tab).into(),
             today: vec![],
             ..s.sidebar.spaces[0].clone()
         });
+        // A web panel takes no page area, loaded or not.
+        loaded(&mut s, "w");
         assert_eq!(s.tab_for_space("two"), None, "no page");
         loaded(&mut s, "l");
         assert_eq!(s.tab_for_space("two").as_deref(), Some("l"));
         s.sidebar.spaces[1].today = vec![tab("t")];
         assert_eq!(s.tab_for_space("two").as_deref(), Some("l"), "pinned first");
-        s.runtime.clear();
+        s.runtime.remove("l");
         assert_eq!(s.tab_for_space("two").as_deref(), Some("t"));
     }
 
