@@ -104,6 +104,9 @@ blocked (the ads in Google's results) does not open it twice.
 A page's popup window (`window.open` with window features, such as "Sign
 in with Google") therefore does not become a peek: it opens as a small
 window of its own, as in other browsers, so it can talk back to the page.
+Nor does a page's picture-in-picture window (`documentPictureInPicture`,
+the floating call window of Teams or Meet): it is Chromium's own window
+over all others, which the page fills itself.
 
 Code: `crates/app/src/app/peek.rs` (`open_peek`, `keep_peek`),
 `tabs.rs` (`present_window` shows the peek of the tab in front),

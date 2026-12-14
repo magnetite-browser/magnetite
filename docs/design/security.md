@@ -58,7 +58,9 @@ A page's popup window (`window.open` with window features) is not routed
 through this policy: Chromium opens it as its own window in the page's
 profile, with the opener connection sign-in flows need, under Chromium's
 own rules for popups (as in Chrome: no top-level `data:`, popups need a
-click). `javascript:` and `data:` never open in a tab. Only typed input is turned into a
+click). The same holds for a page's picture-in-picture window
+(`documentPictureInPicture`), which has no address of its own: its page
+belongs to its opener. `javascript:` and `data:` never open in a tab. Only typed input is turned into a
 search; search and site search addresses are `https://` with `%s` only
 (`Settings::sanitised`). Tabs from sync and the import that fail the policy
 are dropped (`state::drop_unsafe_tabs`).

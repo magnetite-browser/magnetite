@@ -359,6 +359,15 @@ wrap_life_span_handler! {
             if self.kind == Kind::Content && target_disposition == WindowOpenDisposition::NEW_POPUP {
                 return 0;
             }
+            // A page's picture-in-picture window (`documentPictureInPicture`,
+            // a call's floating controls) is Chromium's own always-on-top
+            // window, filled by its opener: it has no address to open
+            // elsewhere, and refused the page gets none at all.
+            if self.kind == Kind::Content
+                && target_disposition == WindowOpenDisposition::NEW_PICTURE_IN_PICTURE
+            {
+                return 0;
+            }
             let url = target_url.map(CefString::to_string).unwrap_or_default();
             // A link the page opens in front to a site a rule opens as an
             // isolated tab: that, and no window of the page's. Any other tab
