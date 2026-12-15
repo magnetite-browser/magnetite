@@ -89,7 +89,10 @@ the row turns the icon into a back arrow that takes the page back.
   its menu does: the tab goes to the top of Today at the page it is on, and
   a loaded page stays loaded. The speaker, the screen mark and a console error count stay on hover: they move left of the hover buttons. A bold title marks a tab
   that opened in the background and was not viewed yet. An isolated tab's icon
-  sits in a dashed frame (`spaces.md`, "Isolated tabs").
+  sits in a dashed frame (`spaces.md`, "Isolated tabs"). A tab that runs in
+  another lasting profile than its space's (the Chrome Web Store opened for
+  another profile, a favorite's site opened by a link from another app)
+  names that profile after its title, in the profile's colour.
 - Unread counts: chat and mail sites put the number of unread messages
   into their page title, in parentheses at its start ("(3) WhatsApp") or
   after its first word ("Inbox (12) - Gmail"), followed by a space or the

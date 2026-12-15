@@ -470,6 +470,7 @@ export function TabRow({ ctx, tab, section, index, folderId, onDropAt }: {
       snoozable={isSmartItem(ctx.state, tab, folderId)}
       shareTarget={ctx.state.share_targets.includes(tab.id)}
       isolated={isolated(ctx.state, ctx.spaceId, tab)}
+      otherProfile={otherProfile(ctx.state, ctx.spaceId, tab)}
       depth={place?.depth ?? 0}
       branch={place?.branch ?? 0}
       folded={place?.folded ?? 0}
@@ -501,6 +502,19 @@ function isolated(state: UiState, spaceId: string, tab: TabItem): Isolation {
 
 type Isolation = "kept" | "forgotten" | null;
 
+/**
+ * The profile a tab runs in when it is a lasting one other than its space's:
+ * the Chrome Web Store opened for another profile, a favorite's site opened
+ * by a link from another app. `undefined` for any other tab (one with a
+ * profile of its own is `isolated`).
+ */
+function otherProfile(state: UiState, spaceId: string, tab: TabItem) {
+  if (!tab.profile_id || spaceId === state.private_space) return undefined;
+  const profile = state.sidebar.profiles.find((p) => p.id === tab.profile_id);
+  const space = state.sidebar.spaces.find((sp) => sp.id === spaceId);
+  return profile && !profile.isolated && profile.id !== space?.profile_id ? profile : undefined;
+}
+
 interface InnerProps {
   tab: TabItem;
   rt: TabRuntime | undefined;
@@ -514,6 +528,8 @@ interface InnerProps {
   shareTarget: boolean;
   /** Runs in a profile of its own (`isolated`): its icon sits in a dashed frame. */
   isolated: Isolation;
+  /** Runs in another profile than its space (`otherProfile`): the row names it after the title. */
+  otherProfile: Snapshot["profiles"][number] | undefined;
   /** How deep the Today tab is in its tree, how many tabs its branch holds and how many of those its collapse hides (`trees.ts`). */
   depth: number;
   branch: number;
@@ -530,7 +546,7 @@ interface InnerProps {
 // Re-render only when this row's own data changes, or what its menu reads
 // (spaces, the active tab, the pages on screen).
 const TabRowInner = memo(
-  function TabRowInner({ tab, rt, active, selected, renaming, snoozable, shareTarget, isolated, depth, branch, folded, treeMark, section, index, folderId, ctx, onDropAt }: InnerProps) {
+  function TabRowInner({ tab, rt, active, selected, renaming, snoozable, shareTarget, isolated, otherProfile, depth, branch, folded, treeMark, section, index, folderId, ctx, onDropAt }: InnerProps) {
     // `left`/`right`: a tab hovers the middle and would open beside this one.
     const [over, setOver] = useState<"before" | "after" | Side | null>(null);
     // The user picks a time of their own to snooze until, in the title's place.
@@ -706,6 +722,9 @@ const TabRowInner = memo(
               {tab.title || hostOf(tab.url)}
             </span>
           )}
+          {otherProfile && !ctx.slim && !renaming && !pickingTime && (
+            <ProfileBadge profiles={ctx.state.sidebar.profiles} profile={otherProfile} title={(name) => t("sidebar.tab_row.other_profile", { name })} />
+          )}
           {((rt?.media?.playing && !rt.media.silent) || rt?.muted) && (
             <button className="slot" title={rt.muted ? t("sidebar.tab_row.unmute") : t("sidebar.tab_row.mute")} onClick={(e) => { e.stopPropagation(); send({ cmd: "set_muted", id: tab.id, muted: !rt.muted }); }}>
               {rt.muted ? <SpeakerOff width={14} height={14} /> : <Speaker width={14} height={14} />}
@@ -812,7 +831,7 @@ const TabRowInner = memo(
   (a, b) =>
     a.tab === b.tab && a.rt === b.rt && a.active === b.active && a.renaming === b.renaming &&
     // A chosen row's menu is that of all the chosen tabs.
-    a.selected === b.selected && (!a.selected || a.ctx.selection.ids === b.ctx.selection.ids) && a.snoozable === b.snoozable && a.shareTarget === b.shareTarget && a.isolated === b.isolated &&
+    a.selected === b.selected && (!a.selected || a.ctx.selection.ids === b.ctx.selection.ids) && a.snoozable === b.snoozable && a.shareTarget === b.shareTarget && a.isolated === b.isolated && a.otherProfile === b.otherProfile &&
     a.depth === b.depth && a.branch === b.branch && a.folded === b.folded && a.treeMark === b.treeMark &&
     a.section === b.section && a.index === b.index && a.folderId === b.folderId &&
     a.ctx.spaceId === b.ctx.spaceId && a.ctx.state.sidebar.spaces === b.ctx.state.sidebar.spaces &&

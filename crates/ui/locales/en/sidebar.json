@@ -158,7 +158,8 @@
     "share_instead": "Share this tab instead",
     "archive": "Archive",
     "isolated_forgotten": "Isolated tab: its own cookies and storage, shared with no other tab and forgotten when it closes",
-    "isolated_kept": "Isolated tab: its own cookies and storage, shared with no other tab and kept"
+    "isolated_kept": "Isolated tab: its own cookies and storage, shared with no other tab and kept",
+    "other_profile": "Runs in the profile {name}, not in this space's profile"
   },
   "favorites": {
     "panel": "panel",

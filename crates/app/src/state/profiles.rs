@@ -117,6 +117,28 @@ impl AppState {
             .or_else(|| self.sidebar.favorite_profile(id).cloned().filter(exists))
     }
 
+    /// The Today tab of the space in front that shows a page of the site of
+    /// `url` in profile `profile`: where "Chrome Web Store" and "Manage
+    /// extensions" go when asked for again (Settings → Extensions), so each
+    /// profile has one such tab.
+    pub fn site_tab_in_profile(&self, url: &str, profile: &str) -> Option<&str> {
+        // What comes before the path: `chrome://extensions`.
+        let site = |u: &str| {
+            let rest = u.find("://")? + 3;
+            let end = u[rest..]
+                .find(['/', '?', '#'])
+                .map_or(u.len(), |i| rest + i);
+            Some(u[..end].to_ascii_lowercase())
+        };
+        let wanted = site(url)?;
+        (self.active_space().today.iter())
+            .find(|t| {
+                site(&t.url).as_ref() == Some(&wanted)
+                    && self.profile_for_tab(&t.id).as_deref() == Some(profile)
+            })
+            .map(|t| t.id.as_str())
+    }
+
     /// Put the favorites' profiles in order. A favorite whose tab still
     /// names a profile of its own (saved by an earlier version, or just
     /// given one) runs in that profile from now on; one of a profile that
@@ -444,6 +466,38 @@ mod tests {
     use super::{ChosenProfile, MAX_DELETED_PROFILES};
     use crate::state::TabRuntime;
     use crate::state::testing::{state, tab};
+
+    #[test]
+    fn an_extension_page_has_one_tab_per_profile() {
+        let mut s = state();
+        s.sidebar.profiles.push(Profile {
+            id: "work".into(),
+            name: "Work".into(),
+            is_default: false,
+            ephemeral: false,
+            isolated: false,
+            color: None,
+            other: magnetite_core::Other::new(),
+        });
+        let store = "https://chromewebstore.google.com/category/extensions";
+        let space_profile = s.sidebar.spaces[0].profile_id.clone();
+        assert_eq!(s.site_tab_in_profile(store, &space_profile), None);
+        // Opened for the space's profile, and gone on to an extension's page.
+        let own = s.open_tab_from(None, store, "Store").expect("a tab");
+        s.find_tab_mut(&own).expect("the tab").url =
+            "https://chromewebstore.google.com/detail/abc".into();
+        assert_eq!(
+            s.site_tab_in_profile(store, &space_profile),
+            Some(own.as_str())
+        );
+        // Another profile's store is another tab.
+        assert_eq!(s.site_tab_in_profile(store, "work"), None);
+        let other = s
+            .open_tab_from(Some("work"), store, "Store")
+            .expect("a tab");
+        assert_eq!(s.site_tab_in_profile(store, "work"), Some(other.as_str()));
+        assert_eq!(s.site_tab_in_profile("chrome://extensions", "work"), None);
+    }
 
     #[test]
     fn favorite_profile_overrides_space_and_ignores_deleted_profiles() {

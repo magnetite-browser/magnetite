@@ -438,6 +438,9 @@ button.panel-row:disabled { opacity: 0.45; }
 .history-profile { display: inline-flex; min-width: 0; align-items: center; gap: 2px; padding: 0 2px 0 0; border: 0; border-radius: 5px; background: none; color: var(--muted); cursor: default; }
 .history-profile:hover { background: rgb(var(--ink) / 0.06); }
 .space-profile { flex: 0 1 auto; min-width: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 5px; border-radius: 4px; background: rgb(var(--ink) / 0.1); color: var(--secondary); font-size: 12px; line-height: 18px; font-weight: 500; }
+/* On a tab's row: the profile the tab runs in, when it is not its space's. Smaller than beside a space's name, and the
+   title keeps most of the row. */
+.row > .space-profile { flex: 0 1 auto; max-width: 40%; font-size: 11px; line-height: 16px; }
 .space-title > .truncate:has(+ .space-profile) { flex-shrink: 0; max-width: calc(100% - 96px); }
 
 /* the one divider between pinned and Today; "Hide pinned" and "Clear" show on hover */

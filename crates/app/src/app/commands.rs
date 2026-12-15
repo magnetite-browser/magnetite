@@ -2879,6 +2879,17 @@ impl MagnetiteApp {
                 // is where Chromium installs from, and its prompt names
                 // the page it belongs to.
                 if matches!(page, EnginePage::Extensions | EnginePage::WebStore) {
+                    // One tab per profile: asked for again, the one that is
+                    // open comes to the front.
+                    let open = self.with_state(|s| {
+                        (context.as_deref())
+                            .and_then(|p| s.site_tab_in_profile(page.url(), p))
+                            .map(str::to_owned)
+                    });
+                    if let Some(id) = open {
+                        self.activate_tab(engine, &id);
+                        return Ok(json!({"ok": true}));
+                    }
                     let source = url_policy::Source::User;
                     self.open_url_from(engine, page.url(), false, source, context.as_deref());
                     return Ok(json!({"ok": true}));

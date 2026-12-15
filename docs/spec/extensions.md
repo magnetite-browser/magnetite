@@ -37,7 +37,10 @@ Settings.
   its own data and its own on and off.
 - "Chrome Web Store" and "Manage extensions" there open as a tab that runs
   in the profile chosen, so what is installed, turned off or removed there
-  counts for it. The switches are the pins of the profile chosen. With one profile and several
+  counts for it. The tab is in the space in front, and when the profile
+  chosen is not that space's, its row names the profile (`sidebar.md`,
+  "Tab rows"). Each profile has one such tab there: asked for again, the one
+  that is open comes to the front. The switches are the pins of the profile chosen. With one profile and several
   spaces the page says that all spaces share its extensions.
 - A private profile (a favorite set to "Private", and the tabs of the
   private space, `spaces.md`) has no extensions of its own. Those of the
