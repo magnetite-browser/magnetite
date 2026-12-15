@@ -592,6 +592,7 @@ wrap_window_delegate! {
             #[cfg(target_os = "macos")]
             {
                 crate::mac::mark_as_part(window.window_handle());
+                crate::mac::mark_as_own_ui(window.window_handle());
                 crate::mac::no_key_loop_focus(window.window_handle());
             }
             let engine = Engine::global();

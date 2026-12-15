@@ -1336,6 +1336,8 @@ wrap_window_delegate! {
         fn on_window_created(&self, window: Option<&mut Window>) {
             let Some(window) = window else { return };
             let engine = Engine::global();
+            #[cfg(target_os = "macos")]
+            crate::mac::mark_as_own_ui(window.window_handle());
             // Top to bottom: the top bar (added when turned on), the body.
             let column = window
                 .set_to_box_layout(Some(&BoxLayoutSettings {

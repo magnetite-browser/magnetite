@@ -800,6 +800,79 @@ pub fn install_swipe_monitor() {
     std::mem::forget(monitor);
 }
 
+/// Say that the window holding the view `handle` shows only pages of our
+/// own interface (sidebar, top bar, overlays): `ignore_pinch_on_own_ui`
+/// keeps pinches away from it.
+pub fn mark_as_own_ui(handle: cef::sys::cef_window_handle_t) {
+    if handle.is_null() {
+        return;
+    }
+    // SAFETY: CEF hands us a live NSView*; the mark is a static string kept
+    // under a key of our own.
+    unsafe {
+        let view: &objc2_app_kit::NSView = &*handle.cast();
+        let Some(window) = view.window() else { return };
+        objc2::ffi::objc_setAssociatedObject(
+            Retained::as_ptr(&window).cast_mut().cast(),
+            own_ui_key(),
+            std::ptr::from_ref(objc2_foundation::ns_string!("own"))
+                .cast_mut()
+                .cast(),
+            objc2::ffi::OBJC_ASSOCIATION_RETAIN_NONATOMIC,
+        );
+    }
+}
+
+/// The key the mark of `mark_as_own_ui` is kept under (its address is the
+/// key).
+fn own_ui_key() -> *const std::ffi::c_void {
+    static KEY: u8 = 0;
+    std::ptr::from_ref(&KEY).cast()
+}
+
+/// Drops trackpad pinches and two-finger double taps meant for a window of
+/// our own interface (`mark_as_own_ui`), once, on the UI (main) thread.
+/// Chromium zooms any page on them, also the sidebar, which then showed a
+/// part of itself until pinched back. Pages are windows of their own and
+/// keep the gesture. A page cannot refuse it itself without a wheel listener
+/// that makes every scroll wait for it.
+pub fn ignore_pinch_on_own_ui() {
+    use block2::RcBlock;
+    use objc2_app_kit::{NSEvent, NSEventMask};
+    use std::ptr::NonNull;
+
+    let handler = RcBlock::new(|event: NonNull<NSEvent>| -> *mut NSEvent {
+        // SAFETY: AppKit passes a live event for the duration of the call.
+        let ev = unsafe { event.as_ref() };
+        let own_ui = MainThreadMarker::new()
+            .and_then(|mtm| ev.window(mtm))
+            .is_some_and(|window| {
+                // SAFETY: reads what `mark_as_own_ui` stored, or null.
+                let mark = unsafe {
+                    objc2::ffi::objc_getAssociatedObject(
+                        Retained::as_ptr(&window).cast(),
+                        own_ui_key(),
+                    )
+                };
+                !mark.is_null()
+            });
+        if own_ui {
+            std::ptr::null_mut()
+        } else {
+            event.as_ptr()
+        }
+    });
+    // SAFETY: the block returns the event it was given, or none.
+    let monitor = unsafe {
+        NSEvent::addLocalMonitorForEventsMatchingMask_handler(
+            NSEventMask::Magnify | NSEventMask::SmartMagnify,
+            &handler,
+        )
+    };
+    // The monitor lives as long as the app.
+    std::mem::forget(monitor);
+}
+
 /// A window that loses the keyboard loses the tooltips of its pages.
 /// Chromium takes a page's tooltip changes only while its window has the
 /// keyboard and drops the rest, also the change that takes a tooltip away.

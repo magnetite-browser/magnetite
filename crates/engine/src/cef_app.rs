@@ -397,6 +397,8 @@ wrap_browser_process_handler! {
             #[cfg(target_os = "macos")]
             crate::mac::install_swipe_monitor();
             #[cfg(target_os = "macos")]
+            crate::mac::ignore_pinch_on_own_ui();
+            #[cfg(target_os = "macos")]
             crate::mac::clear_tooltips_without_keyboard();
             #[cfg(target_os = "macos")]
             crate::mac::watch_covered_pages();
