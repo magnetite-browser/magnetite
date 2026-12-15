@@ -117,10 +117,10 @@ impl AppState {
             .or_else(|| self.sidebar.favorite_profile(id).cloned().filter(exists))
     }
 
-    /// The Today tab of the space in front that shows a page of the site of
-    /// `url` in profile `profile`: where "Chrome Web Store" and "Manage
-    /// extensions" go when asked for again (Settings → Extensions), so each
-    /// profile has one such tab.
+    /// The tab of the space in front (Today first, then pinned) that shows a
+    /// page of the site of `url` in profile `profile`: where "Chrome Web
+    /// Store" and "Manage extensions" go when asked for again (Settings →
+    /// Extensions), so each profile has one such tab.
     pub fn site_tab_in_profile(&self, url: &str, profile: &str) -> Option<&str> {
         // What comes before the path: `chrome://extensions`.
         let site = |u: &str| {
@@ -131,7 +131,9 @@ impl AppState {
             Some(u[..end].to_ascii_lowercase())
         };
         let wanted = site(url)?;
-        (self.active_space().today.iter())
+        let space = self.active_space();
+        (space.today.iter())
+            .chain(space.pinned.iter().flat_map(SidebarNode::tabs))
             .find(|t| {
                 site(&t.url).as_ref() == Some(&wanted)
                     && self.profile_for_tab(&t.id).as_deref() == Some(profile)
@@ -497,6 +499,10 @@ mod tests {
             .expect("a tab");
         assert_eq!(s.site_tab_in_profile(store, "work"), Some(other.as_str()));
         assert_eq!(s.site_tab_in_profile("chrome://extensions", "work"), None);
+        // Pinned, it is still the profile's store.
+        let space = s.active_space().id.clone();
+        assert!(s.space_mut(&space).expect("the space").pin(&other));
+        assert_eq!(s.site_tab_in_profile(store, "work"), Some(other.as_str()));
     }
 
     #[test]

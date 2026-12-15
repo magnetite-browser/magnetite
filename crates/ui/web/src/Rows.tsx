@@ -722,7 +722,7 @@ const TabRowInner = memo(
               {tab.title || hostOf(tab.url)}
             </span>
           )}
-          {otherProfile && !ctx.slim && !renaming && !pickingTime && (
+          {otherProfile && !renaming && !pickingTime && (
             <ProfileBadge profiles={ctx.state.sidebar.profiles} profile={otherProfile} title={(name) => t("sidebar.tab_row.other_profile", { name })} />
           )}
           {((rt?.media?.playing && !rt.media.silent) || rt?.muted) && (
