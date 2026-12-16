@@ -1513,8 +1513,8 @@ impl MagnetiteApp {
 
     /// Remove pinned tab `tab_id` from its space: it goes to the archive at
     /// its pinned page (`archive_pinned`) and comes back from there as a
-    /// Today tab. Only the context menu's "Remove from pinned tabs" does
-    /// this; the row's button unpins an unloaded tab instead.
+    /// Today tab. The context menu's "Remove from pinned tabs" and "Move to
+    /// bookmarks" do this; the row's button unpins an unloaded tab instead.
     pub(super) fn remove_pinned(&self, engine: &Engine, tab_id: &str) {
         // The row may be out of date: a sync can have made it a favorite.
         if self.with_state(|s| s.is_pinned_tab(tab_id)) {

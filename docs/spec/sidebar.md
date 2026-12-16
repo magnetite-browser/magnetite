@@ -87,7 +87,8 @@ the row turns the icon into a back arrow that takes the page back.
   button on hover: a × where the row goes away (a Today tab, which is
   archived), a minus where only the page is unloaded and the row stays (a
   pinned tab with a loaded page), a crossed-out pin on a pinned tab
-  without one (below). The speaker, the screen mark and a console error count stay on hover: they move left of the hover buttons. A bold title marks a tab
+  without one (below; an item a smart folder got from its source snoozes
+  instead). The speaker, the screen mark and a console error count stay on hover: they move left of the hover buttons. A bold title marks a tab
   that opened in the background and was not viewed yet. An isolated tab's icon
   sits in a dashed frame (`spaces.md`, "Isolated tabs").
 - Unread counts: chat and mail sites put the number of unread messages
@@ -185,7 +186,8 @@ the row turns the icon into a back arrow that takes the page back.
   pinned page, which it opens at next time. Its title stays the last page's
   until then.
 - A pinned tab without a loaded page has nothing to unload: on hover its
-  row shows a crossed-out pin in place of the minus, which unpins the
+  row shows a crossed-out pin in place of the minus (not an item a smart
+  folder got from its source, which shows its snooze button), which unpins the
   tab as "Unpin tab" in its menu does. It goes to the top of Today,
   still without a page, where its × archives it. A row whose page was
   just unloaded with its minus or a middle click keeps the minus until
@@ -229,8 +231,9 @@ the row turns the icon into a back arrow that takes the page back.
   tabs", loaded or not, except an item a smart folder got from its
   source, which the next refresh would bring back. It takes the tab out
   of the space: it goes to the archive at its pinned page, under its own
-  title if its page is loaded there, else that page's title from its
-  profile's history, never the title of another page it was left on, and
+  title if it was renamed or its page is loaded there, else that page's
+  title from its profile's history, never the title of another page it
+  was left on, and
   comes back from there as a Today tab (`archive.md`). One of
   Magnetite's own pages or of a private profile just closes and is gone
   for good. "Duplicate tab" opens the tab's
