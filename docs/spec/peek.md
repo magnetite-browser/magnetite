@@ -19,8 +19,11 @@ it as a tab, or put it beside the current tab in split view.
 
 - Pinned tabs and favorites are locked to the site of their pinned address
   (the same registrable domain), so the tab itself stays where it is. Only
-  clicks count: redirects, such as a sign-in flow, stay in the tab. The
-  lock follows the pin state within a minute.
+  clicks count: redirects stay in the tab. A sign-in stays in the tab as
+  well: a click to an OAuth or OpenID Connect sign-in (an address with a
+  `client_id` and a `response_type` or a request object), and every click
+  while the tab is away from its site, such as on the sign-in page a
+  redirect took it to. The lock follows the pin state within a minute.
 - Links opened in a new tab (`Cmd`+click, middle click, Open Link in New
   Tab) become Today tabs, never a peek; Settings → Links decides whether
   they wait, load in the background or come to the front (`sidebar.md`,
@@ -100,7 +103,9 @@ gets no window back. The same goes for a tab opened in the background, and
 for a page of the system's engine. A tab that a page opens in front
 (`window.open`, a link with a target) is the page's own: the page gets its
 window, so a site that goes to the address itself when its window was
-blocked (the ads in Google's results) does not open it twice.
+blocked (the ads in Google's results) does not open it twice. In a pinned
+tab or a favorite such a link is a peek, except for a sign-in (see above):
+that tab is the page's own as well, so the sign-in can report back.
 A page's popup window (`window.open` with window features, such as "Sign
 in with Google") therefore does not become a peek: it opens as a small
 window of its own, as in other browsers, so it can talk back to the page.

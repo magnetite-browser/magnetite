@@ -427,16 +427,17 @@ impl Engine {
     /// window back, as in other browsers: one that gets none takes its
     /// popup for blocked, and some then go to the address themselves, so it
     /// opened twice (the ads in Google's results). Not for a page locked to
-    /// its site, whose links open as a peek, for a mini window, whose tabs
-    /// open in the main window, or for a window without an address.
+    /// its site, whose links open as a peek, unless it is a sign-in
+    /// (`site_lock::is_authorization_request`) that has to report back to
+    /// the page. Nor for a mini window, whose tabs open in the main window,
+    /// or for a window without an address.
     pub(crate) fn expect_page_tab(&self, opener: Option<&Browser>, url: &str) -> bool {
         let Some(id) = self.content_id_for(opener) else {
             return false;
         };
-        if crate::stray::opens_nothing(opener, url)
-            || self.content_lock(id).is_some()
-            || self.is_mini(id)
-        {
+        let locked =
+            self.content_lock(id).is_some() && !crate::site_lock::is_authorization_request(url);
+        if crate::stray::opens_nothing(opener, url) || locked || self.is_mini(id) {
             return false;
         }
         self.lock().pending_tab = Some(PendingTab {

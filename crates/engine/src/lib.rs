@@ -87,6 +87,7 @@ mod scheme;
 mod scriptlets;
 mod shadow;
 mod site;
+mod site_lock;
 mod sitecode;
 mod sitedata;
 mod splitui;

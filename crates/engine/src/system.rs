@@ -397,9 +397,9 @@ impl Engine {
     }
 
     /// A click in page `id` leads to `url`. True if the page is locked to
-    /// its site (a pinned tab, a favorite) and `url` is another one, or a
-    /// rule opens `url` as an isolated tab: the app opens it elsewhere and
-    /// the page stays.
+    /// its site (a pinned tab, a favorite) and the click leaves it
+    /// (`site_lock::leaves`), or a rule opens `url` as an isolated tab: the
+    /// app opens it elsewhere and the page stays.
     pub(crate) fn system_leaves_lock(&self, id: ContentId, url: &str) -> bool {
         if self.delegate.link_opens_isolated(self, id, url) {
             self.emit(EngineEvent::OpenIsolatedRequested {
@@ -409,9 +409,10 @@ impl Engine {
             });
             return true;
         }
-        let leaves = (self.content_lock(id))
-            .zip(crate::client::host_of(url))
-            .is_some_and(|(lock, host)| !crate::client::same_site(&host, &lock));
+        let leaves = self.content_lock(id).is_some_and(|lock| {
+            let page = self.page_url(id).unwrap_or_default();
+            crate::site_lock::leaves(&lock, &page, url)
+        });
         if leaves {
             self.emit(EngineEvent::OpenUrlRequested {
                 from: Some(id),

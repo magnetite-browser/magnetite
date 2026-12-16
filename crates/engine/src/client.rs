@@ -680,16 +680,16 @@ wrap_request_handler! {
                 let url = request.as_ref().map(|r| CefString::from(&r.url()).to_string()).unwrap_or_default();
                 return engine.adopt_stray(browser, &url).into();
             }
-            // Domain lock: a user click that leaves a pinned tab's host opens
-            // elsewhere (the application decides where) instead of navigating.
+            // Domain lock: a user click that leaves a pinned tab's site opens
+            // elsewhere (the application decides where) instead of navigating;
+            // a sign-in does not (`site_lock::leaves`).
             // Only GET: reopening a form's POST elsewhere would lose its body.
             if self.kind == Kind::Content && user_gesture != 0 && is_redirect == 0 && main
                 && request.as_ref().is_some_and(|r| CefString::from(&r.method()).to_string() == "GET")
                 && let Some(id) = engine.content_id_for(browser.as_deref())
                 && let Some(lock) = engine.content_lock(id)
                 && let Some(url) = request.as_ref().map(|r| CefString::from(&r.url()).to_string())
-                && let Some(host) = host_of(&url)
-                && !same_site(&host, &lock)
+                && crate::site_lock::leaves(&lock, &page_address(browser.as_deref()).unwrap_or_default(), &url)
             {
                 let context = engine.content_context(id);
                 engine.emit(EngineEvent::OpenUrlRequested { from: Some(id), url, background: false, new_window: false, own_window: false, locked: true, source: UrlSource::Page, context });
