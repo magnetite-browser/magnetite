@@ -7,7 +7,8 @@
 //! own windows (pinned, rounded corners, the focus ring of a split page,
 //! hidden or shown, shown without taking focus, focused without AppKit's
 //! key view loop), two-finger swipes on the
-//! floating video, stale tooltips, pages wrongly marked covered, the cursor of a
+//! floating video, pinches kept off our own interface, stale tooltips, pages
+//! wrongly marked covered, the cursor of a
 //! window without the keyboard, and helpers for the
 //! child modules:
 //!
@@ -801,8 +802,8 @@ pub fn install_swipe_monitor() {
 }
 
 /// Say that the window holding the view `handle` shows only pages of our
-/// own interface (sidebar, top bar, overlays): `ignore_pinch_on_own_ui`
-/// keeps pinches away from it.
+/// own interface (sidebar, top bar, overlays, the bar of DevTools' device
+/// mode): `ignore_pinch_on_own_ui` keeps pinches away from it.
 pub fn mark_as_own_ui(handle: cef::sys::cef_window_handle_t) {
     if handle.is_null() {
         return;

@@ -676,6 +676,7 @@ wrap_window_delegate! {
             {
                 crate::mac::pin_window(window.window_handle());
                 crate::mac::no_key_loop_focus(window.window_handle());
+                crate::mac::mark_as_own_ui(window.window_handle());
             }
             // A plain bar: Windows neither rounds it nor draws a line
             // around it.
