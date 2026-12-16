@@ -6,6 +6,15 @@
     "only": "Nur auf diesem Gerät",
     "only_switch": "{space} nur auf diesem Gerät behalten"
   },
+  "favorites": {
+    "label": "Favoriten",
+    "hint": "Ein Favorit, der nur auf diesem Gerät liegt, wird nicht synchronisiert: Geräte, die ihn bisher synchronisiert haben, verlieren ihn beim nächsten Sync.",
+    "hint_help": "Ein Profil, das nur solche Favoriten nutzen, bleibt ebenfalls hier. Ein Favorit mit eigenem Profil bleibt auf den Geräten, die ihn schon haben, bis du ihn dort entfernst.",
+    "only": "Nur auf diesem Gerät",
+    "only_switch": "{favorite} nur auf diesem Gerät behalten",
+    "with_profile": "Bleibt mit seinem Profil hier",
+    "private": "Privat, wird nie synchronisiert"
+  },
   "status": {
     "syncing": "Synchronisiert mit <b>{server}</b>",
     "last": "Letzter Sync: {when}",

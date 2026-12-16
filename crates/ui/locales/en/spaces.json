@@ -184,7 +184,10 @@
       "address_label": "The URL for the {name} favorite",
       "address_discard": "Discard",
       "address_discard_title": "Puts the saved address back (Esc)",
-      "address_save_title": "Saves the new address (Enter)"
+      "address_save_title": "Saves the new address (Enter)",
+      "only_hint": "Not synced: the favorite stays here, and devices that still sync it lose it with their next sync.",
+      "only_hint_profile": "Not synced: its profile stays on this device with a space kept here.",
+      "only_hint_private": "Not synced: a private favorite is kept only until Magnetite quits."
     },
     "columns": {
       "name": "Name",

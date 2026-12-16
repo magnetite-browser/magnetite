@@ -190,6 +190,20 @@ pub fn sanitise_snapshot(snap: &mut SidebarSnapshot) {
     }
 }
 
+/// Whether a favorite syncs, and if not, why (`AppState::favorite_sync`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FavoriteSync {
+    /// It is sent to the other devices.
+    On,
+    /// Kept on this device alone (`unsynced_favorites`).
+    Here,
+    /// Its profile stays on this device with a space kept here.
+    Profile,
+    /// It runs in a private profile, which keeps nothing.
+    Private,
+}
+
 impl AppState {
     /// Take what another device synced. What this device changed in its
     /// sidebar since it last agreed with the chain (`synced_sidebar`) is
@@ -225,7 +239,7 @@ impl AppState {
                 let lasting =
                     |id: &str| (self.sidebar.profiles.iter()).any(|p| p.id == id && !p.ephemeral);
                 let old_private = drop_private_favorites(&mut remote, &lasting);
-                let old_copy = self.holds_unsynced_space(&remote);
+                let old_copy = self.holds_unsynced(&remote);
                 let mine = self.sidebar_for_sync();
                 let merged = (self.synced_sidebar.as_ref())
                     .filter(|agreed| **agreed != mine)
@@ -244,8 +258,8 @@ impl AppState {
                     // what differs from it now, and it writes them.
                     self.synced_sidebar = Some(self.lasting_copy(&remote));
                 } else if old_copy {
-                    // The chain still holds a space this device keeps to
-                    // itself: it writes, so the space leaves the others.
+                    // The chain still holds a space or favorite this device
+                    // keeps to itself: it writes, so it leaves the others.
                     contents = self.adopt_sidebar(remote.clone());
                     self.synced_sidebar = Some(self.lasting_copy(&remote));
                 } else {
@@ -482,6 +496,32 @@ impl AppState {
         }
     }
 
+    /// Keep favorite `id` on this device alone (`synced` false), or sync it
+    /// like the others again. False if nothing changed.
+    pub fn set_favorite_synced(&mut self, id: &str, synced: bool) -> bool {
+        if !self.sidebar.favorites.iter().any(|f| f.tab.id == id) {
+            return false;
+        }
+        if synced {
+            self.unsynced_favorites.remove(id)
+        } else {
+            self.unsynced_favorites.insert(id.to_string())
+        }
+    }
+
+    /// Whether favorite `f` is sent to the other devices, and if not, why.
+    pub fn favorite_sync(&self, f: &magnetite_core::Favorite) -> FavoriteSync {
+        if self.is_private_tab(&f.tab.id) {
+            FavoriteSync::Private
+        } else if self.unsynced_favorites.contains(&f.tab.id) {
+            FavoriteSync::Here
+        } else if self.unsynced_profiles().contains(&f.profile_id) {
+            FavoriteSync::Profile
+        } else {
+            FavoriteSync::On
+        }
+    }
+
     /// The space a tab taken over from another device opens in: the one it
     /// `names`, else the one in front, else the first that may take it. Never the
     /// private space: its tabs are not kept. Nor a space kept on this
@@ -533,12 +573,38 @@ impl AppState {
         Some((space, id))
     }
 
-    /// The profiles that stay on this device with the spaces kept here
-    /// (`unsynced_spaces`): those that only such spaces use. A profile that
-    /// a synced space uses too is needed on the other devices, and the
-    /// default profile is on every device.
+    /// The profiles that stay on this device with the spaces and favorites
+    /// kept here (`unsynced_spaces`, `unsynced_favorites`): those that only
+    /// such spaces use, and those that no space and only such favorites
+    /// run in. A profile that a synced space uses too is needed on the
+    /// other devices, and the default profile is on every device.
     pub fn unsynced_profiles(&self) -> BTreeSet<String> {
-        self.profiles_only_of(&self.unsynced_spaces)
+        let mut here = self.profiles_only_of(&self.unsynced_spaces);
+        here.extend(self.profiles_only_of_kept_favorites());
+        here
+    }
+
+    /// The profiles that no space runs in and that only favorites kept
+    /// here (`unsynced_favorites`) run in, the default profile left out.
+    fn profiles_only_of_kept_favorites(&self) -> BTreeSet<String> {
+        let kept = |f: &&magnetite_core::Favorite| self.unsynced_favorites.contains(&f.tab.id);
+        let default = self.default_profile_id();
+        let needed: HashSet<&str> = (self.sidebar.spaces.iter().map(|sp| &sp.profile_id))
+            .chain(
+                self.sidebar
+                    .favorites
+                    .iter()
+                    .filter(|f| !kept(f))
+                    .map(|f| &f.profile_id),
+            )
+            .map(String::as_str)
+            .collect();
+        (self.sidebar.favorites.iter())
+            .filter(kept)
+            .map(|f| &f.profile_id)
+            .filter(|p| **p != default && !needed.contains(p.as_str()))
+            .cloned()
+            .collect()
     }
 
     /// The profiles that only the spaces `spaces` use, the default profile
@@ -568,16 +634,20 @@ impl AppState {
     /// is in this version's format, whatever version saved or sent the
     /// sidebar this device took: a device of an older one must not take
     /// it (`SidebarSnapshot::VERSION`, docs/adr/0017-sidebar-versions.md).
+    /// The favorites kept here (`unsynced_favorites`) are left out as well,
+    /// with a profile that only they run in.
     pub fn sidebar_for_sync(&self) -> SidebarSnapshot {
         let mut snap = self.lasting_sidebar();
         snap.format = SidebarSnapshot::FORMAT.into();
         snap.version = SidebarSnapshot::VERSION;
         drop_unsafe_tabs(&mut snap);
-        if !self.unsynced_spaces.is_empty() {
+        if !self.unsynced_spaces.is_empty() || !self.unsynced_favorites.is_empty() {
             let here = self.unsynced_profiles();
             (snap.spaces).retain(|sp| !self.unsynced_spaces.contains(&sp.id));
             snap.profiles.retain(|p| !here.contains(&p.id));
-            snap.favorites.retain(|f| !here.contains(&f.profile_id));
+            snap.favorites.retain(|f| {
+                !here.contains(&f.profile_id) && !self.unsynced_favorites.contains(&f.tab.id)
+            });
             retain_tabs(&mut snap, &|t| {
                 !t.profile_id.as_ref().is_some_and(|p| here.contains(p))
             });
@@ -598,8 +668,9 @@ impl AppState {
 
     /// The archive as sent to the sync server: the newest records
     /// (`archive::SYNCED_MOST`), without what stays on this device, as
-    /// with the sidebar: tabs of a space kept here, tabs that ran in a
-    /// profile kept here, and addresses another device would not open.
+    /// with the sidebar: tabs of a space kept here, favorites kept here,
+    /// tabs that ran in a profile kept here, and addresses another device
+    /// would not open.
     pub fn archive_for_sync(&self) -> Vec<ArchivedTab> {
         use crate::url_policy::{Source, allowed};
         let here = self.unsynced_profiles();
@@ -613,11 +684,13 @@ impl AppState {
     }
 
     /// Whether archived tab `e` stays on this device: it is of a space kept
-    /// here (also one deleted since, `delete_space`), or ran in a profile
-    /// kept here (`here`, `unsynced_profiles`). Such a record is neither
-    /// sent (`archive_for_sync`) nor taken (`adopt_archive`).
+    /// here (also one deleted since, `delete_space`), a favorite kept here
+    /// (`remove_favorite`), or ran in a profile kept here (`here`,
+    /// `unsynced_profiles`). Such a record is neither sent
+    /// (`archive_for_sync`) nor taken (`adopt_archive`).
     fn archived_here_only(&self, e: &ArchivedTab, here: &BTreeSet<String>) -> bool {
         self.unsynced_spaces.contains(&e.space_id)
+            || self.unsynced_favorites.contains(&e.tab.id)
             || e.tab.profile_id.as_ref().is_some_and(|p| here.contains(p))
     }
 
@@ -677,35 +750,41 @@ impl AppState {
         self.synced_archive = Some(archive::keys(&remote));
     }
 
-    /// Whether `remote` still holds a space that this device keeps to
-    /// itself: an old copy, written before the space was taken out of sync
-    /// here or by a device that has not heard of it.
-    fn holds_unsynced_space(&self, remote: &SidebarSnapshot) -> bool {
+    /// Whether `remote` still holds a space or favorite that this device
+    /// keeps to itself: an old copy, written before it was taken out of
+    /// sync here or by a device that has not heard of it.
+    fn holds_unsynced(&self, remote: &SidebarSnapshot) -> bool {
         (remote.spaces.iter()).any(|sp| self.unsynced_spaces.contains(&sp.id))
+            || (remote.favorites.iter()).any(|f| self.unsynced_favorites.contains(&f.tab.id))
     }
 
     /// Put what this device keeps to itself into `remote`, the sidebar that
     /// is about to replace ours, in place of what `remote` says about it:
     ///
     /// - the spaces kept here (`unsynced_spaces`): ours stay. A copy of one
-    ///   in `remote` is old and dropped (`holds_unsynced_space`);
+    ///   in `remote` is old and dropped (`holds_unsynced`);
+    /// - the favorites kept here (`unsynced_favorites`): the same;
     /// - the profiles that only they use (`unsynced_profiles`) and those
     ///   profiles' favorites: ours count, whatever the other device lists;
-    /// - a tab or folder of such a space that `remote` has elsewhere moved
-    ///   there.
+    /// - a tab or folder of such a space, or such a favorite, that `remote`
+    ///   has elsewhere moved there.
     ///
-    /// Spaces and profiles keep their places in the lists.
+    /// Spaces, profiles and favorites keep their places in the lists.
     fn keep_unsynced(&self, remote: &mut SidebarSnapshot) {
         // The private space is never sent either, and stays the same way.
         let mut kept = self.unsynced_spaces.clone();
         kept.extend(self.private_space.clone());
-        if kept.is_empty() {
+        if kept.is_empty() && self.unsynced_favorites.is_empty() {
             return;
         }
-        let here = self.profiles_only_of(&kept);
+        let mut here = self.profiles_only_of(&kept);
+        here.extend(self.profiles_only_of_kept_favorites());
+        let ours = |f: &magnetite_core::Favorite| {
+            here.contains(&f.profile_id) || self.unsynced_favorites.contains(&f.tab.id)
+        };
         remote.spaces.retain(|sp| !kept.contains(&sp.id));
         remote.profiles.retain(|p| !here.contains(&p.id));
-        remote.favorites.retain(|f| !here.contains(&f.profile_id));
+        remote.favorites.retain(|f| !ours(f));
         let mut taken: HashSet<String> = remote.all_tabs().map(|t| t.id.clone()).collect();
         for sp in &remote.spaces {
             node_ids(&sp.pinned, &mut taken);
@@ -718,7 +797,7 @@ impl AppState {
         }
         // At their places among the favorites, as far as those go.
         for (at, favorite) in self.sidebar.favorites.iter().enumerate() {
-            if here.contains(&favorite.profile_id) && !taken.contains(&favorite.tab.id) {
+            if ours(favorite) && !taken.contains(&favorite.tab.id) {
                 let at = at.min(remote.favorites.len());
                 remote.favorites.insert(at, favorite.clone());
             }
@@ -2054,5 +2133,128 @@ mod tests {
         assert_eq!(w.sidebar.spaces[1].today, vec![], "moved out");
         assert_eq!(w.sidebar.all_tabs().filter(|t| t.id == "w2").count(), 1);
         assert_eq!(w.sidebar.spaces[1].pinned.len(), 1, "the rest stays");
+    }
+
+    /// Favorites `mail` (default profile) and `bank`, which runs in a
+    /// profile of its own (`solo`).
+    fn with_favorites() -> AppState {
+        let mut s = state();
+        s.sidebar.profiles.push(Profile {
+            id: "solo".into(),
+            name: "Solo".into(),
+            ..work()
+        });
+        let default_id = s.default_profile_id();
+        for (id, profile) in [("mail", default_id.as_str()), ("bank", "solo")] {
+            s.sidebar.favorites.push(magnetite_core::Favorite {
+                profile_id: profile.into(),
+                tab: TabItem {
+                    home_url: Some(format!("https://example.org/{id}")),
+                    ..tab(id)
+                },
+            });
+        }
+        s
+    }
+
+    fn favorite_ids(snap: &SidebarSnapshot) -> Vec<&str> {
+        snap.favorites.iter().map(|f| f.tab.id.as_str()).collect()
+    }
+
+    #[test]
+    fn a_favorite_kept_on_this_device_is_not_sent() {
+        let mut s = with_favorites();
+        assert_eq!(favorite_ids(&s.sidebar_for_sync()), ["mail", "bank"]);
+        assert!(!s.set_favorite_synced("a", false), "a Today tab is none");
+
+        assert!(s.set_favorite_synced("mail", false));
+        assert!(!s.set_favorite_synced("mail", false), "it is already");
+        assert_eq!(s.favorite_sync(&s.sidebar.favorites[0]), FavoriteSync::Here);
+        let sent = s.sidebar_for_sync();
+        assert_eq!(favorite_ids(&sent), ["bank"]);
+        assert!(sent.profiles.iter().any(|p| p.is_default));
+
+        // Only that favorite runs in its profile: the profile stays too.
+        assert!(s.set_favorite_synced("bank", false));
+        let sent = s.sidebar_for_sync();
+        assert_eq!(favorite_ids(&sent), Vec::<&str>::new());
+        assert!(sent.profiles.iter().all(|p| p.id != "solo"));
+        // Saved they still are.
+        assert_eq!(s.lasting_sidebar().favorites.len(), 2);
+
+        // A favorite of that profile that syncs: the others need it.
+        s.sidebar.favorites.push(magnetite_core::Favorite {
+            profile_id: "solo".into(),
+            tab: tab("shop"),
+        });
+        let sent = s.sidebar_for_sync();
+        assert_eq!(favorite_ids(&sent), ["shop"]);
+        assert!(sent.profiles.iter().any(|p| p.id == "solo"));
+
+        assert!(s.set_favorite_synced("mail", true));
+        assert_eq!(favorite_ids(&s.sidebar_for_sync()), ["mail", "shop"]);
+
+        // One whose profile stays with a space kept here says so.
+        let mut o = with_office();
+        assert!(o.set_space_synced("office", false));
+        let wf = o.sidebar.favorites.iter().find(|f| f.tab.id == "wf");
+        assert_eq!(o.favorite_sync(wf.unwrap()), FavoriteSync::Profile);
+    }
+
+    #[test]
+    fn a_favorite_kept_on_one_device_leaves_the_others_and_stays_there() {
+        let (mut w, mut p) = (with_favorites(), with_favorites());
+        assert!(w.set_favorite_synced("mail", false));
+        p.adopt_pull(Some(w.sidebar_for_sync()), None, vec![]);
+        assert_eq!(favorite_ids(&p.sidebar), ["bank"]);
+
+        // The other device writes a change later; this device takes it
+        // and keeps its own favorite, in place.
+        let mut theirs = p.sidebar_for_sync();
+        theirs.favorites[0].tab.title = "Bank".into();
+        w.adopt_pull(Some(theirs), None, vec![]);
+        assert_eq!(favorite_ids(&w.sidebar), ["mail", "bank"]);
+        assert_eq!(w.sidebar.favorites[1].tab.title, "Bank");
+        assert_eq!(w.synced_sidebar, Some(w.sidebar_for_sync()), "no news");
+
+        // Kept with its own profile, it stays on the others, as any
+        // profile's favorites that a sidebar does not name.
+        let (mut w, mut p) = (with_favorites(), with_favorites());
+        assert!(w.set_favorite_synced("bank", false));
+        p.adopt_pull(Some(w.sidebar_for_sync()), None, vec![]);
+        assert_eq!(favorite_ids(&p.sidebar), ["mail", "bank"]);
+    }
+
+    #[test]
+    fn an_old_copy_of_a_favorite_kept_here_is_dropped_and_written_over() {
+        let mut w = with_favorites();
+        let mut stale = w.sidebar_for_sync();
+        stale.favorites[0].tab.title = "Old".into();
+        assert!(w.set_favorite_synced("mail", false));
+        w.adopt_pull(Some(stale), None, vec![]);
+        assert_eq!(favorite_ids(&w.sidebar), ["mail", "bank"]);
+        assert_eq!(w.sidebar.favorites[0].tab.title, "mail", "this device's");
+        assert_ne!(
+            w.synced_sidebar,
+            Some(w.sidebar_for_sync()),
+            "it writes, so the others lose the copy"
+        );
+
+        // Moved into a space elsewhere before that device heard: it is
+        // where the chain has it.
+        let mut theirs = w.sidebar_for_sync();
+        theirs.spaces[0].today.push(tab("mail"));
+        w.adopt_pull(Some(theirs), None, vec![]);
+        assert_eq!(favorite_ids(&w.sidebar), ["bank"]);
+        assert_eq!(w.sidebar.all_tabs().filter(|t| t.id == "mail").count(), 1);
+    }
+
+    #[test]
+    fn a_removed_favorite_kept_here_stays_out_of_the_synced_archive() {
+        let mut s = with_favorites();
+        assert!(s.set_favorite_synced("mail", false));
+        s.remove_favorite("mail");
+        assert!(s.archive.iter().any(|e| e.tab.id == "mail"));
+        assert!(s.archive_for_sync().iter().all(|e| e.tab.id != "mail"));
     }
 }

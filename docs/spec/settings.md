@@ -159,6 +159,8 @@ Four sections of the group Organization:
   the profile chosen beside the address (the choices of "Choosing a
   profile" in `spaces.md`; a new profile is named after the site); the
   choice stays for the next favorite.
+  A favorite's own page also says whether it stays on this device
+  (`sync.md`).
   The favorites of all profiles are one list, in the order of the
   sidebar, and a favorite is sorted among them all. With more than one
   profile to tell apart, each row names its profile in a column of its

@@ -55,6 +55,7 @@ pub(crate) fn state() -> AppState {
         fresh_private: std::collections::BTreeSet::new(),
         sidebar_write_due: false,
         unsynced_spaces: std::collections::BTreeSet::new(),
+        unsynced_favorites: std::collections::BTreeSet::new(),
         first_start: false,
         pages_dark: true,
         recent_tabs: Vec::new(),

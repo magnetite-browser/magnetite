@@ -6,6 +6,15 @@
     "only": "Only on this device",
     "only_switch": "Keep {space} only on this device"
   },
+  "favorites": {
+    "label": "Favorites",
+    "hint": "A favorite that is only on this device is not synced: devices that still sync it lose it with their next sync.",
+    "hint_help": "A profile that only such favorites use stays here too. A favorite with a profile of its own stays on the devices that already have it until you remove it there.",
+    "only": "Only on this device",
+    "only_switch": "Keep {favorite} only on this device",
+    "with_profile": "Stays here with its profile",
+    "private": "Private, never synced"
+  },
   "status": {
     "syncing": "Syncing with <b>{server}</b>",
     "last": "Last sync {when}",

@@ -815,6 +815,8 @@ export type Command =
   | { cmd: "delete_profile"; id: Id }
   /** `synced` false keeps the space on this device alone. */
   | { cmd: "set_space_synced"; id: Id; synced: boolean }
+  /** `synced` false keeps the favorite on this device alone. */
+  | { cmd: "set_favorite_synced"; id: Id; synced: boolean }
   | { cmd: "set_space_profile"; id: Id; profile: Id }
   | { cmd: "close_peek" }
   | { cmd: "peek_to_tab" }

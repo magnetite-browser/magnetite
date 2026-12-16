@@ -39,6 +39,8 @@ pub(super) struct Persisted {
     deleted_profiles: Vec<Id>,
     #[serde(default)]
     unsynced_spaces: BTreeSet<Id>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    unsynced_favorites: BTreeSet<Id>,
     /// `AppState::synced_sidebar`, as it may be saved (`lasting_copy`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     synced_sidebar: Option<SidebarSnapshot>,
@@ -136,6 +138,10 @@ impl AppState {
         let unsynced_spaces = persisted
             .as_ref()
             .map(|p| p.unsynced_spaces.clone())
+            .unwrap_or_default();
+        let unsynced_favorites = persisted
+            .as_ref()
+            .map(|p| p.unsynced_favorites.clone())
             .unwrap_or_default();
         let windows = persisted
             .as_ref()
@@ -279,6 +285,7 @@ impl AppState {
             fresh_private: BTreeSet::new(),
             sidebar_write_due,
             unsynced_spaces,
+            unsynced_favorites,
             first_start,
             pages_dark,
             recent_tabs: Vec::new(),
@@ -300,6 +307,12 @@ impl AppState {
         let (spaces, archive) = (&state.sidebar.spaces, &state.archive);
         state.unsynced_spaces.retain(|id| {
             spaces.iter().any(|sp| &sp.id == id) || archive.iter().any(|a| &a.space_id == id)
+        });
+        // So for a favorite: one there, or one removed that is in the
+        // archive (`remove_favorite`).
+        let favorites = &state.sidebar.favorites;
+        state.unsynced_favorites.retain(|id| {
+            favorites.iter().any(|f| &f.tab.id == id) || archive.iter().any(|a| &a.tab.id == id)
         });
         if !state
             .sidebar
@@ -438,6 +451,7 @@ impl AppState {
             downloads: self.downloads.lasting(),
             deleted_profiles: self.deleted_profiles.clone(),
             unsynced_spaces: self.unsynced_spaces.clone(),
+            unsynced_favorites: self.unsynced_favorites.clone(),
             synced_sidebar: self.synced_sidebar.as_ref().map(|s| self.lasting_copy(s)),
             sidebar_write_due: self.sidebar_write_due,
             synced_archive: self.synced_archive.clone(),
@@ -666,6 +680,12 @@ mod tests {
         // tabs are in the archive, not one that is gone altogether.
         let space = s.active_space.clone();
         s.unsynced_spaces = [space.clone(), "gone".into(), "deleted".into()].into();
+        // So for favorites: one there, and one removed that is in the archive.
+        s.sidebar.favorites.push(magnetite_core::Favorite {
+            profile_id: s.default_profile_id(),
+            tab: tab("fav"),
+        });
+        s.unsynced_favorites = ["fav".into(), "x".into(), "gone".into()].into();
         s.archive.push(ArchivedTab {
             tab: tab("x"),
             space_id: "deleted".into(),
@@ -685,6 +705,7 @@ mod tests {
         assert_eq!(loaded.deleted_profiles, ["old"]);
         assert!(!loaded.sidebar.profiles.iter().any(|p| p.id == "secret"));
         assert_eq!(loaded.unsynced_spaces, [space, "deleted".into()].into());
+        assert_eq!(loaded.unsynced_favorites, ["fav".into(), "x".into()].into());
         let _ = std::fs::remove_dir_all(dir);
     }
 

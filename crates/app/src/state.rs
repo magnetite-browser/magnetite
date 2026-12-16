@@ -338,6 +338,14 @@ pub struct AppState {
     /// archive holds tabs of it, so they do not sync either
     /// (`delete_space`).
     pub unsynced_spaces: BTreeSet<Id>,
+    /// Favorites kept on this device alone, by their tab's id: the
+    /// device's own choice, never synced, like `unsynced_spaces`. Such a
+    /// favorite is not sent (`sidebar_for_sync`), a sidebar that arrives
+    /// leaves it as it is (`adopt_sidebar`), and a profile only such
+    /// favorites run in stays with them (`unsynced_profiles`). One removed
+    /// stays listed while the archive holds it, so its record does not
+    /// sync either (`archived_here_only`).
+    pub unsynced_favorites: BTreeSet<Id>,
     /// Profiles deleted on this device, oldest first. The device's own
     /// memory, never synced: a deleted profile is not taken back from
     /// another device's list (`adopt_sidebar`), and its data folder goes at

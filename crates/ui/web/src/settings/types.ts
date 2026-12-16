@@ -14,7 +14,8 @@ export interface Info {
   spaces: { id: string; title: string; icon?: string; icon_image?: string | null; accent?: Color | null; profile_id: string; bookmarks: number; bookmark_tree: boolean; pinned: number; synced: boolean; keys: string | null; shortcut: string | null; auto_archive_hours: number | null }[];
   active_space: string;
   /** `url`: the page a favorite shows now; `home`: the address it is a favorite of. */
-  favorites: { id: string; title: string; url: string; home?: string | null; profile_id?: string | null; only_in: string[] }[];
+  /** `sync`: "on" sent to the other devices; "here" kept on this device alone; "profile" stays here with its profile, which only spaces kept here use; "private" a private favorite, never synced. */
+  favorites: { id: string; title: string; url: string; home?: string | null; profile_id?: string | null; only_in: string[]; sync: "on" | "here" | "profile" | "private" }[];
   archive_count: number;
   history_count: number;
   /** Whether Magnetite opens links from other apps ("unknown": not on this system). */

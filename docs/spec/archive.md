@@ -147,7 +147,8 @@ archive, bring tabs back from it, and a tab closed on a phone goes there
   every later write keeps saying so: a record before that is not taken as
   removed for missing there.
 - Not sent, as with the sidebar: tabs of a space kept on this device, also
-  after the space was deleted, and tabs that ran in a profile kept on it.
+  after the space was deleted, a favorite kept on it, also once removed,
+  and tabs that ran in a profile kept on it.
   They stay in this device's archive, and such records from another device
   are not taken. Tabs of private profiles are never archived.
 - Records that arrive are checked like tabs that arrive: an address

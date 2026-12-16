@@ -759,6 +759,20 @@ function FavoritePage({ info, favorite: f, reload, open }: { info: Info; favorit
           <ProfileChoice info={info} item="favorite" current={f.profile_id ?? main} name={name} label={t("spaces.profile_of", { name })} width={220} assign={(to) => send({ cmd: "set_tab_profile", id: f.id, profile: to === main ? null : to }).then(reload)} />
         </Field>
       </Group>
+      <Group title={t("spaces.page.device.title")}>
+        <label className="set-row flex cursor-default items-start gap-4" data-search-row>
+          <span className="min-w-0 flex-1" data-search-name>
+            <span className="set-label block">{t("spaces.page.device.only")}</span>
+            <span className="set-hint block">{f.sync === "profile" ? t("spaces.favorites.page.only_hint_profile") : f.sync === "private" ? t("spaces.favorites.page.only_hint_private") : t("spaces.favorites.page.only_hint")}</span>
+          </span>
+          <Switch
+            label={t("spaces.page.device.only_switch", { name })}
+            checked={f.sync !== "on"}
+            disabled={f.sync === "profile" || f.sync === "private"}
+            onChange={(only) => void send({ cmd: "set_favorite_synced", id: f.id, synced: !only }).then(reload)}
+          />
+        </label>
+      </Group>
       <Group>
         <Field side label={t("spaces.favorites.page.remove")} hint={removeTitle(info, f)}>
           <button

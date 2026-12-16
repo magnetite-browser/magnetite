@@ -836,6 +836,12 @@ pub(super) enum UiCommand {
         id: String,
         synced: bool,
     },
+    /// Keep a favorite on this device alone (`synced` false), or sync it
+    /// again; as `SetSpaceSynced` for a space.
+    SetFavoriteSynced {
+        id: String,
+        synced: bool,
+    },
     SetSpaceProfile {
         id: String,
         profile: String,
@@ -2301,6 +2307,12 @@ impl MagnetiteApp {
                     self.sync_now();
                 }
             }
+            UiCommand::SetFavoriteSynced { id, synced } => {
+                if self.with_state(|s| s.set_favorite_synced(&id, synced)) {
+                    self.push_state(engine);
+                    self.sync_now();
+                }
+            }
             UiCommand::SetSpaceProfile { id, profile } => {
                 // Tabs of that space must reload in the new context.
                 let contents = self.with_state(|s| {
@@ -2623,7 +2635,7 @@ impl MagnetiteApp {
                         }).collect::<Vec<_>>(),
                         "spaces": s.sidebar.spaces.iter().filter(|sp| !s.is_private_space(&sp.id)).map(|sp| json!({"id": sp.id, "title": sp.title, "icon": sp.icon, "icon_image": sp.icon_image, "accent": sp.accent, "profile_id": sp.profile_id, "bookmarks": sp.bookmarks.iter().flat_map(SidebarNode::tabs).count(), "bookmark_tree": !sp.bookmarks.is_empty(), "pinned": s.plain_pinned(&sp.id).len(), "synced": !s.unsynced_spaces.contains(&sp.id), "keys": space_keys.iter().find_map(|(own, keys)| (own.id == sp.id).then(|| keys.to_string())), "shortcut": sp.shortcut, "auto_archive_hours": sp.auto_archive_hours})).collect::<Vec<_>>(),
                         "active_space": s.active_space,
-                        "favorites": s.sidebar.favorites_in_order().into_iter().map(|(_, t)| json!({"id": t.id, "title": t.title, "url": t.url, "home": t.home_url, "profile_id": s.profile_for_tab(&t.id), "only_in": t.only_in.iter().filter(|sp| s.space(sp).is_some()).collect::<Vec<_>>()})).collect::<Vec<_>>(),
+                        "favorites": s.sidebar.favorites.iter().map(|f| { let t = &f.tab; json!({"id": t.id, "title": t.title, "url": t.url, "home": t.home_url, "profile_id": s.profile_for_tab(&t.id), "only_in": t.only_in.iter().filter(|sp| s.space(sp).is_some()).collect::<Vec<_>>(), "sync": s.favorite_sync(f)}) }).collect::<Vec<_>>(),
                         "archive_count": s.archive.len(),
                         "history_count": s.history.len(),
                         "default_browser": default_browser,

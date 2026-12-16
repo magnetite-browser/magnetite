@@ -1,11 +1,13 @@
 // Settings → Sync: start or join a chain, show the sync code, leave or delete,
-// and choose which spaces stay on this device.
+// and choose which spaces and favorites stay on this device.
 import { useEffect, useState } from "react";
+import { Favicon } from "../Favicon";
 import { SpaceIcon } from "../Glyphs";
 import { accentCss, send } from "../bridge";
 import { useArmed } from "../dismiss";
 import { language, t } from "../i18n";
 import { rich } from "../textMarkup";
+import { favoriteName } from "./SpacesSection";
 import { Field, Group, Switch } from "./fields";
 import type { Info } from "./types";
 
@@ -35,6 +37,36 @@ function SpacesOnThisDevice({ info, reload }: { info: Info; reload: () => Promis
               label={t("sync.spaces.only_switch", { space: sp.title })}
               checked={!sp.synced}
               onChange={(only) => void send({ cmd: "set_space_synced", id: sp.id, synced: !only }).then(reload)}
+            />
+          </label>
+        ))}
+      </div>
+    </Field>
+  );
+}
+
+/**
+ * Which favorites stay on this device, as with the spaces. One that stays
+ * here anyway, with its profile or as a private one, says why, and its
+ * switch cannot be turned off.
+ */
+function FavoritesOnThisDevice({ info, reload }: { info: Info; reload: () => Promise<Info> }) {
+  if (info.favorites.length === 0) return null;
+  return (
+    <Field label={t("sync.favorites.label")} hint={t("sync.favorites.hint")} help={t("sync.favorites.hint_help")}>
+      <div className="iso-list">
+        {info.favorites.map((f) => (
+          <label key={f.id} className="iso-row" data-search-row>
+            <span className="icon-slot"><Favicon url={f.url} /></span>
+            <span className="min-w-0 flex-1 truncate" data-search-name>{favoriteName(f)}</span>
+            <span className="shrink-0 text-[13px] text-[var(--secondary)]">
+              {f.sync === "profile" ? t("sync.favorites.with_profile") : f.sync === "private" ? t("sync.favorites.private") : t("sync.favorites.only")}
+            </span>
+            <Switch
+              label={t("sync.favorites.only_switch", { favorite: favoriteName(f) })}
+              checked={f.sync !== "on"}
+              disabled={f.sync === "profile" || f.sync === "private"}
+              onChange={(only) => void send({ cmd: "set_favorite_synced", id: f.id, synced: !only }).then(reload)}
             />
           </label>
         ))}
@@ -149,6 +181,7 @@ export function SyncSection({ info, reload, job, setJob, spaces = true, only }: 
 
         <Group>
         {spaces && <SpacesOnThisDevice info={info} reload={reload} />}
+        {spaces && <FavoritesOnThisDevice info={info} reload={reload} />}
 
         <Field label={t("sync.code.label")} hint={t("sync.code.hint")} help={t("sync.code.hint_help")}>
           {/* Found by the buttons that lead here, also once the code shows and they are gone. */}
@@ -223,7 +256,7 @@ export function SyncSection({ info, reload, job, setJob, spaces = true, only }: 
         )}
       </Group>
       {(refused ?? sy.last_error) && <div className="hint" style={{ color: "var(--danger)" }}>{refused ?? sy.last_error}</div>}
-      {spaces && <Group><SpacesOnThisDevice info={info} reload={reload} /></Group>}
+      {spaces && <Group><SpacesOnThisDevice info={info} reload={reload} /><FavoritesOnThisDevice info={info} reload={reload} /></Group>}
       <p className="hint">{t("sync.zero_knowledge")} {own ? t("sync.kept_own") : t("sync.kept_public")}</p>
     </div>
   );
