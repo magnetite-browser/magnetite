@@ -47,6 +47,8 @@ export const DiacriticsIcon = icon(
 );
 export const RegexIcon = icon(L.Regex);
 export const PinIcon = icon(L.Pin);
+/** The button that unpins a pinned tab without a page (Rows.tsx). */
+export const UnpinIcon = icon(L.PinOff);
 export const Plus = icon(L.Plus);
 export const BookmarkIcon = icon(L.Bookmark);
 export const KeepActiveIcon = icon(L.Zap);

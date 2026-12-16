@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Favicon } from "./Favicon";
-import { ChevronDown, ChevronRight, Close, FolderIcon, HomeArrow, KeepActiveIcon, Minus, PhoneIcon, ScreenShareIcon, SmartFolderIcon, SnoozeIcon, Speaker, SpeakerOff, TreeIcon, WakeIcon, WarningIcon } from "./Icons";
+import { ChevronDown, ChevronRight, Close, FolderIcon, HomeArrow, KeepActiveIcon, Minus, PhoneIcon, ScreenShareIcon, SmartFolderIcon, SnoozeIcon, Speaker, SpeakerOff, TreeIcon, UnpinIcon, WakeIcon, WarningIcon } from "./Icons";
 import { ago, findFolder, localInputValue, snoozeChoices, wakeLabel } from "./smart";
 import { Glyph, glyphFor } from "./Glyphs";
 import { dragging, dropIndex, dropTab, endDrag, indexAfterTaking, movedIds, overRowMiddle, rowZone, sideOf, splittable, startDrag } from "./dnd";
@@ -535,8 +535,8 @@ const TabRowInner = memo(
     const [over, setOver] = useState<"before" | "after" | Side | null>(null);
     // The user picks a time of their own to snooze until, in the title's place.
     const [pickingTime, setPickingTime] = useState(false);
-    // A pinned tab unloaded with a middle click keeps its minus until the
-    // pointer has left, so a double middle click does not remove it.
+    // A pinned tab unloaded with its minus or a middle click keeps the minus
+    // until the pointer has left, so a double click does not unpin it.
     const [justClosed, setJustClosed] = useState(false);
     const hover = useRef<number | undefined>(undefined);
     // A row that goes away while the pointer rests on its button opens no menu.
@@ -547,19 +547,18 @@ const TabRowInner = memo(
       ctx.openMenu(r.left, r.bottom + 4, snoozeMenu(tab, () => setPickingTime(true)));
     };
     const awayFromHome = section !== "today" && !!tab.home_url && tab.home_url !== tab.url;
-    // A pinned tab without a page, at its pinned page, has nothing to unload:
-    // its button is a × that removes it (not a smart item, which only
-    // snoozes). One away from that page keeps the minus, and a middle click
-    // takes it back there first.
-    const removable = section === "pinned" && !rt?.loaded && !awayFromHome && !justClosed && !snoozable;
-    // The row's close (its ×, a middle click): unloads a page, archives a
-    // Today tab, or removes a pinned tab without a page.
+    // A pinned tab without a page has nothing to unload: its button unpins
+    // it into Today, where its × archives it (not a smart item, which only
+    // snoozes).
+    const unpinnable = section === "pinned" && !rt?.loaded && !justClosed && !snoozable;
+    // The row's close (its × or minus, a middle click): unloads a page,
+    // archives a Today tab, or unpins a pinned tab without a page.
     const close = (e: React.MouseEvent) => {
       // Only a Today row goes away when closed, so only there is a quick
       // second click meant for the next tab.
       if (section !== "today" && movedUnder(e)) return;
-      if (removable) {
-        send({ cmd: "remove_pinned", id: tab.id });
+      if (unpinnable) {
+        send({ cmd: "unpin", id: tab.id });
         return;
       }
       // A key press (`detail` 0) leaves no pointer on the row to wait for.
@@ -767,31 +766,27 @@ const TabRowInner = memo(
                 <SnoozeIcon width={14} height={14} />
               </button>
             )
-          ) : removable ? (
-            // × takes the row away, as on a Today tab. Its own key: a focused
-            // minus must not turn into this button in place.
-            <button
-              key="remove"
-              className="close"
-              title={t("sidebar.tab_menu.remove_from_pinned")}
-              aria-label={t("sidebar.tab_menu.remove_from_pinned")}
-              onClick={(e) => { e.stopPropagation(); close(e); }}
-            >
-              <Close width={14} height={14} />
-            </button>
-          ) : section === "pinned" ? (
-            // A minus: the tab is unpinned and goes to the top of Today with
-            // its page, as "Unpin tab" in its menu. The rows below move up,
-            // so the second click of a double click unpins no other tab.
+          ) : unpinnable ? (
+            // The tab goes to the top of Today, as "Unpin tab" in its menu.
+            // Its own key: a focused minus must not turn into this button in
+            // place.
             <button
               key="unpin"
               className="close"
               title={t("sidebar.tab_menu.unpin")}
               aria-label={t("sidebar.tab_menu.unpin")}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (!movedUnder(e)) send({ cmd: "unpin", id: tab.id });
-              }}
+              onClick={(e) => { e.stopPropagation(); close(e); }}
+            >
+              <UnpinIcon width={14} height={14} />
+            </button>
+          ) : section === "pinned" ? (
+            // A minus: the page is unloaded and the row stays.
+            <button
+              key="unload"
+              className="close"
+              title={t("sidebar.tab_row.unload")}
+              aria-label={t("sidebar.tab_row.unload")}
+              onClick={(e) => { e.stopPropagation(); close(e); }}
             >
               <Minus width={14} height={14} />
             </button>
