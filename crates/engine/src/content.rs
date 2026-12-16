@@ -429,14 +429,18 @@ impl Engine {
     /// opened twice (the ads in Google's results). Not for a page locked to
     /// its site, whose links open as a peek, unless it is a sign-in
     /// (`site_lock::is_authorization_request`) that has to report back to
-    /// the page. Nor for a mini window, whose tabs open in the main window,
-    /// or for a window without an address.
+    /// the page and no rule opens as an isolated tab (the app's route does
+    /// that). Nor for a mini window, whose tabs open in the main window, or
+    /// for a window without an address.
     pub(crate) fn expect_page_tab(&self, opener: Option<&Browser>, url: &str) -> bool {
         let Some(id) = self.content_id_for(opener) else {
             return false;
         };
-        let locked =
-            self.content_lock(id).is_some() && !crate::site_lock::is_authorization_request(url);
+        let sign_in = || {
+            crate::site_lock::is_authorization_request(url)
+                && !self.delegate.link_opens_isolated(self, id, url)
+        };
+        let locked = self.content_lock(id).is_some() && !sign_in();
         if crate::stray::opens_nothing(opener, url) || locked || self.is_mini(id) {
             return false;
         }
