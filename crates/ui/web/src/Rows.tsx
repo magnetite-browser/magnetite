@@ -61,6 +61,16 @@ export function movedUnder(e: React.MouseEvent): boolean {
   return e.detail > 1 && !firstPath.includes(e.currentTarget);
 }
 
+/**
+ * The handlers of a row that `act`s on a middle click. Its press does
+ * nothing else: on Windows a middle press starts Chromium's autoscroll in
+ * the scrolling list around the row, which swallows the click.
+ */
+const middleClick = (act: (e: React.MouseEvent) => void) => ({
+  onMouseDown: (e: React.MouseEvent) => e.button === 1 && e.preventDefault(),
+  onAuxClick: (e: React.MouseEvent) => e.button === 1 && act(e),
+});
+
 /** Is `tab` an item its smart folder `folderId` got from its source (not a tab put there by hand)? */
 function isSmartItem(state: UiState, tab: TabItem, folderId?: string): boolean {
   const smart = folderId ? findFolder(state, folderId)?.folder.smart : undefined;
@@ -667,7 +677,7 @@ const TabRowInner = memo(
           if (!(e.target instanceof Element && e.target.closest("button"))) ctx.setRenaming(tab.id);
         }}
         // Not from the rename or time field (a middle click pastes there on Linux).
-        onAuxClick={(e) => e.button === 1 && !renaming && !pickingTime && close(e)}
+        {...(renaming || pickingTime ? {} : middleClick(close))}
         onMouseLeave={() => setJustClosed(false)}
         onContextMenu={(e) => {
           e.preventDefault();
@@ -1268,7 +1278,7 @@ export function SplitRow({ ctx, split, owner, index, onDropAt }: { ctx: RowConte
               else if (ctx.selection.click(e, id)) return;
               send({ cmd: "activate_tab", id });
             }}
-            onAuxClick={(e) => e.button === 1 && !movedUnder(e) && send({ cmd: "remove_split", id })}
+            {...middleClick((e) => !movedUnder(e) && send({ cmd: "remove_split", id }))}
             onContextMenu={(e) => {
               // On one of several chosen rows: the menu of them all.
               if (ctx.selection.ids.has(id) && ctx.selection.ids.size > 1) {
@@ -1301,6 +1311,7 @@ function SplitCell({ tab, rt, active, selected, selectable, ghost, lifted, onRem
   lifted?: boolean;
   onRemove?: () => void;
   onClick?: (e: React.MouseEvent) => void;
+  onMouseDown?: (e: React.MouseEvent) => void;
   onAuxClick?: (e: React.MouseEvent) => void;
   onContextMenu?: (e: React.MouseEvent) => void;
 }) {
