@@ -185,7 +185,7 @@
       "address_discard": "Verwerfen",
       "address_discard_title": "Stellt die gespeicherte Adresse wieder her (Esc)",
       "address_save_title": "Speichert die neue Adresse (Enter)",
-      "only_hint": "Der Favorit wird nicht synchronisiert und bleibt hier. Auf Geräten, die ihn noch synchronisieren, verschwindet er beim nächsten Sync.",
+      "only_hint": "Der Favorit wird nicht synchronisiert und bleibt hier. Auf Geräten, die ihn noch synchronisieren, verschwindet er beim nächsten Sync. Hat er ein eigenes Profil, bleibt er dort, bis du ihn entfernst.",
       "only_hint_profile": "Wird nicht synchronisiert: Sein Profil bleibt mit einem Space, der nur auf diesem Gerät liegt, hier.",
       "only_hint_private": "Wird nicht synchronisiert: Ein privater Favorit bleibt nur, bis Magnetite beendet wird."
     },

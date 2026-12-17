@@ -2303,6 +2303,8 @@ impl MagnetiteApp {
                 if self.with_state(|s| !s.is_private_space(&id) && s.set_space_synced(&id, synced))
                 {
                     self.push_state(engine);
+                    // The space's page and Settings → Sync both show it.
+                    self.tell_settings_pages(engine);
                     // The other devices hear of it now, not at the next round.
                     self.sync_now();
                 }
@@ -2310,6 +2312,7 @@ impl MagnetiteApp {
             UiCommand::SetFavoriteSynced { id, synced } => {
                 if self.with_state(|s| s.set_favorite_synced(&id, synced)) {
                     self.push_state(engine);
+                    self.tell_settings_pages(engine);
                     self.sync_now();
                 }
             }

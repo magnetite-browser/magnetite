@@ -354,8 +354,12 @@ impl AppState {
         // Favorites of profiles only this device has stay. For a profile
         // the other device has too, its favorites count: none there means
         // the last one was removed; this device's private ones are added.
+        // Not twice: one kept here (`keep_unsynced`) is back already, and
+        // one the other device moved elsewhere stays where it went.
+        let present: HashSet<&str> = remote.all_tabs().map(|t| t.id.as_str()).collect();
         let only_here = (self.sidebar.favorites.iter().enumerate())
             .filter(|(_, f)| !theirs.contains(&f.profile_id) && !ours.contains(f.tab.id.as_str()))
+            .filter(|(_, f)| !present.contains(f.tab.id.as_str()))
             .map(|(at, f)| (at, f.clone()));
         // At their places among the favorites, as far as those go.
         let mut kept: Vec<(usize, magnetite_core::Favorite)> =
@@ -2223,6 +2227,20 @@ mod tests {
         assert!(w.set_favorite_synced("bank", false));
         p.adopt_pull(Some(w.sidebar_for_sync()), None, vec![]);
         assert_eq!(favorite_ids(&p.sidebar), ["mail", "bank"]);
+    }
+
+    #[test]
+    fn a_favorite_kept_here_in_a_profile_the_other_device_does_not_send_comes_back_once() {
+        // `solo` stays synced (a space uses it), but the other device's
+        // sidebar does not name it: that space runs elsewhere there.
+        let mut w = with_favorites();
+        w.sidebar.spaces[0].profile_id = "solo".into();
+        assert!(w.set_favorite_synced("bank", false));
+        let mut theirs = w.sidebar_for_sync();
+        theirs.profiles.retain(|p| p.id != "solo");
+        theirs.spaces[0].profile_id = w.default_profile_id();
+        w.adopt_pull(Some(theirs), None, vec![]);
+        assert_eq!(favorite_ids(&w.sidebar), ["mail", "bank"]);
     }
 
     #[test]
