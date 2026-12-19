@@ -71,8 +71,8 @@ A row above the page holds, from left to right:
 - The profile shows where the page runs in another profile than the space
   "Open in" names: a link to the site of a favorite with a profile of its
   own, or a page opened from a tab of another profile. A tab made of the
-  page keeps that profile, and its row names it (`sidebar.md`, "Tab
-  rows"). The name follows when "Open in" names another space, such as
+  page keeps that profile; its row names it in a space of another profile
+  (`sidebar.md`, "Tab rows"). The name follows when "Open in" names another space, such as
   when another space comes to the front. Only a profile the sidebar lists
   shows: not an isolated one, not one of the private space's. A profile
   without a colour has a grey dot.
