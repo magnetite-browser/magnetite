@@ -53,9 +53,10 @@ served_json="$(fetch -G "$history/all/channels/all/versions/all/releases" \
 served="$(jq -r '.[0].version // empty' <<<"$served_json")"
 [[ -n $served ]] || die "Chrome lists no desktop release of $branch"
 
-# The branch Chrome's Extended Stable channel serves now.
+# The branch Chrome's Extended Stable channel serves now. A release it lists
+# at a rollout fraction of 0 reaches no one yet.
 extended="$(fetch -G "$history/mac/channels/extended/versions/all/releases" --data-urlencode "filter=endtime=none" |
-  jq -r '[.releases[].version] | sort_by(split(".") | map(tonumber)) | last // empty')"
+  jq -r '[.releases[] | select((.fraction // 1) > 0) | .version] | sort_by(split(".") | map(tonumber)) | last // empty')"
 
 title=""
 body=""
@@ -98,6 +99,9 @@ if newer "$served" "$released"; then
   cef_json="$(gh api "repos/$cef_repo/releases?per_page=50")"
   built="$(jq -r --arg b "$branch." '[.[].body // "" | capture("chromium-(?<v>[0-9.]+)").v | select(startswith($b))]
     | sort_by(split(".") | map(tonumber)) | last // empty' <<<"$cef_json")"
+  # Main may pin a newer branch already, which the next release moves to:
+  # that build is the one with the fixes.
+  if newer "$main" "${built:-0}"; then built="$main"; fi
   revision="$(jq -r --arg c "${cef_version%%+*}" '[.[].tag_name | select(. == $c or startswith($c + "-"))
     | (split("-")[1] // "1" | tonumber)] | (max // 0) + 1' <<<"$cef_json")"
 
@@ -124,7 +128,12 @@ fi
 
 if [[ -n $extended && ${extended%%.*} -gt ${released%%.*} ]]; then
   [[ -n $title ]] || title="Chrome's Extended Stable channel moved to Chromium ${extended%%.*}"
-  body+="${body:+$'\n\n'}Chrome's Extended Stable channel serves Chromium $extended; Magnetite ${tag#v} is on the $branch branch, which Chrome stops fixing once its rollout is through. Moving needs CEF's release for the new branch, the bindings for it in the cef-rs fork (ADR-0001, \"Our fork\") and our patches made to apply."
+  body+="${body:+$'\n\n'}Chrome's Extended Stable channel serves Chromium $extended; Magnetite ${tag#v} is on the $branch branch, which Chrome stops fixing once its rollout is through."
+  if ((${main%%.*} >= ${extended%%.*})); then
+    body+=" \`scripts/cef.sh\` on main pins Chromium $main already: the next release moves to it."
+  else
+    body+=" Moving needs CEF's release for the new branch, the bindings for it in the cef-rs fork (ADR-0001, \"Our fork\") and our patches made to apply."
+  fi
 fi
 if [[ -n $title ]]; then
   body+=$'\n\n'"Kept up to date by the Chromium workflow (\`scripts/chromium-check.sh\`); it closes once a release has caught up."
