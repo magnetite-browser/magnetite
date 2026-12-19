@@ -956,10 +956,14 @@ unsafe extern "system" fn parent_procedure(
         // The page's window got the keyboard back (an overlay such as the
         // command bar closed, Windows activated the window under it): it
         // goes on to the view, else keys would go nowhere until a click.
+        // Not while hidden (a new page's window is shown and hidden once):
+        // that would count as the page asking for the keyboard.
         WM_SETFOCUS => {
-            // SAFETY: the window's own handling first.
+            // SAFETY: the window's own handling first; then a plain query.
             let done = unsafe { DefSubclassProc(hwnd, message, wparam, lparam) };
-            focus(id);
+            if unsafe { IsWindowVisible(hwnd) }.as_bool() {
+                focus(id);
+            }
             return done;
         }
         _ => {}
