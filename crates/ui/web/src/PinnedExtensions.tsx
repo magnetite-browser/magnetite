@@ -11,8 +11,7 @@ import { IS_MAC, extensionIcon, send, type ExtensionInfo, type UiState } from ".
 import { t } from "./i18n";
 import { menuOf } from "./menus";
 
-/** Longest wait for a popup before the button takes clicks again (CEF holds
- * each popup for 2 s, see docs/development/upstream.md). */
+/** Longest wait for a popup before the button takes clicks again. */
 const OPENING_MS = 5000;
 
 /** Room per icon in the top row (button plus gap), in points. */
@@ -145,8 +144,8 @@ export function extensionMenu(e: ExtensionInfo, place: "Sidebar" | "Top Bar"): M
 }
 
 function ExtensionButton({ extension: e, openMenu, popups }: { extension: ExtensionInfo; openMenu: OpenMenu; popups: boolean }) {
-  // While the popup loads, another click would cancel it: ignore clicks until
-  // the popup takes the keyboard (the sidebar loses focus) or OPENING_MS pass.
+  // One popup per click: ignore clicks until the popup takes the keyboard
+  // (the sidebar loses focus) or OPENING_MS pass.
   const [opening, setOpening] = useState(false);
   useEffect(() => {
     if (!opening) return;

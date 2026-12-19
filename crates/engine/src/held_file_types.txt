@@ -1,7 +1,7 @@
 # File types Chromium holds back as a finished download until the user
 # confirms them in its download bubble, on any platform: those with a danger
-# level other than NOT_DANGEROUS in Chromium 156.0.8078.143's
-# components/safe_browsing/content/resources/download_file_types.asciipb.
+# level other than NOT_DANGEROUS in Chromium 160.0.8195.78's
+# components/safe_browsing/content/resources/download_file_types/download_file_types.asciipb.
 # Read by downloads.rs (keep_risky_types); one type per line.
 accda
 accdb

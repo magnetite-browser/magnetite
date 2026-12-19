@@ -102,7 +102,8 @@ Settings.
   the app or another window is used, and stays where it was moved on its
   page's window. Other extensions' popups stay open too, each a step down
   and to the right of the one before. Opening the same extension again on
-  that page brings its popup to the front. While another tab or space is
+  that page brings its popup to the front; while a popup opens, its button
+  ignores more clicks, for at most five seconds. While another tab or space is
   in front the popup is hidden and paused, and it comes back as it was. It
   closes on Escape, when the extension closes it, and with its page.
 - With the Chrome toolbar inside pages on, a popup opens under its button
@@ -266,9 +267,8 @@ Tried by hand:
   either file. An extension loaded with `--load-extension` is listed only
   in a run whose command line names its folder: Chromium keeps its entry
   afterwards but does not load it. An extension opens only if it is listed
-  for the profile of the page it acts on: with the official CEF, opening
-  one Chromium has not loaded there ends the whole program; Magnetite's CEF
-  answers an error instead (`extension-trigger-action.patch`). The sidebar gets the list with
+  for the profile of the page it acts on; one Chromium has not loaded
+  there would only get an error back. The sidebar gets the list with
   every state update and checks once a minute; the menu reads it each time
   it opens. Icons are served as `magnetite://ui/ext-icons/<id>`.
 - **Opening:** `Extensions.triggerAction` on the private DevTools pipe

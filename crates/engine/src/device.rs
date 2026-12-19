@@ -78,8 +78,9 @@ impl Ua {
             Self::Ipad => {
                 "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
             }
+            // Chrome's major version is the engine's (a test checks it).
             Self::Android => {
-                "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36"
+                "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Mobile Safari/537.36"
             }
         }
     }
@@ -747,6 +748,12 @@ mod tests {
         assert!(with("zoom", json!(500)).is_none());
         assert!(with("ua", json!("nokia")).is_none());
         assert!(with("throttle", json!("3g")).is_some_and(|c| c.throttle == Throttle::ThreeG));
+    }
+
+    #[test]
+    fn the_android_user_agent_names_the_engine_version() {
+        let chrome = format!("Chrome/{}.0.0.0 ", cef::sys::CHROME_VERSION_MAJOR);
+        assert!(Ua::Android.string().contains(&chrome));
     }
 
     #[test]
