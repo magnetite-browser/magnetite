@@ -948,12 +948,14 @@ fn remove_profile_dir(path: &std::path::Path) {
 
 /// Forget Chromium's own record of the windows of the profile in `dir`
 /// (`Session_*` in `Sessions` and, since Chromium 160, `Sessions_Encrypted`)
-/// before its context opens. After Magnetite ended without quitting (a
-/// crash, the system ending it), Chromium restores a profile's last window
-/// when its context opens (seen for profiles other than the default one),
-/// and it comes in as a stray window (`stray.rs`): a second copy of a tab
-/// Magnetite restores itself. Magnetite keeps its tabs itself; `Tabs_*`
-/// (closed tabs) stays.
+/// before its context opens. CEF sets a context that keeps session cookies
+/// (`persist_session_cookies`) to "continue where you left off", so after
+/// Magnetite ended without quitting (a crash, the system ending it),
+/// Chromium restores that profile's last window with its first page, and it
+/// comes in as a stray window (`stray.rs`): a second copy of a tab Magnetite
+/// restores itself. Magnetite keeps its tabs itself; `Tabs_*` (closed tabs)
+/// stays. The default profile keeps no session cookies, so it needs none of
+/// this; if it ever does, its files have to go before `initialize`.
 fn forget_chromium_session(dir: &std::path::Path) {
     for sessions in ["Sessions", "Sessions_Encrypted"] {
         let Ok(entries) = std::fs::read_dir(dir.join(sessions)) else {
