@@ -88,6 +88,37 @@ fn parse_cli(args: impl IntoIterator<Item = String>) -> Result<Cli, clap::Error>
     }
 }
 
+/// A second start's command line, as Chromium hands it to the running
+/// Magnetite, has every switch first: `--data-dir X --no-import URL`
+/// arrives as `--data-dir --no-import X URL`, and `X` would be read as a
+/// link. Each of our options that takes a value but came without one gets
+/// the next loose argument back, in order. A link given before such an
+/// option is taken as its value.
+pub(crate) fn rejoin_values(args: Vec<String>) -> Vec<String> {
+    use clap::CommandFactory;
+    let cli = Cli::command();
+    let takes_value = |arg: &str| {
+        arg.strip_prefix("--").is_some_and(|name| {
+            cli.get_arguments()
+                .any(|a| a.get_long() == Some(name) && a.get_action().takes_values())
+        })
+    };
+    let mut args = args.into_iter();
+    let program = args.next();
+    let (switches, loose): (Vec<String>, Vec<String>) = args.partition(|a| a.starts_with('-'));
+    let mut loose = loose.into_iter();
+    let switches: Vec<String> = switches
+        .into_iter()
+        .map(
+            |switch| match takes_value(&switch).then(|| loose.next()).flatten() {
+                Some(value) => format!("{switch}={value}"),
+                None => switch,
+            },
+        )
+        .collect();
+    program.into_iter().chain(switches).chain(loose).collect()
+}
+
 /// Run a helper process (renderer, GPU, utility). Returns its exit code.
 pub fn run_helper() -> i32 {
     magnetite_engine::run_helper()
@@ -337,7 +368,9 @@ fn packaged_scriptlets() -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use super::{extension_dirs, is_helper, parse_cli, split_at_marker as split_link};
+    use super::{
+        extension_dirs, is_helper, parse_cli, rejoin_values, split_at_marker as split_link,
+    };
     use std::path::PathBuf;
 
     #[test]
@@ -441,5 +474,32 @@ mod tests {
             parsed.data_dir.as_deref(),
             Some(std::path::Path::new("/tmp/d"))
         );
+    }
+
+    #[test]
+    fn a_second_starts_values_go_back_to_their_options() {
+        let args = |list: &[&str]| list.iter().map(ToString::to_string).collect::<Vec<_>>();
+        // As Chromium hands over `--data-dir /d --no-import --open /o https://a.example`.
+        let cli = parse_cli(rejoin_values(args(&[
+            "magnetite",
+            "--data-dir",
+            "--no-import",
+            "--open",
+            "/d",
+            "/o",
+            "https://a.example",
+        ])))
+        .unwrap();
+        assert_eq!(cli.data_dir, Some(PathBuf::from("/d")));
+        assert_eq!(cli.open.as_deref(), Some("/o"));
+        assert_eq!(cli.urls, ["https://a.example"]);
+        // Values written with `=` and plain switches stay as they are.
+        let given = args(&[
+            "magnetite",
+            "--data-dir=/d",
+            "--no-import",
+            "https://a.example",
+        ]);
+        assert_eq!(rejoin_values(given.clone()), given);
     }
 }

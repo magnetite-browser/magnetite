@@ -604,7 +604,7 @@ impl EngineDelegate for MagnetiteApp {
                 // what follows `--single-argument` is one link (Windows).
                 let cwd = cwd.unwrap_or_default();
                 let (argv, link) = crate::split_link(argv);
-                let given = crate::parse_cli(argv)
+                let given = crate::parse_cli(crate::rejoin_values(argv))
                     .map(|cli| cli.urls)
                     .unwrap_or_default();
                 let urls: Vec<String> = (given.iter().chain(&link))
