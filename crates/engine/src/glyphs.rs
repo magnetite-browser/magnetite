@@ -22,6 +22,8 @@ pub(crate) enum Glyph {
     /// A frame cut in two halves: "open in split view", beside a peek.
     #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
     Split,
+    /// No strokes: on a disc (`image_on_disc`), a dot in the disc's colour.
+    Dot,
 }
 
 type Point = (f32, f32);
@@ -38,6 +40,7 @@ impl Glyph {
                 vec![(6.0, 6.0), (18.0, 18.0)],
             ],
             Self::Check => vec![vec![(20.0, 6.0), (9.0, 17.0), (4.0, 12.0)]],
+            Self::Dot => Vec::new(),
             Self::Expand => vec![
                 vec![(4.0, 10.0), (4.0, 4.0), (10.0, 4.0)],
                 vec![(4.0, 4.0), (10.0, 10.0)],

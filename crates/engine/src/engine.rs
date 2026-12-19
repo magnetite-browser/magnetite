@@ -303,6 +303,9 @@ pub(crate) struct Inner {
     /// The space a mini window being made names in "Open in" instead of
     /// the first of `mini_spaces` (`create_mini`), until its row takes it.
     pub mini_homes: HashMap<crate::ContentId, String>,
+    /// The profile each mini window names before "Open in"
+    /// (`set_mini_profiles`).
+    pub mini_profiles: HashMap<crate::ContentId, crate::MiniProfile>,
     /// The notification panel (`notifications.rs`), once made.
     pub notifications: Option<Window>,
     /// Its height as its page asked.
@@ -459,6 +462,7 @@ impl Engine {
                 quick_from_outside: false,
                 mini_spaces: Vec::new(),
                 mini_homes: HashMap::new(),
+                mini_profiles: HashMap::new(),
                 notifications: None,
                 notifications_height: 0,
                 notifications_win: 1,

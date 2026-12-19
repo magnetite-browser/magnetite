@@ -78,7 +78,12 @@ it as a tab, or put it beside the current tab in split view.
 - On macOS and Linux the buttons are a column of round buttons right of
   the peek; on Windows they are in the sidebar only.
   The sidebar shows "Peek ·" and the page title in place of the address
-  field, with the same three actions.
+  field, with the same three actions. A peek that runs in another lasting
+  profile than the active space's (a link from another app to the site of
+  a favorite with a profile of its own, a link from a tab of another
+  profile) names that profile after its title, in the profile's colour, as
+  a tab's row does (`sidebar.md`, "Tab rows"). The top bar's peek row does
+  the same.
 - `Esc` and `Cmd+O` count while the keyboard is in the peek.
 - A kept page reuses the peek's window, so it does not reload, and the tab
   knows at once what the page was doing: its history, what it plays, its

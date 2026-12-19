@@ -16,7 +16,7 @@ import { MediaBar, type MediaEntry } from "./MediaBar";
 import { NewMenu } from "./NewMenu";
 import { openMenuWindow } from "./menuWindow";
 import { ExtensionBar, PinnedExtensions } from "./PinnedExtensions";
-import { DeviceTabRow, FavoriteLists, NodeList, RenameInput, SplitRow, TabRow, countFolders, countTabs, dropAmongPinned, movedUnder, ProfileBadge, type RowContext } from "./Rows";
+import { DeviceTabRow, FavoriteLists, NodeList, RenameInput, SplitRow, TabRow, countFolders, countTabs, dropAmongPinned, movedUnder, otherProfile, ProfileBadge, type RowContext } from "./Rows";
 import { windowBackground } from "./backgrounds";
 import { IS_LINUX, IS_MAC, SLIM_ICON_PX, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, pageZoom, findTab, findTabInSpace, hostOf, onHoverDistance, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
 import { IconPicker, SpaceIcon } from "./Glyphs";
@@ -383,6 +383,7 @@ export function App() {
         {state.peek ? (
           <div className="urlbar no-drag" data-peek>
             <span className="min-w-0 flex-1 truncate"><span className="text-[var(--muted)]">{t("sidebar.peek.label")} · </span>{state.peek.title || hostOf(state.peek.url)}</span>
+            <PeekProfile state={state} />
             <button className="h-6 shrink-0 rounded-md bg-ink/10 px-2 text-[12px] font-medium hover:bg-ink/15" title={`${t("sidebar.peek.keep_as_tab")} (${keyLabel("⌘O")})`} onClick={() => send({ cmd: "peek_to_tab" })}>{t("sidebar.peek.keep")}</button>
             <button className="ib sm shrink-0" title={t("sidebar.peek.open_in_split")} aria-label={t("sidebar.peek.open_in_split")} onClick={() => send({ cmd: "peek_to_split" })}><SplitIcon width={14} height={14} /></button>
             <button className="ib sm shrink-0" title={`${t("common.close")} (Esc)`} onClick={() => send({ cmd: "close_peek" })}><Close width={14} height={14} /></button>
@@ -500,6 +501,12 @@ export function App() {
       )}
     </div>
   );
+}
+
+/** In the peek's row, after its title: the profile the peek runs in, when it is not the active space's (`otherProfile`). */
+export function PeekProfile({ state }: { state: UiState }) {
+  const profile = state.peek && otherProfile(state, state.active_space, state.peek);
+  return profile ? <ProfileBadge profiles={state.sidebar.profiles} profile={profile} title={(name) => t("sidebar.tab_row.other_profile", { name })} /> : null;
 }
 
 /**

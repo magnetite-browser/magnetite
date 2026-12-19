@@ -134,6 +134,7 @@ pub use keymap::{Action, Combo, First, KeysError, Overrides, Priorities};
 pub use keys::set_page_first_sites;
 pub use languages::LanguagePrefs;
 pub use media::{MediaAction, MediaState};
+pub use mini::MiniProfile;
 pub use notifications::NotificationsCorner;
 pub use placement::WindowPlacement;
 pub use privacy::set_global_privacy_control;

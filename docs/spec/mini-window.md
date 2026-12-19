@@ -60,13 +60,22 @@ A row above the page holds, from left to right:
 | ↻ | reload |
 | The address field | shows the page's address without `https://`, a long one cut off at the end. It is edited in place; Enter goes to what it holds, in this window |
 | 🔗, at the field's right end | copies the page's link, as Copy Link does; shows a tick for a moment |
+| The profile, with a dot in its colour | the profile the page runs in, when it is not the profile of the space "Open in" names (below) |
 | "Open in <space>" | keeps the page as a tab of the space in front of the main window, or of the space a rule named for the link (`Cmd+O`) |
 | ▾ | a menu of all spaces: "Open in <space>" for each |
 | ✕ | close |
 
 - The window has rounded corners and a shadow, no traffic lights, and is
-  moved by the gap in the row between the address field and "Open in
-  <space>". It takes the page's title as its own.
+  moved by the gap in the row after the address field. It takes the page's
+  title as its own.
+- The profile shows where the page runs in another profile than the space
+  "Open in" names: a link to the site of a favorite with a profile of its
+  own, or a page opened from a tab of another profile. A tab made of the
+  page keeps that profile, and its row names it (`sidebar.md`, "Tab
+  rows"). The name follows when "Open in" names another space, such as
+  when another space comes to the front. Only a profile the sidebar lists
+  shows: not an isolated one, not one of the private space's. A profile
+  without a colour has a grey dot.
 - A click into the address field puts the cursor where it lands; `Cmd+L`
   puts the keyboard there with the whole address selected. What the field
   holds is read like the command bar's input: an address, a web search or

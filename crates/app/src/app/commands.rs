@@ -16,7 +16,9 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::state::import::{SpaceChoice, choose_spaces, preview};
-use crate::state::{ArcImport, ChosenProfile, NewTabOpens, SidebarEffect, icon_image_ok, new_id};
+use crate::state::{
+    ArcImport, ChosenProfile, NewTabOpens, SidebarEffect, icon_image_ok, new_id, profile_name,
+};
 use crate::sync::{self, Job};
 use crate::{capture, downloads, lock, url_policy};
 
@@ -3463,12 +3465,7 @@ impl MagnetiteApp {
                     let several =
                         profiles.iter().filter(|p| !p.ephemeral && !p.isolated).count() > 1;
                     let profile_of = |sp: &Space| {
-                        let profile = profiles.iter().find(|p| p.id == sp.profile_id)?;
-                        Some(if profile.is_default {
-                            t!("spaces.profile_name.main").to_string()
-                        } else {
-                            profile.name.clone()
-                        })
+                        profiles.iter().find(|p| p.id == sp.profile_id).map(profile_name)
                     };
                     let named: Vec<export::SpaceBookmarks> = (spaces.iter())
                         .map(|sp| match profile_of(sp).filter(|_| several) {

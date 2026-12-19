@@ -518,8 +518,10 @@ impl MagnetiteApp {
         engine.set_extension_menu(context, pinned);
         engine.set_dev_bar_visible(self.dev_bar_wanted());
         engine.set_cookie_bar_visible(self.cookie_bar_wanted());
-        // "Open in" of mini windows: the active space first.
-        let spaces = self.with_state(|s| {
+        // "Open in" of mini windows: the active space first. Before it, a
+        // window names the profile its page runs in when that is not the
+        // profile of the space it names.
+        let (spaces, mini_profiles) = self.with_state(|s| {
             // Not the private space: a page from elsewhere would not be
             // private there.
             let mut spaces: Vec<(String, String)> = (s.sidebar.spaces.iter())
@@ -529,9 +531,11 @@ impl MagnetiteApp {
             if let Some(i) = spaces.iter().position(|(id, _)| *id == s.active_space) {
                 spaces[..=i].rotate_right(1);
             }
-            spaces
+            let mini_profiles = s.mini_profiles(&spaces);
+            (spaces, mini_profiles)
         });
         engine.set_mini_spaces(spaces);
+        engine.set_mini_profiles(mini_profiles);
         *lock(&self.shown_extensions) = extensions;
         engine.set_chrome_color(0xFF00_0000 | chrome);
         engine.set_accent_color(0xFF00_0000 | accent);

@@ -6,7 +6,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use magnetite_core::split::SplitNode;
-use magnetite_core::{Id, SidebarSnapshot, Space, UnixSeconds};
+use magnetite_core::{Color, Id, SidebarSnapshot, Space, UnixSeconds};
 use magnetite_engine::{ColorMode, ContentId, WindowId, WindowPlacement};
 use serde::{Deserialize, Serialize};
 
@@ -37,6 +37,7 @@ pub(crate) use folders::folder_in_tree_mut;
 pub use history::{History, Visit};
 pub use private::ShowIn;
 pub use profiles::ChosenProfile;
+pub(crate) use profiles::profile_name;
 pub use settings::{
     AdblockSettings, Appearance, LibraryView, NewTabLinks, NewTabOpens, NewTabPlace,
     PROTECTED_VIDEO_SITES, Settings, SidebarEffect, SiteSearch, SyncSettings, SystemEngine,
@@ -125,8 +126,9 @@ pub struct Peek {
     /// What is known about the page, as for a tab's (history, what it
     /// plays, its connection). A peek kept as a tab starts with it.
     pub runtime: TabRuntime,
-    /// Profile id the page runs in.
-    #[serde(skip)]
+    /// Profile id the page runs in: the sidebar names it beside a peek
+    /// that runs in another than the active space's.
+    #[serde(rename = "profile_id")]
     pub profile: String,
     /// The space a mini window's page goes to when kept without a space
     /// chosen ("Open in"): the one a rule names for the site of a link from
@@ -520,13 +522,7 @@ impl AppState {
     /// The active space's colour as `0xRRGGBB` (the sidebar's default blue
     /// when the space has none): outlines the focused page of a split.
     pub fn accent_rgb(&self) -> u32 {
-        let Some(c) = self.space(&self.active_space).and_then(|s| s.accent) else {
-            return 0x78_82FF;
-        };
-        // Clamped to 0..=255 first, so the cast is exact.
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u32;
-        (byte(c.red) << 16) | (byte(c.green) << 8) | byte(c.blue)
+        (self.space(&self.active_space).and_then(|s| s.accent)).map_or(0x78_82FF, Color::packed)
     }
 
     /// Whether the window is dark: as chosen in Settings → Appearance, or

@@ -10,6 +10,7 @@
     "open_as_tab_tip": "Open as a tab (⌘O)",
     "open_in": "Open in {space}",
     "other_space": "Open in another space",
+    "profile": "Runs in the profile {name}",
     "close": "Close (⌘W)"
   },
   "peek": {

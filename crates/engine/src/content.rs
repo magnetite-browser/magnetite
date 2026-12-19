@@ -1370,6 +1370,7 @@ impl Engine {
             inner.permission_requests.remove(&id);
             inner.locks.remove(&id);
             inner.mini_homes.remove(&id);
+            inner.mini_profiles.remove(&id);
             inner.muted.remove(&id);
             inner.pinned.remove(&id);
             inner.mobile.remove(&id);

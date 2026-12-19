@@ -48,6 +48,8 @@ impl MagnetiteApp {
                 space: space.map(str::to_owned),
             });
         });
+        // The window's row learns which profile to name (`mini_profiles`).
+        self.push_state(engine);
     }
 
     /// Whether page window `id` is a mini window's.

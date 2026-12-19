@@ -77,6 +77,15 @@ impl Color {
         }
     }
 
+    /// The colour as `0xRRGGBB`, each channel clamped to 0..=255 first.
+    #[must_use]
+    // Clamped first, so the cast is exact.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    pub fn packed(self) -> u32 {
+        let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u32;
+        (byte(self.red) << 16) | (byte(self.green) << 8) | byte(self.blue)
+    }
+
     /// The colour with every channel between 0 and 1. A channel that is not
     /// a number (it would be saved as `null`, and the file could not be read
     /// again) becomes mid grey.

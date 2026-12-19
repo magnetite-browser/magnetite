@@ -441,6 +441,8 @@ button.panel-row:disabled { opacity: 0.45; }
 /* On a tab's row: the profile the tab runs in, when it is not its space's. Smaller than beside a space's name, and the
    title keeps most of the row. */
 .row > .space-profile { flex: 0 1 auto; max-width: 40%; font-size: 11px; line-height: 16px; }
+/* In the peek's row: the profile the peek runs in, when it is not the active space's. As small as on a tab's row. */
+.urlbar > .space-profile { max-width: 40%; font-size: 11px; line-height: 16px; }
 .space-title > .truncate:has(+ .space-profile) { flex-shrink: 0; max-width: calc(100% - 96px); }
 
 /* the one divider between pinned and Today; "Hide pinned" and "Clear" show on hover */

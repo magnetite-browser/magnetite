@@ -527,14 +527,14 @@ function closesUnkept(state: UiState, spaceId: string, tab: TabItem) {
 }
 
 /**
- * The profile a tab runs in when it is a lasting one other than its space's:
+ * The profile a tab or a peek runs in when it is a lasting one other than its space's:
  * the Chrome Web Store opened for another profile, a favorite's site opened
- * by a link from another app. `undefined` for any other tab (one with a
+ * by a link from another app. `undefined` for any other page (one with a
  * profile of its own is `isolated`).
  */
-function otherProfile(state: UiState, spaceId: string, tab: TabItem) {
-  if (!tab.profile_id || spaceId === state.private_space) return undefined;
-  const profile = state.sidebar.profiles.find((p) => p.id === tab.profile_id);
+export function otherProfile(state: UiState, spaceId: string, page: { profile_id?: string | null }) {
+  if (!page.profile_id || spaceId === state.private_space) return undefined;
+  const profile = state.sidebar.profiles.find((p) => p.id === page.profile_id);
   const space = state.sidebar.spaces.find((sp) => sp.id === spaceId);
   return profile && !profile.isolated && profile.id !== space?.profile_id ? profile : undefined;
 }

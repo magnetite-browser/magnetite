@@ -1,8 +1,10 @@
 //! Profiles: which one a tab runs in, private profiles, and the favorites,
 //! which are kept as one list per profile.
 
-use magnetite_core::{Id, SidebarNode, TabItem};
-use magnetite_engine::{host_of, registrable_domain};
+use std::collections::HashMap;
+
+use magnetite_core::{Color, Id, Profile, SidebarNode, TabItem};
+use magnetite_engine::{ContentId, MiniProfile, host_of, registrable_domain};
 
 use super::{AppState, new_id, now};
 
@@ -255,6 +257,33 @@ impl AppState {
         self.normalise_favorites();
     }
 
+    /// The profile each mini window names before "Open in", by its page:
+    /// the one the page runs in, when that is not the profile of the space
+    /// "Open in" names (the window's own space while `offered` has it, else
+    /// the first offered, as `set_mini_spaces` labels it). As a tab row
+    /// names its profile: only a profile the sidebar lists, never an
+    /// isolated one or one of the private space's.
+    pub fn mini_profiles(&self, offered: &[(Id, String)]) -> HashMap<ContentId, MiniProfile> {
+        let named_profile = |own: Option<&str>| {
+            let own = own.filter(|sp| offered.iter().any(|(id, _)| id == sp));
+            let named = own.or_else(|| offered.first().map(|(id, _)| id.as_str()))?;
+            self.space(named).map(|sp| sp.profile_id.as_str())
+        };
+        (self.minis.iter())
+            .filter(|m| named_profile(m.space.as_deref()) != Some(m.profile.as_str()))
+            .filter_map(|m| {
+                let profile = (self.sidebar.profiles.iter()).find(|p| {
+                    p.id == m.profile && !p.isolated && !self.private_profiles.contains(&p.id)
+                })?;
+                let shown = MiniProfile {
+                    name: profile_name(profile),
+                    color: profile.color.map(Color::packed),
+                };
+                Some((m.content, shown))
+            })
+            .collect()
+    }
+
     /// Id of the default profile.
     pub fn default_profile_id(&self) -> Id {
         let profiles = &self.sidebar.profiles;
@@ -448,6 +477,16 @@ impl AppState {
             self.forget_profile(&id);
             self.pruned_private.push(id);
         }
+    }
+}
+
+/// The name profile `profile` goes by wherever it shows: the default
+/// profile's is the same everywhere, in the user's language.
+pub(crate) fn profile_name(profile: &Profile) -> String {
+    if profile.is_default {
+        magnetite_ui::t!("spaces.profile_name.main").to_string()
+    } else {
+        profile.name.clone()
     }
 }
 
@@ -1008,5 +1047,80 @@ mod tests {
             s.favorite_profile_for("https://www.reddit.com/"),
             Some("reddit")
         );
+    }
+
+    #[test]
+    fn a_mini_window_names_its_profile_unless_open_in_names_a_space_of_it() {
+        use magnetite_engine::MiniProfile;
+
+        use crate::state::Peek;
+
+        let mut s = state();
+        let profile = |id: &str, isolated: bool| Profile {
+            id: id.into(),
+            name: id.to_uppercase(),
+            is_default: false,
+            ephemeral: isolated,
+            isolated,
+            color: (!isolated).then(|| magnetite_core::Color::rgb(0x12, 0x34, 0x56)),
+            other: magnetite_core::Other::new(),
+        };
+        s.sidebar
+            .profiles
+            .extend([profile("work", false), profile("iso", true)]);
+        let main = s.active_space.clone();
+        s.sidebar.spaces.push(Space {
+            id: "office".into(),
+            title: "Office".into(),
+            profile_id: "work".into(),
+            ..s.sidebar.spaces[0].clone()
+        });
+        let default = s.default_profile_id();
+        let mini = |content: u64, profile: &str, space: Option<&str>| Peek {
+            content,
+            url: String::new(),
+            title: String::new(),
+            runtime: TabRuntime::default(),
+            profile: profile.into(),
+            space: space.map(str::to_owned),
+        };
+        s.minis = vec![
+            // A favorite's profile, "Open in" the space in front.
+            mini(1, "work", None),
+            // A rule's space, in that space's profile.
+            mini(2, "work", Some("office")),
+            mini(3, &default, None),
+            mini(4, &default, Some("office")),
+            mini(5, "iso", None),
+        ];
+        let offered = |first: &str| {
+            let mut spaces = vec![
+                (main.clone(), "Main".to_string()),
+                ("office".into(), "Office".into()),
+            ];
+            if first == "office" {
+                spaces.reverse();
+            }
+            spaces
+        };
+        let work = MiniProfile {
+            name: "WORK".into(),
+            color: Some(0x12_3456),
+        };
+        let named = s.mini_profiles(&offered(&main));
+        assert_eq!(named.len(), 2, "{named:?}");
+        assert_eq!(named.get(&1), Some(&work));
+        assert_eq!(
+            named.get(&4).map(|p| (p.name.as_str(), p.color)),
+            Some(("Main", None))
+        );
+        // With the other space in front, "Open in" names it for the window
+        // of its profile, and no longer for the one of the default profile.
+        let named = s.mini_profiles(&offered("office"));
+        assert_eq!(named.len(), 2, "{named:?}");
+        assert!(named.contains_key(&3) && named.contains_key(&4));
+        // A window's own space that is no longer offered gives way to the first.
+        s.minis = vec![mini(2, "work", Some("gone"))];
+        assert_eq!(s.mini_profiles(&offered(&main)).get(&2), Some(&work));
     }
 }
