@@ -907,7 +907,7 @@ wrap_keyboard_handler! {
             _os_event: OsKeyEvent<'_>,
             is_keyboard_shortcut: Option<&mut ::std::os::raw::c_int>,
         ) -> ::std::os::raw::c_int {
-            #[cfg(not(target_os = "macos"))]
+            #[cfg(target_os = "linux")]
             if let Some(event) = event {
                 keys::note_modifiers(event);
             }

@@ -51,6 +51,7 @@ unsafe extern "system" {
     ) -> *mut c_void;
     fn GetActiveWindow() -> *mut c_void;
     fn CallNextHookEx(hook: *mut c_void, code: i32, wparam: usize, lparam: isize) -> isize;
+    fn GetAsyncKeyState(key: i32) -> i16;
 }
 
 #[link(name = "kernel32")]
@@ -332,6 +333,18 @@ pub fn round_window_corners(handle: cef::sys::cef_window_handle_t, shadow: bool)
 }
 
 /// The index of a window's owner for `SetWindowLongPtrW`.
+/// Whether Ctrl (`primary` or `ctrl`) and Alt, as asked, are held right
+/// now. Windows is asked: a key-up can go where no Chromium browser of ours
+/// sees it (a WebView2 page, another app), so the last key event we saw may
+/// still say "held".
+pub fn modifiers_held(primary: bool, ctrl: bool, alt: bool) -> bool {
+    const VK_CONTROL: i32 = 0x11;
+    const VK_MENU: i32 = 0x12;
+    // SAFETY: a plain query; the high bit says the key is down.
+    let down = |key| unsafe { GetAsyncKeyState(key) } < 0;
+    (!(primary || ctrl) || down(VK_CONTROL)) && (!alt || down(VK_MENU))
+}
+
 const GWLP_HWNDPARENT: i32 = -8;
 
 /// Make the page window `child` a window of the frame `frame`, as the

@@ -66,17 +66,19 @@ impl Engine {
     /// none) are held right now. `None` for keys without Cmd, Ctrl or
     /// Option. Chromium hands on no key-up of the key a shortcut took, so
     /// this is how the end of a round with the keys held (the tab
-    /// switcher) is seen: macOS is asked, elsewhere the modifiers of the
-    /// last key event count (`keys::note_modifiers`).
+    /// switcher) is seen: macOS and Windows are asked, on Linux the
+    /// modifiers of the last key event count (`keys::note_modifiers`).
     #[allow(clippy::unused_self)] // an Engine method like its siblings
     pub fn tab_switch_keys_held(&self) -> Option<bool> {
         use crate::keymap::Action;
         let keys = crate::keys::combo_of(Action::NextTab)
             .or_else(|| crate::keys::combo_of(Action::PrevTab))?;
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(target_os = "linux")]
         use crate::keys::modifiers_held;
         #[cfg(target_os = "macos")]
         use crate::mac::modifiers_held;
+        #[cfg(target_os = "windows")]
+        use crate::win::modifiers_held;
         (keys.primary || keys.ctrl || keys.alt)
             .then(|| modifiers_held(keys.primary, keys.ctrl, keys.alt))
     }
