@@ -469,8 +469,9 @@ which `scripts/cef.sh` pins.
   builds the branch's newest tag in magnetite-cef. The tag can be ahead of
   what Chrome serves. The issue also opens when Chrome's Extended Stable
   channel serves a newer branch to some of its users (a rollout fraction
-  above 0). Once main pins a newer branch, its build counts for those
-  steps, and the issue closes once a release has caught up.
+  above 0). Once main pins a newer branch, the steps are for that branch,
+  the one the next release moves to. The issue closes once a release has
+  caught up.
 - If a patch, CEF's or ours, does not apply to the newer Chromium version,
   the build stops: CEF has to follow first, or our patch is made to fit.
 - Moving to the next branch needs CEF's release for it, the bindings for

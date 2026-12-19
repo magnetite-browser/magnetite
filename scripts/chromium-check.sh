@@ -39,17 +39,24 @@ main_pin="$(pin <"$ROOT/scripts/cef.sh")"
 main="${main_pin#*+chromium-}"
 [[ $released == *.*.*.* && $main == *.*.*.* ]] || die "no Chromium version in scripts/cef.sh of $tag or main"
 branch="${released%.*}" # 156.0.8078
-build="${branch##*.}"
+# The branch the next release ships: main's, once main pins a newer one.
+next_branch="$branch"
+if [[ ${main%.*} != "$branch" ]] && newer "$main" "$released"; then next_branch="${main%.*}"; fi
 
-# Chrome's desktop releases on that branch in its Stable and Extended Stable
-# channels, newest first (other platforms number their builds of it apart).
-# A release name reads chrome/platforms/<platform>/channels/<channel>/...
-served_json="$(fetch -G "$history/all/channels/all/versions/all/releases" \
-  --data-urlencode "filter=version>=$branch.0,version<${branch%.*}.$((build + 1)).0" \
-  --data-urlencode "order_by=version desc" --data-urlencode "pageSize=1000" |
-  jq '[.releases[] | (.name | split("/")) as $n
-       | select(($n[2] | test("^(win|win64|win_arm64|mac|mac_arm64|linux)$")) and ($n[4] | test("^(stable|extended)$")))
-       | {version, start: .serving.startTime}]')"
+# Chrome's desktop releases on branch $1 (156.0.8078) in its Stable and
+# Extended Stable channels, newest first (other platforms number their
+# builds of it apart). A release name reads
+# chrome/platforms/<platform>/channels/<channel>/...
+served_on() {
+  local build="${1##*.}"
+  fetch -G "$history/all/channels/all/versions/all/releases" \
+    --data-urlencode "filter=version>=$1.0,version<${1%.*}.$((build + 1)).0" \
+    --data-urlencode "order_by=version desc" --data-urlencode "pageSize=1000" |
+    jq '[.releases[] | (.name | split("/")) as $n
+         | select(($n[2] | test("^(win|win64|win_arm64|mac|mac_arm64|linux)$")) and ($n[4] | test("^(stable|extended)$")))
+         | {version, start: .serving.startTime}]'
+}
+served_json="$(served_on "$branch")"
 served="$(jq -r '.[0].version // empty' <<<"$served_json")"
 [[ -n $served ]] || die "Chrome lists no desktop release of $branch"
 
@@ -90,23 +97,31 @@ if newer "$served" "$released"; then
     | map("\(.cve) ([Chrome Releases, \(.day)](\(.link)))") | join(", ")
   ' <<<"$feed")"
 
-  # What magnetite-cef should build: the newest tag of the branch, with the
+  # What the next release has to have: what Chrome serves on its branch.
+  # With main on a newer branch, Chrome's newest desktop release there, or
+  # main's pin while Chrome serves nothing newer on it.
+  goal="$served"
+  if [[ $next_branch != "$branch" ]]; then
+    goal="$(served_on "$next_branch" | jq -r '.[0].version // empty')"
+    newer "${goal:-0}" "$main" || goal="$main"
+  fi
+
+  # What magnetite-cef should build: the newest tag of that branch, with the
   # CEF version the bindings are for, as that release's next revision.
-  newest_tag="$(git ls-remote --tags https://chromium.googlesource.com/chromium/src "refs/tags/$branch.*" |
+  newest_tag="$(git ls-remote --tags https://chromium.googlesource.com/chromium/src "refs/tags/$next_branch.*" |
     sed -n 's#.*refs/tags/\([0-9.]*\)$#\1#p' | sort -V | tail -1)"
-  newer "${newest_tag:-0}" "$served" || newest_tag="$served"
+  newer "${newest_tag:-0}" "$goal" || newest_tag="$goal"
   cef_version="${main_pin%%+chromium-*}"
   cef_json="$(gh api "repos/$cef_repo/releases?per_page=50")"
-  built="$(jq -r --arg b "$branch." '[.[].body // "" | capture("chromium-(?<v>[0-9.]+)").v | select(startswith($b))]
+  built="$(jq -r --arg b "$next_branch." '[.[].body // "" | capture("chromium-(?<v>[0-9.]+)").v | select(startswith($b))]
     | sort_by(split(".") | map(tonumber)) | last // empty' <<<"$cef_json")"
-  # Main may pin a newer branch already, which the next release moves to:
-  # that build is the one with the fixes.
-  if newer "$main" "${built:-0}"; then built="$main"; fi
+  # Main's pin is a build of that branch too.
+  if [[ ${main%.*} == "$next_branch" ]] && newer "$main" "${built:-0}"; then built="$main"; fi
   revision="$(jq -r --arg c "${cef_version%%+*}" '[.[].tag_name | select(. == $c or startswith($c + "-"))
     | (split("-")[1] // "1" | tonumber)] | (max // 0) + 1' <<<"$cef_json")"
 
-  # "x" when version $1 has what Chrome serves.
-  box() { if newer "$1" "$served" || [[ $1 == "$served" ]]; then echo x; else echo " "; fi; }
+  # "x" when version $1 has what the next release needs.
+  box() { if newer "$1" "$goal" || [[ $1 == "$goal" ]]; then echo x; else echo " "; fi; }
   if [[ -n $wild ]]; then
     title="Chromium $served is out, with a fix for a bug exploited in the wild: release by $(deadline "$since" 1)"
   else
@@ -116,6 +131,9 @@ if newer "$served" "$released"; then
   body+=" The aim is a release within three days of Chrome's, within one day for a bug exploited in the wild (\`docs/design/security.md\`, \"Chromium's security fixes\")."
   if [[ -n $wild ]]; then
     body+=$'\n\n'"Reported exploited in the wild, and maybe not fixed in Magnetite ${tag#v}: $wild."
+  fi
+  if [[ $next_branch != "$branch" ]]; then
+    body+=$'\n\n'"Main is on the newer $next_branch branch already (Chromium $main), which the next release moves to. The steps are for that branch, up to Chromium $goal."
   fi
   if [[ $(box "${built:-0}") == x ]]; then
     body+=$'\n\n'"- [x] magnetite-cef has a build of it (Chromium $built)"
@@ -131,6 +149,7 @@ if [[ -n $extended && ${extended%%.*} -gt ${released%%.*} ]]; then
   body+="${body:+$'\n\n'}Chrome's Extended Stable channel serves Chromium $extended; Magnetite ${tag#v} is on the $branch branch, which Chrome stops fixing once its rollout is through."
   if ((${main%%.*} >= ${extended%%.*})); then
     body+=" \`scripts/cef.sh\` on main pins Chromium $main already: the next release moves to it."
+    if newer "$extended" "$main"; then body+=" Chrome serves $extended there, newer than that pin."; fi
   else
     body+=" Moving needs CEF's release for the new branch, the bindings for it in the cef-rs fork (ADR-0001, \"Our fork\") and our patches made to apply."
   fi
