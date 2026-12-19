@@ -93,7 +93,8 @@ fn parse_cli(args: impl IntoIterator<Item = String>) -> Result<Cli, clap::Error>
 /// arrives as `--data-dir --no-import X URL`, and `X` would be read as a
 /// link. Each of our options that takes a value but came without one gets
 /// the next loose argument back, in order. A link given before such an
-/// option is taken as its value.
+/// option is taken as its value, and that option's own value is then opened
+/// as the link.
 pub(crate) fn rejoin_values(args: Vec<String>) -> Vec<String> {
     use clap::CommandFactory;
     let cli = Cli::command();
