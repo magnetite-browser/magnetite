@@ -332,7 +332,6 @@ pub fn round_window_corners(handle: cef::sys::cef_window_handle_t, shadow: bool)
     }
 }
 
-/// The index of a window's owner for `SetWindowLongPtrW`.
 /// Whether Ctrl (`primary` or `ctrl`) and Alt, as asked, are held right
 /// now. Windows is asked: a key-up can go where no Chromium browser of ours
 /// sees it (a WebView2 page, another app), so the last key event we saw may
@@ -345,6 +344,7 @@ pub fn modifiers_held(primary: bool, ctrl: bool, alt: bool) -> bool {
     (!(primary || ctrl) || down(VK_CONTROL)) && (!alt || down(VK_MENU))
 }
 
+/// The index of a window's owner for `SetWindowLongPtrW`.
 const GWLP_HWNDPARENT: i32 = -8;
 
 /// Make the page window `child` a window of the frame `frame`, as the
