@@ -90,9 +90,11 @@ the row turns the icon into a back arrow that takes the page back.
 
 - A row shows the icon, the title, a speaker button while the tab plays or
   is muted, a red screen mark while the tab is being shared (below), and a
-  button on hover: a × where the row goes away (a Today tab, which is
-  archived), a minus where only the page is unloaded and the row stays (a
-  pinned tab with a loaded page), a crossed-out pin on a pinned tab
+  button on hover: an archive box where the row goes to the archive (a
+  Today tab), a × where it closes without a record (a Today tab of a
+  private profile or one of Magnetite's own pages, `archive.md`), a minus
+  where only the page is unloaded and the row stays (a pinned tab with a
+  loaded page), a crossed-out pin on a pinned tab
   without one (below; an item a smart folder got from its source snoozes
   instead). The speaker, the screen mark and a console error count stay on hover: they move left of the hover buttons. A bold title marks a tab
   that opened in the background and was not viewed yet. An isolated tab's icon
@@ -198,7 +200,7 @@ the row turns the icon into a back arrow that takes the page back.
   row shows a crossed-out pin in place of the minus (not an item a smart
   folder got from its source, which shows its snooze button), which unpins the
   tab as "Unpin tab" in its menu does. It goes to the top of Today,
-  still without a page, where its × archives it. A row whose page was
+  still without a page, where its archive box archives it. A row whose page was
   just unloaded with its minus or a middle click keeps the minus until
   the pointer leaves.
 - After a click that takes a row away, the rows below move up under the

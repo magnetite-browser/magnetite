@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Favicon } from "./Favicon";
-import { ChevronDown, ChevronRight, Close, FolderIcon, HomeArrow, KeepActiveIcon, Minus, PhoneIcon, ScreenShareIcon, SmartFolderIcon, SnoozeIcon, Speaker, SpeakerOff, TreeIcon, UnpinIcon, WakeIcon, WarningIcon } from "./Icons";
+import { Archive, ChevronDown, ChevronRight, Close, FolderIcon, HomeArrow, KeepActiveIcon, Minus, PhoneIcon, ScreenShareIcon, SmartFolderIcon, SnoozeIcon, Speaker, SpeakerOff, TreeIcon, UnpinIcon, WakeIcon, WarningIcon } from "./Icons";
 import { ago, findFolder, localInputValue, snoozeChoices, wakeLabel } from "./smart";
 import { Glyph, glyphFor } from "./Glyphs";
 import { dragging, dropIndex, dropTab, endDrag, indexAfterTaking, movedIds, overRowMiddle, rowZone, sideOf, splittable, startDrag } from "./dnd";
@@ -481,6 +481,7 @@ export function TabRow({ ctx, tab, section, index, folderId, onDropAt }: {
       shareTarget={ctx.state.share_targets.includes(tab.id)}
       isolated={isolated(ctx.state, ctx.spaceId, tab)}
       otherProfile={otherProfile(ctx.state, ctx.spaceId, tab)}
+      archives={section === "today" && !closesUnkept(ctx.state, ctx.spaceId, tab)}
       depth={place?.depth ?? 0}
       branch={place?.branch ?? 0}
       folded={place?.folded ?? 0}
@@ -513,6 +514,18 @@ function isolated(state: UiState, spaceId: string, tab: TabItem): Isolation {
 type Isolation = "kept" | "forgotten" | null;
 
 /**
+ * A tab that closes without going to the archive, as `archive_tab` decides:
+ * one of a private profile (a profile gone meanwhile counts as one) or one
+ * of Magnetite's own pages.
+ */
+function closesUnkept(state: UiState, spaceId: string, tab: TabItem) {
+  if (tab.url.startsWith("magnetite://")) return true;
+  const profileId = tab.profile_id ?? state.sidebar.spaces.find((sp) => sp.id === spaceId)?.profile_id;
+  const profile = state.sidebar.profiles.find((p) => p.id === profileId);
+  return profile ? !!profile.ephemeral : !!tab.profile_id;
+}
+
+/**
  * The profile a tab runs in when it is a lasting one other than its space's:
  * the Chrome Web Store opened for another profile, a favorite's site opened
  * by a link from another app. `undefined` for any other tab (one with a
@@ -540,6 +553,8 @@ interface InnerProps {
   isolated: Isolation;
   /** Runs in another profile than its space (`otherProfile`): the row names it after the title. */
   otherProfile: Snapshot["profiles"][number] | undefined;
+  /** A Today tab that goes to the archive when closed (`closesUnkept`): its button is the archive box, else a ×. */
+  archives: boolean;
   /** How deep the Today tab is in its tree, how many tabs its branch holds and how many of those its collapse hides (`trees.ts`). */
   depth: number;
   branch: number;
@@ -556,7 +571,7 @@ interface InnerProps {
 // Re-render only when this row's own data changes, or what its menu reads
 // (spaces, the active tab, the pages on screen).
 const TabRowInner = memo(
-  function TabRowInner({ tab, rt, active, selected, renaming, snoozable, shareTarget, isolated, otherProfile, depth, branch, folded, treeMark, section, index, folderId, ctx, onDropAt }: InnerProps) {
+  function TabRowInner({ tab, rt, active, selected, renaming, snoozable, shareTarget, isolated, otherProfile, archives, depth, branch, folded, treeMark, section, index, folderId, ctx, onDropAt }: InnerProps) {
     // `left`/`right`: a tab hovers the middle and would open beside this one.
     const [over, setOver] = useState<"before" | "after" | Side | null>(null);
     // The user picks a time of their own to snooze until, in the title's place.
@@ -574,11 +589,11 @@ const TabRowInner = memo(
     };
     const awayFromHome = section !== "today" && !!tab.home_url && tab.home_url !== tab.url;
     // A pinned tab without a page has nothing to unload: its button unpins
-    // it into Today, where its × archives it (not a smart item, which only
-    // snoozes).
+    // it into Today, where its archive box archives it (not a smart item,
+    // which only snoozes).
     const unpinnable = section === "pinned" && !rt?.loaded && !justClosed && !snoozable;
-    // The row's close (its × or minus, a middle click): unloads a page,
-    // archives a Today tab, or unpins a pinned tab without a page.
+    // The row's close (its archive box or minus, a middle click): unloads a
+    // page, archives a Today tab, or unpins a pinned tab without a page.
     const close = (e: React.MouseEvent) => {
       // Only a Today row goes away when closed, so only there is a quick
       // second click meant for the next tab.
@@ -824,9 +839,9 @@ const TabRowInner = memo(
               key="close"
               className="close"
               onClick={(e) => { e.stopPropagation(); close(e); }}
-              title={section === "today" ? t("sidebar.tab_row.archive") : t("common.close")}
+              title={archives ? t("sidebar.tab_row.archive") : t("common.close")}
             >
-              <Close width={14} height={14} />
+              {archives ? <Archive width={14} height={14} /> : <Close width={14} height={14} />}
             </button>
           )}
         </>)}
@@ -836,7 +851,7 @@ const TabRowInner = memo(
   (a, b) =>
     a.tab === b.tab && a.rt === b.rt && a.active === b.active && a.renaming === b.renaming &&
     // A chosen row's menu is that of all the chosen tabs.
-    a.selected === b.selected && (!a.selected || a.ctx.selection.ids === b.ctx.selection.ids) && a.snoozable === b.snoozable && a.shareTarget === b.shareTarget && a.isolated === b.isolated && a.otherProfile === b.otherProfile &&
+    a.selected === b.selected && (!a.selected || a.ctx.selection.ids === b.ctx.selection.ids) && a.snoozable === b.snoozable && a.shareTarget === b.shareTarget && a.isolated === b.isolated && a.otherProfile === b.otherProfile && a.archives === b.archives &&
     a.depth === b.depth && a.branch === b.branch && a.folded === b.folded && a.treeMark === b.treeMark &&
     a.section === b.section && a.index === b.index && a.folderId === b.folderId &&
     a.ctx.spaceId === b.ctx.spaceId && a.ctx.state.sidebar.spaces === b.ctx.state.sidebar.spaces &&
