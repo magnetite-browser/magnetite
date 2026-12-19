@@ -310,6 +310,23 @@ impl AppState {
         Some(self.keep_page(p, &space))
     }
 
+    /// The spaces a mini window's "Open in" offers, `(id, title)`: the one
+    /// a kept page goes to without a space chosen (`keep_mini`) first, the
+    /// others in the sidebar's order. Not the private space: a page from
+    /// elsewhere would not be private there. While it is in front, the
+    /// space that stands in for it comes first.
+    pub fn mini_spaces(&self) -> Vec<(Id, String)> {
+        let mut spaces: Vec<(Id, String)> = (self.sidebar.spaces.iter())
+            .filter(|sp| !self.is_private_space(&sp.id))
+            .map(|sp| (sp.id.clone(), sp.title.clone()))
+            .collect();
+        let front = self.lasting_space(&self.active_space);
+        if let Some(i) = spaces.iter().position(|(id, _)| *id == front) {
+            spaces[..=i].rotate_right(1);
+        }
+        spaces
+    }
+
     /// Turn the mini window's page in window `content` into a Today tab of
     /// space `space`, or when `None` of the one the window opened for
     /// (`Peek::space`), like a kept peek. The active space takes it when
@@ -1836,6 +1853,39 @@ mod tests {
         s.prune_private_profiles();
         assert!(!listed(&s, &peeked) && listed(&s, &fresh));
         assert_eq!(s.release_private_profiles(), [peeked]);
+    }
+
+    #[test]
+    fn open_in_names_the_space_a_kept_mini_window_goes_to_while_the_private_space_is_in_front() {
+        let mut s = state();
+        let first = s.active_space.clone();
+        s.sidebar.spaces.push(Space {
+            id: "work".into(),
+            pinned: vec![],
+            today: vec![],
+            ..s.sidebar.spaces[0].clone()
+        });
+        let ids =
+            |spaces: Vec<(Id, String)>| spaces.into_iter().map(|(id, _)| id).collect::<Vec<_>>();
+        assert_eq!(ids(s.mini_spaces()), [first.clone(), "work".into()]);
+        let private = s.open_private_space(false);
+        s.active_space.clone_from(&private);
+        // The private space is not offered; the one that stands in for it comes first.
+        assert_eq!(ids(s.mini_spaces()), ["work".to_string(), first]);
+        let profile = s.sidebar.spaces[0].profile_id.clone();
+        s.minis = vec![Peek {
+            content: 7,
+            url: "https://example.org/7".into(),
+            title: "Mini".into(),
+            runtime: TabRuntime::default(),
+            profile,
+            space: None,
+        }];
+        let id = s.keep_mini(7, None).expect("a tab");
+        assert_eq!(
+            s.sidebar.spaces[1].today[0].id, id,
+            "kept in the space named first"
+        );
     }
 
     #[test]

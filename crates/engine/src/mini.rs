@@ -53,6 +53,9 @@ const GRIP_WIDTH: i32 = 28;
 const COPY_WIDTH: i32 = 30;
 /// Width of the dot in the profile's colour before its name (DIP).
 const DOT: u16 = 8;
+/// Widest the profile's name gets, dot included: a longer one is cut off,
+/// so the address field and the buttons keep their room (DIP).
+const PROFILE_MAX_WIDTH: i32 = 160;
 /// The dot of a profile without a colour (the default profile until it is
 /// given one): grey that shows on the dark and the light row.
 const PLAIN_DOT: u32 = 0xFF8E_8E93;
@@ -281,6 +284,10 @@ impl MiniChrome {
         let badge =
             label_button_create(Some(&mut ProfileBadge::new()), Some(&CefString::from("")))?;
         badge.set_enabled_text_colors(ink.text);
+        badge.set_maximum_size(Some(&Size {
+            width: PROFILE_MAX_WIDTH,
+            height: 0,
+        }));
         View::from(&badge).set_focusable(0);
         show_profile(&badge, profile);
         row.add_child_view(Some(&mut View::from(&badge)));

@@ -522,15 +522,7 @@ impl MagnetiteApp {
         // window names the profile its page runs in when that is not the
         // profile of the space it names.
         let (spaces, mini_profiles) = self.with_state(|s| {
-            // Not the private space: a page from elsewhere would not be
-            // private there.
-            let mut spaces: Vec<(String, String)> = (s.sidebar.spaces.iter())
-                .filter(|sp| !s.is_private_space(&sp.id))
-                .map(|sp| (sp.id.clone(), sp.title.clone()))
-                .collect();
-            if let Some(i) = spaces.iter().position(|(id, _)| *id == s.active_space) {
-                spaces[..=i].rotate_right(1);
-            }
+            let spaces = s.mini_spaces();
             let mini_profiles = s.mini_profiles(&spaces);
             (spaces, mini_profiles)
         });
