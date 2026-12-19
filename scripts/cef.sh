@@ -24,8 +24,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 # README, "Checking a release"). THIRD_PARTY_NOTICES.md and
 # docs/legal/license-compatibility.md name what is pinned here (the release,
 # its Chromium version, the CEF commit): change them with it.
-RELEASE=156.0.31-25
-NAME="cef_binary_156.0.31+ge603d97+chromium-156.0.8078.152"
+RELEASE=160.1.0
+NAME="cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.78"
 
 case ${1:-} in
   "" | -h | --help) sed -n '/^set -euo/q; 2,$p' "$0"; exit 0 ;;
@@ -33,28 +33,28 @@ esac
 case "$(host_os)-$(host_arch)" in
   macos-aarch64)
     ARCHIVE="${NAME}_macosarm64_minimal.tar.bz2"
-    SHA256=1dc9507ee9e242738a335ba0fa9316f71b574048b2c309cd3178c76e49c3cc6a
+    SHA256=d89db97b6081f188b689f0a76dc01f73dd31e785258b009f65815bc69c528f57
     ;;
   macos-x86_64)
     ARCHIVE="${NAME}_macosx64_minimal.tar.bz2"
-    SHA256=926f391c088415c7803a4545e13d4d6b7b8c9994bfc731e3e948b766660709e3
+    SHA256=be3f53be227aa7f4ecc94627c15fb49d594298555f9d40a962ec7288842e5edd
     ;;
   linux-x86_64)
     ARCHIVE="${NAME}_linux64_minimal.tar.bz2"
-    SHA256=0952aa469e7122bfcb50a0b8663d485c86e9e02368b0685244fa4c516ea9b8d4
+    SHA256=6e449b3be93995a4859adf64ad4b5372b8cc89ca7fa4bd13744667b2118a77e7
     ;;
   linux-aarch64)
     ARCHIVE="${NAME}_linuxarm64_minimal.tar.bz2"
-    SHA256=7d70587067ea89637b2e37e1936177ed4331e108888daa2a1ffcd2001a119e05
+    SHA256=bbdb938e0743dffc90c9ae84a10d684a1aad3dc295d30572f6f0c34d12a4f264
     ;;
   windows-x86_64)
     ARCHIVE="${NAME}_windows64_minimal.tar.bz2"
-    SHA256=d8d23df7260677c2482cf477c9cb1aaa54335e04bb35565ad481eb4610d7ce50
+    SHA256=726d6ea54c15ac6e9fb683d68f183cdf82e613081d1a3e79777d0e2375c8ff82
     ;;
   *) die "Magnetite's own CEF build is for macOS, Linux on x86_64 and arm64, and Windows on x86_64 only" ;;
 esac
 
-# The CEF version the Rust bindings are made for: "156.7.0+156.0.31" -> 156.0.31.
+# The CEF version the Rust bindings are made for: "160.0.0+160.1.0" -> 160.1.0.
 wanted="$(grep -A1 '^name = "cef-dll-sys"$' "$ROOT/Cargo.lock" | sed -n 's/^version = ".*+\(.*\)"$/\1/p')"
 [[ ${ARCHIVE#cef_binary_} == "$wanted+"* ]] ||
   die "Cargo.lock wants CEF $wanted, the pinned build is $RELEASE: build that version in magnetite-cef and pin it in scripts/cef.sh"

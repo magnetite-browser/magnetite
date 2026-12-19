@@ -357,8 +357,8 @@ dependencies = [
 
 [[package]]
 name = "cef"
-version = "156.7.0+156.0.31"
-source = "git+https://github.com/magnetite-browser/cef-rs?rev=893437b069abfdae3b7b48be0458374d9ce30942#893437b069abfdae3b7b48be0458374d9ce30942"
+version = "160.0.0+160.1.0"
+source = "git+https://github.com/magnetite-browser/cef-rs?rev=f3b7e1c1364cd99eea62c1e3fae73f857fbf1285#f3b7e1c1364cd99eea62c1e3fae73f857fbf1285"
 dependencies = [
  "cef-dll-sys",
  "libloading",
@@ -368,8 +368,8 @@ dependencies = [
 
 [[package]]
 name = "cef-dll-sys"
-version = "156.7.0+156.0.31"
-source = "git+https://github.com/magnetite-browser/cef-rs?rev=893437b069abfdae3b7b48be0458374d9ce30942#893437b069abfdae3b7b48be0458374d9ce30942"
+version = "160.0.0+160.1.0"
+source = "git+https://github.com/magnetite-browser/cef-rs?rev=f3b7e1c1364cd99eea62c1e3fae73f857fbf1285#f3b7e1c1364cd99eea62c1e3fae73f857fbf1285"
 dependencies = [
  "anyhow",
  "cc",
@@ -700,12 +700,13 @@ checksum = "75b325c5dbd37f80359721ad39aca5a29fb04c89279657cffdda8736d0c0b9d2"
 [[package]]
 name = "download-cef"
 version = "3.0.1"
-source = "git+https://github.com/magnetite-browser/cef-rs?rev=893437b069abfdae3b7b48be0458374d9ce30942#893437b069abfdae3b7b48be0458374d9ce30942"
+source = "git+https://github.com/magnetite-browser/cef-rs?rev=f3b7e1c1364cd99eea62c1e3fae73f857fbf1285#f3b7e1c1364cd99eea62c1e3fae73f857fbf1285"
 dependencies = [
  "bzip2",
  "clap",
  "fs-err",
  "indicatif",
+ "lzma-rust2",
  "regex",
  "semver",
  "serde",
@@ -1476,6 +1477,15 @@ name = "lz4_flex"
 version = "0.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f56455fff36934a9500d69062aec1c77037179b6f0669e4d5d6b72b84722d6a3"
+
+[[package]]
+name = "lzma-rust2"
+version = "0.26.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77b1ef24c57b441d91c7f70c72848ba55b1cf17838843d0a4ea75a9115284221"
+dependencies = [
+ "sha2",
+]
 
 [[package]]
 name = "magnetite"

@@ -168,9 +168,8 @@ const COMPONENT: u64 = 5;
 const EXTERNAL_COMPONENT: u64 = 10;
 /// Location of an extension loaded with `--load-extension`. Chromium keeps
 /// its entry after a run without the switch but does not load it. Opening
-/// an extension Chromium has not loaded ends the whole program with the
-/// official CEF (`Extensions.triggerAction` does not check the id);
-/// Magnetite's CEF answers an error (`extension-trigger-action.patch`).
+/// an extension Chromium has not loaded is answered with an error
+/// (`Extensions.triggerAction` checks the id since CEF 160).
 const COMMAND_LINE: u64 = 8;
 /// Icon size we look for (the sidebar shows them at 16 pt, 2× on Retina).
 const ICON_SIZE: u64 = 32;
