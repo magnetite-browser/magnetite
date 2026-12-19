@@ -1324,6 +1324,9 @@ impl Engine {
         }
         if let Some((window, _)) = self.content_handles(id) {
             window.hide();
+            // Its popups and bubbles would stay on screen (`win::hide_owned`).
+            #[cfg(target_os = "windows")]
+            crate::win::hide_owned(window.window_handle());
         }
         self.show_docked(id, false);
     }

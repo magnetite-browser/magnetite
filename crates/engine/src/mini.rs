@@ -639,7 +639,8 @@ impl Engine {
 
     /// Page window `id` was just shown: if it began as a mini window, make
     /// it the frame's child again (CEF knows it as a window of its own, so
-    /// hiding it lets go of the frame).
+    /// hiding it lets go of the frame). On Windows the windows it owns that
+    /// hid with it show again (`win::show_owned`).
     pub(crate) fn keep_attached(&self, id: ContentId, window: &Window) {
         let adopted = self.lock().contents.get(&id).is_some_and(|c| c.adopted);
         let frame = self.frame_window();
@@ -651,6 +652,8 @@ impl Engine {
         if let (true, Some(frame)) = (adopted, frame) {
             crate::win::attach_child(frame.window_handle(), window.window_handle());
         }
+        #[cfg(target_os = "windows")]
+        crate::win::show_owned(window.window_handle());
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         let _ = (adopted, frame, window);
     }

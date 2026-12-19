@@ -107,7 +107,8 @@ Settings.
   in front the popup is hidden and paused, and it comes back as it was. It
   closes on Escape, when the extension closes it, and with its page.
 - With the Chrome toolbar inside pages on, a popup opens under its button
-  there and closes as in Chrome.
+  there and closes as in Chrome. On Windows, one still open while another
+  tab or space is in front is hidden, and it comes back with its page.
 - On a page the system's engine shows (`protected-video.md`) the popup
   opens the same way on macOS and is told the page's address, but the
   extension does not reach the page: nothing is filled in.
@@ -342,8 +343,8 @@ Tried by hand:
 
 - Popup placement follows Chromium: at a top corner of the page, not
   under the icon itself.
-- Popups as windows of their own were tried on macOS only; on Linux their
-  title row may not move them.
+- Popups as windows of their own were tried on macOS and Windows; on Linux
+  their title row may not move them.
 - An icon's right-click menu is Magnetite's own: the site access submenu
   and the items an extension adds to its icon's menu itself
   (`chrome.contextMenus` for its action) are missing. An extension that adds
