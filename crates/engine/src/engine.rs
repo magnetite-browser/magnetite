@@ -804,6 +804,7 @@ impl Engine {
             if let Err(e) = std::fs::create_dir_all(&dir) {
                 crate::trace(&format!("cannot create {}: {e}", dir.display()));
             }
+            forget_chromium_session(&dir);
             RequestContextSettings {
                 cache_path: CefString::from(dir.to_string_lossy().as_ref()),
                 persist_session_cookies: 1,
@@ -942,6 +943,29 @@ fn remove_profile_dir(path: &std::path::Path) {
     ));
     if let Err(e) = std::fs::remove_dir_all(path) {
         crate::trace(&format!("cannot remove {}: {e}", path.display()));
+    }
+}
+
+/// Forget Chromium's own record of the windows of the profile in `dir`
+/// (`Session_*` in `Sessions` and, since Chromium 160, `Sessions_Encrypted`)
+/// before its context opens. After Magnetite ended without quitting (a
+/// crash, the system ending it), Chromium restores a profile's last window
+/// when its context opens (seen for profiles other than the default one),
+/// and it comes in as a stray window (`stray.rs`): a second copy of a tab
+/// Magnetite restores itself. Magnetite keeps its tabs itself; `Tabs_*`
+/// (closed tabs) stays.
+fn forget_chromium_session(dir: &std::path::Path) {
+    for sessions in ["Sessions", "Sessions_Encrypted"] {
+        let Ok(entries) = std::fs::read_dir(dir.join(sessions)) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            if entry.file_name().to_string_lossy().starts_with("Session_")
+                && let Err(e) = std::fs::remove_file(entry.path())
+            {
+                crate::trace(&format!("cannot remove a Chromium session file: {e}"));
+            }
+        }
     }
 }
 
@@ -1115,5 +1139,27 @@ wrap_request_context_handler! {
         ) -> Option<ResourceRequestHandler> {
             crate::blocker::resource_request_handler(browser.as_deref(), request.as_deref(), request_initiator)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::forget_chromium_session;
+
+    #[test]
+    fn chromium_session_files_go_closed_tabs_stay() {
+        let dir = std::env::temp_dir().join(format!("magnetite-sessions-{}", std::process::id()));
+        for sessions in ["Sessions", "Sessions_Encrypted"] {
+            std::fs::create_dir_all(dir.join(sessions)).unwrap();
+            for file in ["Session_1", "Tabs_1"] {
+                std::fs::write(dir.join(sessions).join(file), "").unwrap();
+            }
+        }
+        forget_chromium_session(&dir);
+        for sessions in ["Sessions", "Sessions_Encrypted"] {
+            assert!(!dir.join(sessions).join("Session_1").exists());
+            assert!(dir.join(sessions).join("Tabs_1").exists());
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
