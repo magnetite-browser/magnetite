@@ -171,12 +171,13 @@ impl Engine {
         };
         let mut wd =
             OverlayWindowDelegate::new(view, bounds, radius, shadow, activate, slot, detached);
-        // The notification panel leaves the keyboard where it is, also
-        // while its window is made (`floatbar::show_quietly`).
-        if slot == Slot::Notifications {
-            crate::floatbar::create_quietly(&mut wd);
-        } else {
+        // An overlay that does not take the keyboard (the notification
+        // panel, the tab switcher, the split drop zones) leaves it where it
+        // is also while its window is made (`floatbar::show_quietly`).
+        if activate {
             window_create_top_level(Some(&mut wd));
+        } else {
+            crate::floatbar::create_quietly(&mut wd);
         }
         true
     }
@@ -303,6 +304,13 @@ wrap_window_delegate! {
             // The quick search shows over other apps' windows too.
             if self.detached {
                 window.set_always_on_top(1);
+            }
+            // Windows activates a window that is shown: the tab switcher
+            // took the keyboard from an auto-closing web panel, which then
+            // closed with the round.
+            #[cfg(target_os = "windows")]
+            if !self.activate {
+                crate::win::keep_inactive(window.window_handle());
             }
             window.show();
             // Key window, so Esc reaches it and a click elsewhere cancels.
