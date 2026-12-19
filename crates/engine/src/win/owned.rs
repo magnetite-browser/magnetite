@@ -66,16 +66,26 @@ pub fn hide_owned(owner: cef::sys::cef_window_handle_t) {
     HIDDEN.with_borrow_mut(|hidden| {
         // Page windows closed while hidden are forgotten here too.
         // SAFETY: `IsWindow` only checks the handle.
-        hidden.retain(|&(o, _)| o != owner && unsafe { IsWindow(o as *mut c_void) } != 0);
-        if !found.1.is_empty() {
-            hidden.push(found);
+        hidden.retain(|&(o, _)| o == owner || unsafe { IsWindow(o as *mut c_void) } != 0);
+        // A page hidden again keeps the windows its first hide took.
+        match hidden.iter_mut().find(|(o, _)| *o == owner) {
+            Some((_, windows)) => {
+                for hwnd in found.1 {
+                    if !windows.contains(&hwnd) {
+                        windows.push(hwnd);
+                    }
+                }
+            }
+            None if !found.1.is_empty() => hidden.push(found),
+            None => {}
         }
     });
 }
 
 /// Show again, without activating them, the windows `hide_owned` hid of
 /// page window `owner`, shown again just now; those closed meanwhile are
-/// gone.
+/// gone, and a handle Windows gave to another window since is no longer
+/// owned by the page.
 pub fn show_owned(owner: cef::sys::cef_window_handle_t) {
     let owner = owner.0 as usize;
     let windows = HIDDEN.with_borrow_mut(|hidden| {
@@ -85,7 +95,8 @@ pub fn show_owned(owner: cef::sys::cef_window_handle_t) {
     for hwnd in windows.into_iter().flatten() {
         let hwnd = hwnd as *mut c_void;
         // SAFETY: `IsWindow` first: the handle may be gone.
-        if unsafe { IsWindow(hwnd) } != 0 {
+        if unsafe { IsWindow(hwnd) } != 0 && unsafe { GetWindow(hwnd, GW_OWNER) } as usize == owner
+        {
             unsafe { ShowWindow(hwnd, SW_SHOWNA) };
         }
     }
