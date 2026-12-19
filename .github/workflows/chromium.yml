@@ -47,7 +47,7 @@ jobs:
   pin:
     name: Pin magnetite-cef's newer build
     runs-on: ubuntu-24.04
-    # Downloads the five archives (about 800 MB) to check them.
+    # Downloads the six archives (about 1 GB) to check them.
     timeout-minutes: 20
     permissions:
       contents: read

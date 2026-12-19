@@ -33,7 +33,7 @@ esac
 
 repo="$(repo_slug)"
 cef_repo="${repo%%/*}/magnetite-cef"
-platforms=(macosarm64 macosx64 linux64 linuxarm64 windows64)
+platforms=(macosarm64 macosx64 linux64 linuxarm64 windows64 windowsarm64)
 files=(scripts/cef.sh THIRD_PARTY_NOTICES.md docs/legal/license-compatibility.md)
 cd "$ROOT"
 
@@ -212,7 +212,7 @@ body+="
 
 ## Solution
 
-Pins $release in \`scripts/cef.sh\`; \`THIRD_PARTY_NOTICES.md\` and \`docs/legal/license-compatibility.md\` name it. Each of the five archives has an attestation from magnetite-cef's build workflow on \`$cef_branch\`, and \`scripts/cef.sh\` checks its SHA-256."
+Pins $release in \`scripts/cef.sh\`; \`THIRD_PARTY_NOTICES.md\` and \`docs/legal/license-compatibility.md\` name it. Each of the six archives has an attestation from magnetite-cef's build workflow on \`$cef_branch\`, and \`scripts/cef.sh\` checks its SHA-256."
 if [[ -n $tarball_note ]]; then body+=$'\n\n'"$tarball_note"; fi
 body+="
 

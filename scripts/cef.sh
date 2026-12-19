@@ -4,8 +4,8 @@
 # leave out, and our patches
 # (https://github.com/magnetite-browser/magnetite-cef). There is one for
 # macOS on Apple silicon and on Intel, for Linux on x86_64 and on arm64, and
-# for Windows on x86_64; any other system builds with the official CEF, which
-# the build downloads by itself.
+# for Windows on x86_64 and on arm64; any other system builds with the
+# official CEF, which the build downloads by itself.
 #
 #   scripts/cef.sh DIR
 #
@@ -51,7 +51,11 @@ case "$(host_os)-$(host_arch)" in
     ARCHIVE="${NAME}_windows64_minimal.tar.bz2"
     SHA256=f41dfeb4131b81c9072b757e01925aeb7cc7e5582a21411fb430866369b04f61
     ;;
-  *) die "Magnetite's own CEF build is for macOS, Linux on x86_64 and arm64, and Windows on x86_64 only" ;;
+  windows-aarch64)
+    ARCHIVE="${NAME}_windowsarm64_minimal.tar.bz2"
+    SHA256=7717a5e28d23bf06ba832a9ee997adf89b963d619ea4157dc7791156c125a4c5
+    ;;
+  *) die "Magnetite's own CEF build is for macOS, Linux and Windows on x86_64 and arm64 only" ;;
 esac
 
 # The CEF version the Rust bindings are made for: "160.0.0+160.1.0" -> 160.1.0.

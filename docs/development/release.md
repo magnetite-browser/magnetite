@@ -361,7 +361,9 @@ tap stays for those who installed from it.
   `sudo apt update && sudo apt upgrade`. The running Magnetite then offers
   "Restart to update".
 - Windows: run the installer (`Magnetite-<version>-windows-x86_64-setup.exe`),
-  start Magnetite from the Start menu, open a page. Neither the installer
+  start Magnetite from the Start menu, open a page. The one for arm64
+  (`…-windows-aarch64-setup.exe`) the same way, on a machine with Windows on
+  arm64, when there is one at hand. Neither the installer
   nor `magnetite.exe` is signed yet, so SmartScreen warns about the
   download. An installed older version updates itself with this installer
   ("Restart to update"; Windows asks for an administrator when it is

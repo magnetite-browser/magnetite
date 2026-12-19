@@ -38,22 +38,32 @@ repo_slug() {
   printf '%s\n' "${url%.git}"
 }
 
-# macos | linux | windows (Git Bash), as in the release asset names.
+# macos | linux | windows (Git Bash), as in the release asset names. Git
+# Bash's uname names its environment: MINGW64_NT-… on x86_64, CLANGARM64_NT-…
+# on arm64.
 host_os() {
   case "$(uname -s)" in
     Darwin) echo macos ;;
     Linux) echo linux ;;
-    MINGW* | MSYS* | CYGWIN*) echo windows ;;
+    MINGW* | CLANG* | MSYS* | CYGWIN*) echo windows ;;
     *) die "unsupported OS: $(uname -s)" ;;
   esac
 }
 
-# aarch64 | x86_64, Rust's std::env::consts::ARCH names.
+# aarch64 | x86_64, Rust's std::env::consts::ARCH names. On Windows the CPU
+# Rust builds for: on arm64, Git Bash's own tools run emulated and report
+# x86_64.
 host_arch() {
-  case "$(uname -m)" in
+  local machine
+  if [[ $(host_os) == windows ]]; then
+    machine="$(rustc -vV | sed -n 's/^host: \([^-]*\)-.*/\1/p')"
+  else
+    machine="$(uname -m)"
+  fi
+  case "$machine" in
     arm64 | aarch64) echo aarch64 ;;
     x86_64 | amd64) echo x86_64 ;;
-    *) die "unsupported CPU: $(uname -m)" ;;
+    *) die "unsupported CPU: $machine" ;;
   esac
 }
 

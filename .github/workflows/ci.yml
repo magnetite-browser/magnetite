@@ -23,7 +23,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, ubuntu-24.04, windows-latest]
+        # Windows on arm64 too: a platform with packages and no machine of
+        # ours to try it on.
+        os: [macos-15, ubuntu-24.04, windows-latest, windows-11-arm]
     runs-on: ${{ matrix.os }}
     # A stuck build must not run for GitHub's six hours.
     timeout-minutes: 90

@@ -44,6 +44,7 @@ jobs:
           - { os: ubuntu-24.04, target: linux-x86_64 }
           - { os: ubuntu-24.04-arm, target: linux-aarch64 }
           - { os: windows-latest, target: windows-x86_64 }
+          - { os: windows-11-arm, target: windows-aarch64 }
     runs-on: ${{ matrix.os }}
     # Notarization can take a while; a stuck build must not run for hours.
     timeout-minutes: 120
