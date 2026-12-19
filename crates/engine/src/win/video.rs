@@ -31,6 +31,8 @@ unsafe extern "system" {
     fn SetTimer(hwnd: Hwnd, id: usize, milliseconds: u32, callback: TimerProc) -> usize;
     fn KillTimer(hwnd: Hwnd, id: usize) -> i32;
     fn GetForegroundWindow() -> Hwnd;
+    fn GetAncestor(hwnd: Hwnd, flags: u32) -> Hwnd;
+    fn IsIconic(hwnd: Hwnd) -> i32;
 }
 
 #[link(name = "dwmapi")]
@@ -39,6 +41,7 @@ unsafe extern "system" {
 }
 
 const DWMWA_CLOAKED: u32 = 14;
+const GA_ROOTOWNER: u32 = 3;
 
 #[link(name = "kernel32")]
 unsafe extern "system" {
@@ -195,22 +198,24 @@ fn is_video_window_shown(hwnd: Hwnd, shown: bool) -> bool {
 }
 
 /// Whether the keyboard was left with Chromium's hidden video window while
-/// a window of ours is the one under it: its own close button makes it the
-/// foreground window, and Chromium only hides it, so keys would go nowhere
-/// until a click. With another app's window under it, that app is left as
-/// it is.
-pub fn video_window_kept_keyboard() -> bool {
+/// the window of ours that `page` is in is the one under it: its own close
+/// button makes it the foreground window, and Chromium only hides it, so
+/// keys would go nowhere until a click. With another app's window or
+/// another window of ours under it, things are left as they are.
+pub fn video_window_kept_keyboard(page: cef::sys::cef_window_handle_t) -> bool {
     // SAFETY: a plain query.
     let front = unsafe { GetForegroundWindow() };
-    !front.is_null() && is_video_window_shown(front, false) && ours_next()
+    !front.is_null() && is_video_window_shown(front, false) && next_is_with(page.0.cast())
 }
 
 /// Whether the first window on screen below the windows that stay on top
-/// (the taskbar, the video window) is one of this process.
-fn ours_next() -> bool {
+/// (the taskbar, the video window) belongs to the same window of ours as
+/// `page` (the same root owner: the frame). Minimised and cloaked windows
+/// (other virtual desktops) are not on screen.
+fn next_is_with(page: Hwnd) -> bool {
     unsafe extern "system" fn collect(hwnd: Hwnd, param: isize) -> i32 {
-        // SAFETY: `param` is the list `ours_next` passed in, alive for the
-        // whole of `EnumWindows`.
+        // SAFETY: `param` is the list `next_is_with` passed in, alive for
+        // the whole of `EnumWindows`.
         unsafe { (*(param as *mut Vec<isize>)).push(hwnd as isize) };
         1
     }
@@ -223,6 +228,7 @@ fn ours_next() -> bool {
         // fail); `cloaked` has room for the attribute's four bytes.
         unsafe {
             IsWindowVisible(hwnd) != 0
+                && IsIconic(hwnd) == 0
                 && GetWindowLongPtrW(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST == 0
                 && (DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, (&raw mut cloaked).cast(), 4) != 0
                     || cloaked == 0)
@@ -230,12 +236,10 @@ fn ours_next() -> bool {
     };
     (all.into_iter().map(|h| h as Hwnd))
         .find(|h| on_screen(*h))
-        .is_some_and(|h| {
-            let mut process = 0u32;
-            // SAFETY: a plain query.
-            unsafe { GetWindowThreadProcessId(h, &raw mut process) };
-            // SAFETY: a plain query.
-            process == unsafe { GetCurrentProcessId() }
+        // SAFETY: plain queries; the handles may be gone (then null).
+        .is_some_and(|h| unsafe {
+            let frame = GetAncestor(page, GA_ROOTOWNER);
+            !frame.is_null() && GetAncestor(h, GA_ROOTOWNER) == frame
         })
 }
 
