@@ -92,9 +92,9 @@ fn parse_cli(args: impl IntoIterator<Item = String>) -> Result<Cli, clap::Error>
 /// Magnetite, has every switch first: `--data-dir X --no-import URL`
 /// arrives as `--data-dir --no-import X URL`, and `X` would be read as a
 /// link. Each of our options that takes a value but came without one gets
-/// the next loose argument back, in order. A link given before such an
-/// option is taken as its value, and that option's own value is then opened
-/// as the link.
+/// the next loose argument back, in order; after `--` every argument is a
+/// loose one. A link given before such an option is taken as its value, and
+/// that option's own value is then opened as the link.
 pub(crate) fn rejoin_values(args: Vec<String>) -> Vec<String> {
     use clap::CommandFactory;
     let cli = Cli::command();
@@ -106,7 +106,16 @@ pub(crate) fn rejoin_values(args: Vec<String>) -> Vec<String> {
     };
     let mut args = args.into_iter();
     let program = args.next();
-    let (switches, loose): (Vec<String>, Vec<String>) = args.partition(|a| a.starts_with('-'));
+    let (mut switches, mut loose, mut ended) = (Vec::new(), Vec::new(), false);
+    for arg in args {
+        if ended || !arg.starts_with('-') {
+            loose.push(arg);
+        } else if arg == "--" {
+            ended = true;
+        } else {
+            switches.push(arg);
+        }
+    }
     let mut loose = loose.into_iter();
     let switches: Vec<String> = switches
         .into_iter()
@@ -117,7 +126,13 @@ pub(crate) fn rejoin_values(args: Vec<String>) -> Vec<String> {
             },
         )
         .collect();
-    program.into_iter().chain(switches).chain(loose).collect()
+    let end = ended.then(|| "--".to_owned());
+    program
+        .into_iter()
+        .chain(switches)
+        .chain(end)
+        .chain(loose)
+        .collect()
 }
 
 /// Run a helper process (renderer, GPU, utility). Returns its exit code.
@@ -502,5 +517,19 @@ mod tests {
             "https://a.example",
         ]);
         assert_eq!(rejoin_values(given.clone()), given);
+        // After `--` all are loose: links there stay links, and an option's
+        // value may still come from there.
+        let given = args(&["magnetite", "--", "https://a.example", "--data-dir", "/d"]);
+        assert_eq!(rejoin_values(given.clone()), given);
+        let cli = parse_cli(rejoin_values(args(&[
+            "magnetite",
+            "--data-dir",
+            "--",
+            "/d",
+            "https://a.example",
+        ])))
+        .unwrap();
+        assert_eq!(cli.data_dir, Some(PathBuf::from("/d")));
+        assert_eq!(cli.urls, ["https://a.example"]);
     }
 }
