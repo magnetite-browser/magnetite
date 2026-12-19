@@ -554,7 +554,7 @@ interface InnerProps {
   isolated: Isolation;
   /** Runs in another profile than its space (`otherProfile`): the row names it after the title. */
   otherProfile: Snapshot["profiles"][number] | undefined;
-  /** A Today tab that goes to the archive when closed (`closesUnkept`): its button is the archive box, else a ×. */
+  /** A Today tab that goes to the archive when closed (`closesUnkept`): its button is the archive box (the minus while loaded, with `unloadsFirst`), else a ×. */
   archives: boolean;
   /** "Unload Today tabs before archiving": such a tab's button is a minus while its page is loaded. */
   unloadsFirst: boolean;

@@ -209,9 +209,12 @@ the row turns the icon into a back arrow that takes the page back.
   Today tab with a loaded page shows the minus too, and a middle click
   unloads it as well. The row stays and keeps the minus until the pointer
   leaves; after that its archive box archives it. If the tab was in front,
-  the next one comes to the front, as when it is archived. `Cmd+W` and Archive in its menu
-  still archive at once; a private tab or one of Magnetite's own pages
-  keeps its ×, and a split row its own buttons.
+  the nearest tab whose page is loaded comes to the front, or none:
+  unloading one page loads no other. Unloading ends "Keep active". A run
+  of quick clicks on Today tabs (below) stops at a loaded one, which it
+  unloads. `Cmd+W` and Archive in its menu still archive at once; a
+  private tab or one of Magnetite's own pages keeps its ×, and a split row
+  its own buttons.
 - After a click that takes a row away, the rows below move up under the
   pointer. The second click of a double click that lands on another
   element than the first does nothing on a pinned tab (minus,
@@ -224,7 +227,8 @@ the row turns the icon into a back arrow that takes the page back.
   tab after another.
 - **Keep active** in the menu of a Today tab spares that tab: its page is
   never unloaded for being off screen, and it is not auto-archived. A check mark shows it in the menu and a small flash on the
-  row; the same entry lets the tab sleep again. Closing the tab ends it.
+  row; the same entry lets the tab sleep again. Closing the tab ends it,
+  and so does unloading it with its minus (above).
 - Double-click renames a tab; "Use page title" in the context menu undoes
   it. A favorite is renamed from its context menu, in a row under the
   tiles of its list. Middle-click closes the row: it archives a Today

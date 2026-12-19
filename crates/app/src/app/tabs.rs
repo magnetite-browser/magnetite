@@ -51,7 +51,9 @@ enum End {
     /// `close_tab`: a Today tab goes to the archive, a pinned tab or a
     /// favorite is unloaded and stays.
     Close,
-    /// `unload_tab`: the page is unloaded and the tab stays, wherever it is.
+    /// `unload_tab`: the page is unloaded and the tab keeps its row (one in
+    /// a split leaves it, as a pinned tab does when closed), and "Keep
+    /// active" ends.
     Unload,
     /// `remove_pinned` or `remove_favorite`.
     Remove,
@@ -1489,7 +1491,9 @@ impl MagnetiteApp {
 
     /// Unload the page of tab `tab_id` and keep its row, also a Today
     /// tab's: the hover button of a loaded Today tab with "Unload Today tabs
-    /// before archiving" on. Otherwise as `close_tab`.
+    /// before archiving" on. If it was in front, only a tab whose page is
+    /// loaded takes its place (`tab_after_unload`). Otherwise as
+    /// `close_tab`.
     pub(super) fn unload_tab(&self, engine: &Engine, tab_id: &str) {
         self.end_tab(engine, tab_id, End::Unload, &[]);
     }
@@ -1573,8 +1577,13 @@ impl MagnetiteApp {
                 .is_some_and(|t| closing.iter().any(|c| c == t));
             let panes = s.visible_panes();
             let on_screen = panes.iter().any(|t| t == tab_id);
-            // Never an unloaded pinned tab: with none to go to, none is in front.
-            let next = s.tab_after_close(tab_id, &closing, with);
+            // Never an unloaded pinned tab, and after an unload no unloaded
+            // tab at all: with none to go to, none is in front.
+            let next = if end == End::Unload {
+                s.tab_after_unload(tab_id, &closing)
+            } else {
+                s.tab_after_close(tab_id, &closing, with)
+            };
             // By where the tab is, not by its home page: a favorite, or
             // anything of a space that is not in Today.
             let is_pinned = s.find_tab(tab_id).is_some_and(|(space, _)| {
@@ -1590,10 +1599,15 @@ impl MagnetiteApp {
                     s.split_remove(tab_id);
                 }
                 let unload = |s: &mut AppState, id: &String| {
-                    if let Some(t) = s.find_tab_mut(id)
-                        && let Some(home) = t.home_url.clone()
-                    {
-                        t.url = home;
+                    if let Some(t) = s.find_tab_mut(id) {
+                        if let Some(home) = t.home_url.clone() {
+                            t.url = home;
+                        }
+                        // Unloaded by hand, it sleeps: that ends "Keep
+                        // active", as archiving it does.
+                        if end == End::Unload {
+                            t.keep_active = false;
+                        }
                     }
                     s.detach_content(id)
                 };

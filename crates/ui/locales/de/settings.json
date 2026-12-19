@@ -294,7 +294,7 @@
       },
       "unload_first": {
         "label": "Heute-Tabs vor dem Archivieren entladen",
-        "hint": "Die Taste eines geladenen Heute-Tabs wird ein Minus, wie bei angehefteten Tabs: Es entlädt die Seite, und der Tab bleibt. Ist er entladen, archiviert ihn seine Archiv-Taste. Aus: Ein Klick archiviert."
+        "hint": "Die Taste eines geladenen Heute-Tabs wird ein Minus, wie bei angehefteten Tabs: Es entlädt die Seite, und der Tab bleibt. Ein Mittelklick tut dasselbe. Ist er entladen, archiviert ihn seine Archiv-Taste. Aus: Ein Klick archiviert."
       },
       "load_pinned": {
         "label": "Angeheftete Tabs beim Start laden",

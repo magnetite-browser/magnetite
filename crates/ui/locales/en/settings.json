@@ -294,7 +294,7 @@
       },
       "unload_first": {
         "label": "Unload Today tabs before archiving",
-        "hint": "The button on a loaded Today tab becomes a minus, as on a pinned tab: it unloads the page and the tab stays. Once unloaded, its archive box archives it. Off: one click archives."
+        "hint": "The button on a loaded Today tab becomes a minus, as on a pinned tab: it unloads the page and the tab stays. A middle click does the same. Once unloaded, its archive box archives it. Off: one click archives."
       },
       "load_pinned": {
         "label": "Load pinned tabs at start",

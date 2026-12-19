@@ -512,11 +512,24 @@ impl AppState {
     /// row (a favorite, or a page of another space in the split), another
     /// page on screen, else the first row that can be chosen.
     pub fn tab_after_close(&self, tab_id: &str, closing: &[Id], with: &[Id]) -> Option<Id> {
+        self.tab_after(tab_id, closing, with, true)
+    }
+
+    /// The tab to bring to the front after unloading `tab_id` (with
+    /// `closing`, as for `tab_after_close`) while its row stays: only a tab
+    /// whose page is loaded, a Today tab too, so that unloading one page
+    /// loads no other. `None` leaves no tab in front.
+    pub fn tab_after_unload(&self, tab_id: &str, closing: &[Id]) -> Option<Id> {
+        self.tab_after(tab_id, closing, &[], false)
+    }
+
+    /// `tab_after_close`, or with `wake_today` false `tab_after_unload`.
+    fn tab_after(&self, tab_id: &str, closing: &[Id], with: &[Id], wake_today: bool) -> Option<Id> {
         let space = self.active_space();
         let stays = |t: &&Id| {
             !closing.contains(t)
                 && !with.contains(t)
-                && (space.today.iter().any(|x| &x.id == *t) || self.has_page(t))
+                && ((wake_today && space.today.iter().any(|x| &x.id == *t)) || self.has_page(t))
         };
         let order = self.visible_tab_ids();
         let panes = self.visible_panes();
@@ -1206,6 +1219,28 @@ mod tests {
         let side = magnetite_core::split::Side::Right;
         t.insert(&first.to_string(), second.to_string(), side);
         t
+    }
+
+    #[test]
+    fn unloading_the_tab_in_front_wakes_no_unloaded_today_tab() {
+        // Rows: pinned p, then Today a, b, c; b is unloaded by hand.
+        let mut s = state();
+        let after = |s: &AppState| s.tab_after_unload("b", &["b".into()]);
+        assert_eq!(after(&s), None, "no other page is loaded");
+        loaded(&mut s, "a");
+        assert_eq!(after(&s).as_deref(), Some("a"), "the loaded row above");
+        loaded(&mut s, "c");
+        assert_eq!(
+            after(&s).as_deref(),
+            Some("c"),
+            "the loaded row below first"
+        );
+        // Closing it would have woken c either way.
+        s.runtime.remove("c");
+        assert_eq!(
+            s.tab_after_close("b", &["b".into()], &[]).as_deref(),
+            Some("c")
+        );
     }
 
     #[test]
