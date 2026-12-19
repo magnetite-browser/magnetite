@@ -34,8 +34,9 @@ thread_local! {
     static HIDDEN: RefCell<Vec<(usize, Vec<usize>)>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Hide the windows that page window `owner`, hidden just now, owns and
-/// that are still shown; `show_owned` shows them again.
+/// Hide the windows that page window `owner`, hidden, owns and that are
+/// still shown; `show_owned` shows them again. Called at every hide, also
+/// of a page hidden before (each present hides every background page).
 pub fn hide_owned(owner: cef::sys::cef_window_handle_t) {
     let owner = owner.0 as usize;
     if owner == 0 {
