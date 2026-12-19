@@ -292,6 +292,10 @@
         "label": "Suspend inactive tabs after",
         "hint": "Suspended tabs keep their place and reload when opened. This is what keeps hundreds of tabs cheap."
       },
+      "unload_first": {
+        "label": "Unload Today tabs before archiving",
+        "hint": "The button on a loaded Today tab becomes a minus, as on a pinned tab: it unloads the page and the tab stays. Once unloaded, its archive box archives it. Off: one click archives."
+      },
       "load_pinned": {
         "label": "Load pinned tabs at start",
         "hint": "Favorites and pinned tabs of every space load when Magnetite starts, so they are ready on the first click. Off: each one loads when you first open it."

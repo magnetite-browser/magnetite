@@ -414,6 +414,8 @@ export interface Settings {
   new_tabs_at: "top" | "bottom";
   /** Clear, above Today, leaves the tab in front and the other pages of its split. */
   clear_keeps_current: boolean;
+  /** A loaded Today tab's hover button unloads its page first, as a pinned tab's minus; this device's own choice. */
+  unload_before_archive: boolean;
   /** The order Ctrl+Tab goes through the tabs in: by last use, or as the sidebar lists them. */
   tab_order: "recent" | "sidebar";
   /** Chromium's password manager and autofill: which parts are on (Settings → Passwords and autofill). */
@@ -657,6 +659,8 @@ export type Command =
   | { cmd: "ready" }
   | { cmd: "activate_tab"; id: Id }
   | { cmd: "close_tab"; id: Id }
+  /** Unload the tab's page, also a Today tab's: the row stays. */
+  | { cmd: "unload_tab"; id: Id }
   /** Close several tabs as `close_tab` closes one; the one in front last, so that a tab that stays follows it. */
   | { cmd: "close_tabs"; ids: Id[] }
   /** The tabs chosen together in this sidebar (`selection.ts`): the key that closes a tab closes them. */

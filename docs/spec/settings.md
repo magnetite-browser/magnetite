@@ -90,7 +90,8 @@ A section's name has no "&": "Tabs and archive".
   background, or switch to it) and to the trackers in a link that is
   opened or copied (`tracking-protection.md`).
 - **Tabs and archive** has when tabs are archived and suspended, whether
-  Clear keeps the tab you are on, how long the archive keeps them, what
+  Clear keeps the tab you are on, whether a Today tab's button unloads it
+  before it archives it, how long the archive keeps them, what
   New Tab opens (only while an extension replaces the new tab page,
   `extensions.md`), which end of Today new tabs go to and the order of
   Ctrl+Tab.

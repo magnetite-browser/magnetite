@@ -45,6 +45,18 @@ const SWITCHER_DELAY_MS: i64 = 150;
 /// How often a round looks whether the modifier is still held.
 const SWITCHER_WATCH_MS: i64 = 30;
 
+/// What `end_tab` does with a tab.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum End {
+    /// `close_tab`: a Today tab goes to the archive, a pinned tab or a
+    /// favorite is unloaded and stays.
+    Close,
+    /// `unload_tab`: the page is unloaded and the tab stays, wherever it is.
+    Unload,
+    /// `remove_pinned` or `remove_favorite`.
+    Remove,
+}
+
 /// Drag and drop: put tab `id` at `index` of `section` (of space
 /// `space_id`); `folder` places it inside a pinned folder of that space.
 /// Where `move_tab` puts a tab.
@@ -1472,7 +1484,14 @@ impl MagnetiteApp {
     /// pinned tab is unloaded and stays. A kept split (`kept_split`) closes
     /// as the one item it is: all its pages are unloaded, and it stays.
     pub(super) fn close_tab(&self, engine: &Engine, tab_id: &str) {
-        self.end_tab(engine, tab_id, false, &[]);
+        self.end_tab(engine, tab_id, End::Close, &[]);
+    }
+
+    /// Unload the page of tab `tab_id` and keep its row, also a Today
+    /// tab's: the hover button of a loaded Today tab with "Unload Today tabs
+    /// before archiving" on. Otherwise as `close_tab`.
+    pub(super) fn unload_tab(&self, engine: &Engine, tab_id: &str) {
+        self.end_tab(engine, tab_id, End::Unload, &[]);
     }
 
     /// Close the tabs `ids`, each as `close_tab` does, and forget what was
@@ -1497,7 +1516,7 @@ impl MagnetiteApp {
         for id in &closing {
             // A kept split closes as one: its other pages are gone already.
             if self.with_state(|s| s.find_tab(id).is_some()) {
-                self.end_tab(engine, id, false, &order);
+                self.end_tab(engine, id, End::Close, &order);
             }
         }
         self.with_state(|s| s.end_closing_together(&order));
@@ -1518,7 +1537,7 @@ impl MagnetiteApp {
     pub(super) fn remove_pinned(&self, engine: &Engine, tab_id: &str) {
         // The row may be out of date: a sync can have made it a favorite.
         if self.with_state(|s| s.is_pinned_tab(tab_id)) {
-            self.end_tab(engine, tab_id, true, &[]);
+            self.end_tab(engine, tab_id, End::Remove, &[]);
         }
     }
 
@@ -1526,17 +1545,18 @@ impl MagnetiteApp {
     /// archive, or without a record if it runs in a private profile.
     pub(super) fn remove_favorite(&self, engine: &Engine, tab_id: &str) {
         if self.with_state(|s| s.is_favorite(tab_id)) {
-            self.end_tab(engine, tab_id, true, &[]);
+            self.end_tab(engine, tab_id, End::Remove, &[]);
             self.tell_settings_pages(engine);
         }
     }
 
-    /// `close_tab`, or with `remove` `remove_pinned` or `remove_favorite`;
-    /// the tab after it comes to the front if it was there. `with`: the tabs
-    /// closed in one go with it (`close_tabs`). None of them comes to the
-    /// front: a pinned one stays in its list when closed, and would load
-    /// again at once.
-    fn end_tab(&self, engine: &Engine, tab_id: &str, remove: bool, with: &[String]) {
+    /// `close_tab`, `unload_tab`, `remove_pinned` or `remove_favorite`, as
+    /// `end` says; the tab after it comes to the front if it was there.
+    /// `with`: the tabs closed in one go with it (`close_tabs`). None of them
+    /// comes to the front: a pinned one stays in its list when closed, and
+    /// would load again at once.
+    fn end_tab(&self, engine: &Engine, tab_id: &str, end: End, with: &[String]) {
+        let remove = end == End::Remove;
         // A removed tab leaves its kept split; the split's other pages stay.
         let kept_split = |s: &AppState| if remove { None } else { s.kept_split(tab_id) };
         // Closed by hand: it does not load by itself after all (`load_pinned`).
@@ -1560,11 +1580,12 @@ impl MagnetiteApp {
             let is_pinned = s.find_tab(tab_id).is_some_and(|(space, _)| {
                 space.is_none_or(|sp| !sp.today.iter().any(|t| t.id == tab_id))
             });
-            let contents: Vec<ContentId> = if is_pinned && !remove {
+            let contents: Vec<ContentId> = if (is_pinned && !remove) || end == End::Unload {
                 // Pinned items and favorites stay; closing unloads them and
                 // sends them back to their pinned page, which they open at
                 // next time. One that shares a split with a Today tab leaves
-                // that split.
+                // that split. An unloaded Today tab stays too, with no home
+                // page to go back to.
                 if kept.is_none() {
                     s.split_remove(tab_id);
                 }

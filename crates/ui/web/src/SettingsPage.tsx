@@ -378,6 +378,7 @@ export function SettingsPage() {
           <Field side label={t("settings.tabs.tidying.unload_after.label")} hint={t("settings.tabs.tidying.unload_after.hint")}>
             <PickList options={UNLOAD_AFTER.map((u) => ({ value: u.minutes, label: u.label }))} chosen={[settings.unload_minutes]} label={t("settings.tabs.tidying.unload_after.label")} align="right" onChoose={([to]) => to !== undefined && update({ unload_minutes: to })} />
           </Field>
+          <Toggle label={t("settings.tabs.tidying.unload_first.label")} hint={t("settings.tabs.tidying.unload_first.hint")} checked={settings.unload_before_archive} onChange={(v) => update({ unload_before_archive: v })} />
           <Toggle label={t("settings.tabs.tidying.load_pinned.label")} hint={t("settings.tabs.tidying.load_pinned.hint")} checked={settings.load_pinned_at_start} onChange={(v) => update({ load_pinned_at_start: v })} />
           <Field side label={t("settings.tabs.tidying.archived.label")} hint={t("settings.tabs.tidying.archived.hint", { number: info.archive_count })}>
             <button className="btn" onClick={() => send({ cmd: "reopen_closed" })}>{t("settings.tabs.tidying.archived.reopen")}</button>

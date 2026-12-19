@@ -263,6 +263,11 @@ pub(super) enum UiCommand {
     CloseTab {
         id: String,
     },
+    /// Unload a tab's page and keep its row, also a Today tab's
+    /// (`App::unload_tab`).
+    UnloadTab {
+        id: String,
+    },
     /// Close several tabs, each as `CloseTab` would (`App::close_tabs`).
     CloseTabs {
         ids: Vec<String>,
@@ -1583,6 +1588,7 @@ impl MagnetiteApp {
             }
             UiCommand::ActivateTab { id } => self.choose_tab(engine, &id),
             UiCommand::CloseTab { id } => self.close_tab(engine, &id),
+            UiCommand::UnloadTab { id } => self.unload_tab(engine, &id),
             UiCommand::CloseTabs { ids } => self.close_tabs(engine, &ids),
             UiCommand::SelectTabs { ids } => *lock(&self.selected_tabs) = ids,
             UiCommand::NewTab {

@@ -164,6 +164,10 @@ pub struct Settings {
     /// other pages of its split; off: it archives every Today tab. This
     /// device's own choice, never synced.
     pub clear_keeps_current: bool,
+    /// The hover button of a loaded Today tab unloads its page first, as a
+    /// pinned tab's minus does; once unloaded, its archive box archives it.
+    /// Off: one click archives. This device's own choice, never synced.
+    pub unload_before_archive: bool,
     /// The order `Ctrl+Tab` goes through the tabs in. This device's own
     /// choice, never synced.
     pub tab_order: TabOrder,
@@ -1242,6 +1246,7 @@ impl Default for Settings {
             new_tab_opens: NewTabOpens::CommandBar,
             new_tabs_at: TodayEnd::Top,
             clear_keeps_current: true,
+            unload_before_archive: false,
             tab_order: TabOrder::Recent,
             autofill: magnetite_engine::AutofillPrefs::default(),
             global_privacy_control: false,

@@ -482,6 +482,7 @@ export function TabRow({ ctx, tab, section, index, folderId, onDropAt }: {
       isolated={isolated(ctx.state, ctx.spaceId, tab)}
       otherProfile={otherProfile(ctx.state, ctx.spaceId, tab)}
       archives={section === "today" && !closesUnkept(ctx.state, ctx.spaceId, tab)}
+      unloadsFirst={ctx.state.settings.unload_before_archive}
       depth={place?.depth ?? 0}
       branch={place?.branch ?? 0}
       folded={place?.folded ?? 0}
@@ -555,6 +556,8 @@ interface InnerProps {
   otherProfile: Snapshot["profiles"][number] | undefined;
   /** A Today tab that goes to the archive when closed (`closesUnkept`): its button is the archive box, else a ×. */
   archives: boolean;
+  /** "Unload Today tabs before archiving": such a tab's button is a minus while its page is loaded. */
+  unloadsFirst: boolean;
   /** How deep the Today tab is in its tree, how many tabs its branch holds and how many of those its collapse hides (`trees.ts`). */
   depth: number;
   branch: number;
@@ -571,13 +574,13 @@ interface InnerProps {
 // Re-render only when this row's own data changes, or what its menu reads
 // (spaces, the active tab, the pages on screen).
 const TabRowInner = memo(
-  function TabRowInner({ tab, rt, active, selected, renaming, snoozable, shareTarget, isolated, otherProfile, archives, depth, branch, folded, treeMark, section, index, folderId, ctx, onDropAt }: InnerProps) {
+  function TabRowInner({ tab, rt, active, selected, renaming, snoozable, shareTarget, isolated, otherProfile, archives, unloadsFirst, depth, branch, folded, treeMark, section, index, folderId, ctx, onDropAt }: InnerProps) {
     // `left`/`right`: a tab hovers the middle and would open beside this one.
     const [over, setOver] = useState<"before" | "after" | Side | null>(null);
     // The user picks a time of their own to snooze until, in the title's place.
     const [pickingTime, setPickingTime] = useState(false);
-    // A pinned tab unloaded with its minus or a middle click keeps the minus
-    // until the pointer has left, so a double click does not unpin it.
+    // A tab unloaded with its minus or a middle click keeps the minus until
+    // the pointer has left, so a double click does not unpin or archive it.
     const [justClosed, setJustClosed] = useState(false);
     const hover = useRef<number | undefined>(undefined);
     // A row that goes away while the pointer rests on its button opens no menu.
@@ -592,6 +595,9 @@ const TabRowInner = memo(
     // it into Today, where its archive box archives it (not a smart item,
     // which only snoozes).
     const unpinnable = section === "pinned" && !rt?.loaded && !justClosed && !snoozable;
+    // A Today tab that goes to the archive, with "Unload Today tabs before
+    // archiving" on: while its page is loaded, its button unloads it.
+    const unloadsToday = archives && unloadsFirst && (!!rt?.loaded || justClosed);
     // The row's close (its archive box or minus, a middle click): unloads a
     // page, archives a Today tab, or unpins a pinned tab without a page.
     const close = (e: React.MouseEvent) => {
@@ -603,8 +609,8 @@ const TabRowInner = memo(
         return;
       }
       // A key press (`detail` 0) leaves no pointer on the row to wait for.
-      if (section === "pinned" && e.detail > 0) setJustClosed(true);
-      send({ cmd: "close_tab", id: tab.id });
+      if ((section === "pinned" || unloadsToday) && e.detail > 0) setJustClosed(true);
+      send({ cmd: unloadsToday ? "unload_tab" : "close_tab", id: tab.id });
     };
     const icon = <Favicon url={tab.url} src={rt?.favicon} loading={rt?.loading} />;
     // A box of its own around the icon: an isolated tab, in every sidebar width.
@@ -823,7 +829,7 @@ const TabRowInner = memo(
             >
               <UnpinIcon width={14} height={14} />
             </button>
-          ) : section === "pinned" ? (
+          ) : section === "pinned" || unloadsToday ? (
             // A minus: the page is unloaded and the row stays.
             <button
               key="unload"
@@ -851,7 +857,7 @@ const TabRowInner = memo(
   (a, b) =>
     a.tab === b.tab && a.rt === b.rt && a.active === b.active && a.renaming === b.renaming &&
     // A chosen row's menu is that of all the chosen tabs.
-    a.selected === b.selected && (!a.selected || a.ctx.selection.ids === b.ctx.selection.ids) && a.snoozable === b.snoozable && a.shareTarget === b.shareTarget && a.isolated === b.isolated && a.otherProfile === b.otherProfile && a.archives === b.archives &&
+    a.selected === b.selected && (!a.selected || a.ctx.selection.ids === b.ctx.selection.ids) && a.snoozable === b.snoozable && a.shareTarget === b.shareTarget && a.isolated === b.isolated && a.otherProfile === b.otherProfile && a.archives === b.archives && a.unloadsFirst === b.unloadsFirst &&
     a.depth === b.depth && a.branch === b.branch && a.folded === b.folded && a.treeMark === b.treeMark &&
     a.section === b.section && a.index === b.index && a.folderId === b.folderId &&
     a.ctx.spaceId === b.ctx.spaceId && a.ctx.state.sidebar.spaces === b.ctx.state.sidebar.spaces &&

@@ -94,7 +94,8 @@ the row turns the icon into a back arrow that takes the page back.
   Today tab), a × where it closes without a record (a Today tab of a
   private profile or one of Magnetite's own pages, `archive.md`), a minus
   where only the page is unloaded and the row stays (a pinned tab with a
-  loaded page), a crossed-out pin on a pinned tab
+  loaded page, and with "Unload Today tabs before archiving" on, below, a
+  Today tab with one), a crossed-out pin on a pinned tab
   without one (below; an item a smart folder got from its source snoozes
   instead). The speaker, the screen mark and a console error count stay on hover: they move left of the hover buttons. A bold title marks a tab
   that opened in the background and was not viewed yet. An isolated tab's icon
@@ -203,6 +204,14 @@ the row turns the icon into a back arrow that takes the page back.
   still without a page, where its archive box archives it. A row whose page was
   just unloaded with its minus or a middle click keeps the minus until
   the pointer leaves.
+- **Unload Today tabs before archiving** (Settings → Tabs and archive, off
+  by default; this device's own, `settings.unload_before_archive`): a
+  Today tab with a loaded page shows the minus too, and a middle click
+  unloads it as well. The row stays and keeps the minus until the pointer
+  leaves; after that its archive box archives it. If the tab was in front,
+  the next one comes to the front, as when it is archived. `Cmd+W` and Archive in its menu
+  still archive at once; a private tab or one of Magnetite's own pages
+  keeps its ×, and a split row its own buttons.
 - After a click that takes a row away, the rows below move up under the
   pointer. The second click of a double click that lands on another
   element than the first does nothing on a pinned tab (minus,
@@ -219,7 +228,7 @@ the row turns the icon into a back arrow that takes the page back.
 - Double-click renames a tab; "Use page title" in the context menu undoes
   it. A favorite is renamed from its context menu, in a row under the
   tiles of its list. Middle-click closes the row: it archives a Today
-  tab, unloads a pinned tab or favorite, and unpins a pinned tab without
+  tab (or unloads it first, as above), unloads a pinned tab or favorite, and unpins a pinned tab without
   a loaded page; on an item a smart folder got from
   its source it closes, which does nothing without a loaded page (such an item snoozes instead).
   It does nothing on a row while it is being renamed or a snooze time is

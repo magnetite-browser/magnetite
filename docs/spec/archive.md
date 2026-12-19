@@ -8,7 +8,9 @@ share the archive (below, "On other devices").
 ## What is archived
 
 - Closing a Today tab: `Cmd+W`, the close button of the row, middle-click,
-  or Archive in the context menu.
+  or Archive in the context menu. With "Unload Today tabs before
+  archiving" on, the row's button and middle-click unload a loaded tab
+  first (`sidebar.md`).
 - **Clear** on the divider above Today: every Today tab of the current
   space but the tab in front and the other pages of its split, or every
   one with "Clear keeps the tab you are on" off (`sidebar.md`). The

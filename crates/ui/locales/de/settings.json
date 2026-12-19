@@ -292,6 +292,10 @@
         "label": "Inaktive Tabs entladen nach",
         "hint": "Entladene Tabs behalten ihren Platz und werden beim Öffnen neu geladen. So verbrauchen selbst Hunderte Tabs wenig."
       },
+      "unload_first": {
+        "label": "Heute-Tabs vor dem Archivieren entladen",
+        "hint": "Die Taste eines geladenen Heute-Tabs wird ein Minus, wie bei angehefteten Tabs: Es entlädt die Seite, und der Tab bleibt. Ist er entladen, archiviert ihn seine Archiv-Taste. Aus: Ein Klick archiviert."
+      },
       "load_pinned": {
         "label": "Angeheftete Tabs beim Start laden",
         "hint": "Favoriten und angeheftete Tabs aller Spaces laden beim Start von Magnetite und sind beim ersten Klick bereit. Aus: Jeder lädt erst, wenn du ihn öffnest."
