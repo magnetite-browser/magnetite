@@ -61,7 +61,7 @@ use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindow
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, GetClientRect, HWND_TOP, IsWindowVisible,
     MoveWindow, RegisterClassW, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SWP_SHOWWINDOW, SetWindowPos, WINDOW_EX_STYLE, WINDOWPOS, WM_MOVE, WM_SIZE,
+    SWP_SHOWWINDOW, SetWindowPos, WINDOW_EX_STYLE, WINDOWPOS, WM_MOVE, WM_SETFOCUS, WM_SIZE,
     WM_WINDOWPOSCHANGED, WNDCLASSW, WS_CHILD, WS_CLIPCHILDREN, WS_POPUP, WS_VISIBLE,
 };
 use windows::core::{BOOL, HRESULT, HSTRING, Interface, PCWSTR, PWSTR, w};
@@ -952,6 +952,15 @@ unsafe extern "system" fn parent_procedure(
                     set_visible(id, false);
                 }
             }
+        }
+        // The page's window got the keyboard back (an overlay such as the
+        // command bar closed, Windows activated the window under it): it
+        // goes on to the view, else keys would go nowhere until a click.
+        WM_SETFOCUS => {
+            // SAFETY: the window's own handling first.
+            let done = unsafe { DefSubclassProc(hwnd, message, wparam, lparam) };
+            focus(id);
+            return done;
         }
         _ => {}
     }
