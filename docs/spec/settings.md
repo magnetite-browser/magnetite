@@ -164,8 +164,9 @@ Four sections of the group Organization:
   The favorites of all profiles are one list, in the order of the
   sidebar, and a favorite is sorted among them all. With more than one
   profile to tell apart, each row names its profile in a column of its
-  own, as a tag in the profile's colour, and a screen reader hears the
-  profile with each control of the row. The handle of the only favorite is greyed out
+  own, as a tag in the profile's colour (a private one: the private
+  space's mask and "Private"; a long name ends in "…"), and a screen
+  reader hears the profile with each control of the row. The handle of the only favorite is greyed out
   and says why.
   Where a favorite shows is a button with its spaces as tags, each with
   the space's icon in the space's colour: "Every space", or as many tags

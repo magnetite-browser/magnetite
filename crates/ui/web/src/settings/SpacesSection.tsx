@@ -8,7 +8,7 @@ import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { Favicon } from "../Favicon";
 import { iconUrl, storeIcon } from "../backgrounds";
 import { Glyph, GLYPH_NAMES, glyphFor, SpaceIcon } from "../Glyphs";
-import { Forward, Trash } from "../Icons";
+import { Forward, MaskIcon, Trash } from "../Icons";
 import { accentCss, hostOf, profileName, send } from "../bridge";
 import { useArmed } from "../dismiss";
 import { t } from "../i18n";
@@ -876,6 +876,8 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
         const address = addressOf(f);
         const only = f.only_in.map((id) => info.spaces.find((sp) => sp.id === id)?.title).filter(Boolean);
         const profile = info.profiles.find((p) => p.id === profileOf(f));
+        // A private profile is named after its favorite, which the row shows already: it says "Private", as its choice does.
+        const profileLabel = profile?.ephemeral ? t("spaces.profile_choice.private") : profileName(profile) ?? t("spaces.profile_name.gone");
         // What each control of the row is described by: two favorites of one name and address differ in their profile alone.
         const inProfile = named ? `favorite-profile-${f.id}` : undefined;
         return (
@@ -907,7 +909,7 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
             </span>
             <span className="set-space-icon"><Favicon url={f.url} /></span>
             {/* With its profile: the tag that shows it is in the part of the row a screen reader skips. */}
-            <span className="sr-only" data-search-name>{name} {hostOf(address)}{named && <> <span id={inProfile}>{profileName(profile) ?? t("spaces.profile_name.gone")}</span></>}</span>
+            <span className="sr-only" data-search-name>{name} {hostOf(address)}{named && <> <span id={inProfile}>{profileLabel}</span></>}</span>
             <input
               key={f.title}
               className="field set-space-name"
@@ -927,8 +929,16 @@ function FavoriteList({ info, reload, open }: { info: Info; reload: () => Promis
                 {shortAddress(address)}
                 {only.length > 0 && ` · ${t("spaces.favorites.only_in", { spaces: only.join(", ") })}`}
               </span>
-              {/* The profile it runs in, in the profile's colour: there are no lists per profile to say it. */}
-              {named && <span className="set-fav-profile"><span className="set-tag" style={profile?.color ? { ["--tag" as string]: accentCss(profile.color) } : undefined}><span>{profileName(profile) ?? t("spaces.profile_name.gone")}</span></span></span>}
+              {/* The profile it runs in, in the profile's colour: there are no lists per profile to say it. A long name ends in "…" and shows whole on hover; a private one has the private space's mask. */}
+              {named && (
+                <span className="set-fav-profile">
+                  {profile?.ephemeral ? (
+                    <span className="set-tag" title={t("spaces.profile_choice.private_hint")}><MaskIcon width={13} height={13} /><span>{profileLabel}</span></span>
+                  ) : (
+                    <span className="set-tag" title={profileLabel} style={profile?.color ? { ["--tag" as string]: accentCss(profile.color) } : undefined}><span>{profileLabel}</span></span>
+                  )}
+                </span>
+              )}
             </button>
             {/* Removing is common enough to need no page: a first click arms it, as everywhere. */}
             <RowDelete name={name} about={removeTitle(info, f)} confirm={t("spaces.favorites.remove_confirm")} armed={armed === f.id} describedBy={inProfile} onClick={() => arm(f.id, () => void removeFavorite(f.id).then(reload))} onDisarm={disarm} />
