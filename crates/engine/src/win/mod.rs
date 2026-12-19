@@ -200,6 +200,19 @@ pub fn drag_window(handle: cef::sys::cef_window_handle_t) {
     }
 }
 
+/// Whether those of Ctrl (`primary` or `ctrl`) and Alt that are asked for
+/// are all down right now: the keyboard's state, not that of the last key
+/// event, whose key-up may reach none of our windows (a quick `Ctrl+Tab`
+/// left the tab switcher's round open).
+pub fn modifiers_held(primary: bool, ctrl: bool, alt: bool) -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        GetAsyncKeyState, VIRTUAL_KEY, VK_CONTROL, VK_MENU,
+    };
+    // SAFETY: a plain query of the keyboard's state.
+    let down = |key: VIRTUAL_KEY| unsafe { GetAsyncKeyState(i32::from(key.0)) } < 0;
+    (!(primary || ctrl) || down(VK_CONTROL)) && (!alt || down(VK_MENU))
+}
+
 #[link(name = "gdi32")]
 unsafe extern "system" {
     fn CreateRoundRectRgn(x1: i32, y1: i32, x2: i32, y2: i32, w: i32, h: i32) -> *mut c_void;
