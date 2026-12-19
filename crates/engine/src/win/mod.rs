@@ -25,7 +25,7 @@ pub use layers::{hide_peek_backdrop, set_focus_ring, show_peek_backdrop};
 pub use owned::{hide_owned, show_owned};
 pub use running::{installer_ready, mark_running};
 pub use share::{copy_png, copy_text, mouse_point, save_png, trash};
-pub use video::brand_video_window;
+pub use video::{brand_video_window, video_window_kept_keyboard};
 
 #[link(name = "dwmapi")]
 unsafe extern "system" {

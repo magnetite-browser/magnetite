@@ -97,6 +97,12 @@ impl Engine {
             #[cfg(target_os = "windows")]
             if media.as_ref().is_some_and(|m| m.pip) {
                 crate::win::brand_video_window();
+            } else if crate::win::video_window_kept_keyboard()
+                && let Some(front) = self.top_page_id()
+            {
+                // Closed with its own button: the page in front gets the
+                // keyboard back (not when another app is in front).
+                self.focus_content(front);
             }
             self.emit(EngineEvent::MediaChanged { id, media });
         }
