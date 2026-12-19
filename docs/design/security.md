@@ -161,9 +161,13 @@ from a context Magnetite did not make is not opened.
   a profile with its visits, writes the file at once.
 - `MAGNETITE_LOG` prints command and event names only (`EngineEvent::name`):
   never tokens, sync words, invites, addresses, titles or file names.
-- `MAGNETITE_DEVTOOLS_PORT` works in development builds only. A data folder
-  that ever ran with `--mock-keychain` keeps that mode (Chromium resets its
-  protected settings when the key changes) and Settings says so.
+- `MAGNETITE_DEVTOOLS_PORT` works in development builds only, and release
+  builds drop Chromium's remote debugging switches from their command line
+  (`--remote-debugging-port`, `--remote-debugging-pipe`,
+  `--remote-debugging-io-pipes`; `cef_app.rs`) before adding their own
+  private pipe. A data folder that ever ran with `--mock-keychain` keeps
+  that mode (Chromium resets its protected settings when the key changes)
+  and Settings says so.
 
 ## Developer features
 
