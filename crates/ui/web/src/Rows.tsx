@@ -8,7 +8,7 @@ import { UnreadCount } from "./UnreadCount";
 import { countLabel } from "./DevBar";
 import { accentCss, findTab, findTabInSpace, hostOf, profileName, send, splitGroup, splitIds, type DeviceTab, type FavoriteList, type Folder, type SidebarNode, type Side, type Snapshot, type Snoozed, type SplitNode, type TabItem, type TabRuntime, type UiState } from "./bridge";
 import { SEPARATOR, type MenuItem } from "./ContextMenu";
-import { MAX_PANES, menuOf, moveRow, selectionMenu, tabMenu } from "./menus";
+import { closesUnkept, MAX_PANES, menuOf, moveRow, selectionMenu, tabMenu } from "./menus";
 import { chosen, type Selection } from "./selection";
 import { language, t } from "./i18n";
 import { treeIndent, type TreePlace } from "./trees";
@@ -513,18 +513,6 @@ function isolated(state: UiState, spaceId: string, tab: TabItem): Isolation {
 }
 
 type Isolation = "kept" | "forgotten" | null;
-
-/**
- * A tab that closes without going to the archive, as `archive_tab` decides:
- * one of a private profile (a profile gone meanwhile counts as one) or one
- * of Magnetite's own pages.
- */
-function closesUnkept(state: UiState, spaceId: string, tab: TabItem) {
-  if (tab.url.startsWith("magnetite://")) return true;
-  const profileId = tab.profile_id ?? state.sidebar.spaces.find((sp) => sp.id === spaceId)?.profile_id;
-  const profile = state.sidebar.profiles.find((p) => p.id === profileId);
-  return profile ? !!profile.ephemeral : !!tab.profile_id;
-}
 
 /**
  * The profile a tab or a peek runs in when it is a lasting one other than its space's:

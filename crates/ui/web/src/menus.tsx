@@ -5,7 +5,7 @@ import { SEPARATOR, type MenuItem, type MenuLeaf } from "./ContextMenu";
 import { SpaceIcon } from "./Glyphs";
 import type { RowContext, Section } from "./Rows";
 import { chosen } from "./selection";
-import { accentCss, IS_MAC, keyLabel, profileName, send, splitGroup, splitIds, type Snapshot, type Space, type TabItem } from "./bridge";
+import { accentCss, IS_MAC, keyLabel, profileName, send, splitGroup, splitIds, type Snapshot, type Space, type TabItem, type UiState } from "./bridge";
 import { t } from "./i18n";
 import { keysLabel } from "./settings/shortcutKeys";
 import { branchIds, growsTree } from "./trees";
@@ -85,6 +85,18 @@ export function moveRow(ctx: RowContext, move: (space: Space) => void): MenuItem
         // Typing a part of the name finds a space among many.
         filter: { placeholder: t("sidebar.tab_menu.find_space"), none: t("sidebar.tab_menu.no_space") },
       };
+}
+
+/**
+ * A tab that closes without going to the archive, as `archive_tab` decides:
+ * one of a private profile (a profile gone meanwhile counts as one), one of
+ * Magnetite's own pages or an extension's page.
+ */
+export function closesUnkept(state: UiState, spaceId: string, tab: TabItem) {
+  if (tab.url.startsWith("magnetite://") || tab.url.startsWith("chrome-extension://")) return true;
+  const profileId = tab.profile_id ?? state.sidebar.spaces.find((sp) => sp.id === spaceId)?.profile_id;
+  const profile = state.sidebar.profiles.find((p) => p.id === profileId);
+  return profile ? !!profile.ephemeral : !!tab.profile_id;
 }
 
 /**
@@ -195,7 +207,7 @@ export function tabMenu(ctx: RowContext, tab: TabItem, section: Section, at: { x
       : [],
     remove: [
       section === "today"
-        ? { label: inPrivate ? t("common.close") : t("sidebar.tab_menu.archive"), hint: keys(keysLabel(state.keys.close_tab)), danger: true, onClick: () => send({ cmd: "close_tab", id: tab.id }) }
+        ? { label: inPrivate || closesUnkept(state, ctx.spaceId, tab) ? t("common.close") : t("sidebar.tab_menu.archive"), hint: keys(keysLabel(state.keys.close_tab)), danger: true, onClick: () => send({ cmd: "close_tab", id: tab.id }) }
         : { label: t("common.close"), hint: keys(keysLabel(state.keys.close_tab)), disabled: !closes, title: closes ? undefined : t("sidebar.tab_menu.why.no_page"), onClick: () => send({ cmd: "close_tab", id: tab.id }) },
       // The Today tabs around this one, in a list of its own: the menu stays short.
       section === "today" && at_ >= 0 && today.length > 1 && {

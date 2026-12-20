@@ -882,14 +882,13 @@ impl AppState {
     }
 
     /// Close tab `id` into the archive. Tabs of private profiles just close
-    /// (nothing of them is kept), and so do Magnetite's own pages (Settings,
-    /// the welcome page): there is nothing in them to come back to. Returns
-    /// its page window, if it had one, for the caller to close.
+    /// (nothing of them is kept), and so do the pages `closes_unkept` names.
+    /// Returns its page window, if it had one, for the caller to close.
     pub fn archive_tab(&mut self, id: &str) -> Option<ContentId> {
         let private = self.is_private_tab(id);
         if let Some((mut tab, space)) = self.take_tab(id)
             && !private
-            && !tab.url.starts_with("magnetite://")
+            && !closes_unkept(&tab.url)
         {
             // It comes back as a Today tab, which has no home page (a pinned
             // tab gets here when its space is deleted), and as one that may
@@ -1185,6 +1184,13 @@ impl AppState {
             spaces.insert(index.min(spaces.len()), space);
         }
     }
+}
+
+/// Pages whose tabs close without going to the archive: Magnetite's own
+/// (Settings, the welcome page) and extensions' pages. There is nothing in
+/// them to come back to. The sidebar's `closesUnkept` follows this.
+fn closes_unkept(url: &str) -> bool {
+    url.starts_with("magnetite://") || url.starts_with("chrome-extension://")
 }
 
 /// The tabs in `nodes` that a closed folder (one of `closed`) hides, also
@@ -2056,13 +2062,15 @@ mod tests {
     }
 
     #[test]
-    fn magnetites_own_pages_close_without_a_trace() {
+    fn own_and_extension_pages_close_without_a_trace() {
         let mut s = state();
-        s.sidebar.spaces[0]
-            .today
-            .push(TabItem::new("w", "magnetite://ui/welcome", "Welcome"));
+        let today = &mut s.sidebar.spaces[0].today;
+        today.push(TabItem::new("w", "magnetite://ui/welcome", "Welcome"));
+        today.push(TabItem::new("x", "chrome-extension://abc/", "Options"));
         s.archive_tab("w");
+        s.archive_tab("x");
         assert!(s.find_tab("w").is_none());
+        assert!(s.find_tab("x").is_none());
         assert_eq!(s.archive.len(), 0);
     }
 

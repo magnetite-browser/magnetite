@@ -34,7 +34,8 @@ Not archived:
   item.
 - Tabs of a private profile. They close without a record (`spaces.md`).
   They leave no history either (`history.md`).
-- Magnetite's own pages (Settings, the welcome page). They just close.
+- Magnetite's own pages (Settings, the welcome page) and extensions' pages
+  (`chrome-extension://`). They just close.
 - A closed peek (`peek.md`).
 
 An archived tab leaves its split view, and its page is closed. After

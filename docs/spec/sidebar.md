@@ -92,7 +92,8 @@ the row turns the icon into a back arrow that takes the page back.
   is muted, a red screen mark while the tab is being shared (below), and a
   button on hover: an archive box where the row goes to the archive (a
   Today tab), a × where it closes without a record (a Today tab of a
-  private profile or one of Magnetite's own pages, `archive.md`), a minus
+  private profile, one of Magnetite's own pages or an extension's page,
+  `archive.md`), a minus
   where only the page is unloaded and the row stays (a pinned tab with a
   loaded page, and with "Unload Today tabs before archiving" on, below, a
   Today tab with one), a crossed-out pin on a pinned tab
@@ -213,7 +214,8 @@ the row turns the icon into a back arrow that takes the page back.
   unloading one page loads no other. Unloading ends "Keep active". A run
   of quick clicks on Today tabs (below) stops at a loaded one, which it
   unloads. `Cmd+W` and Archive in its menu still archive at once; a
-  private tab or one of Magnetite's own pages keeps its ×, and a split row
+  private tab, one of Magnetite's own pages or an extension's page keeps
+  its ×, and a split row
   its own buttons.
 - After a click that takes a row away, the rows below move up under the
   pointer. The second click of a double click that lands on another
@@ -246,7 +248,8 @@ the row turns the icon into a back arrow that takes the page back.
   Collapse or Expand branch (Today, "Trees"), Preserve data (an isolated
   tab);
   Rename, Duplicate tab; and
-  Archive (Today) or Close. What has nothing to do right now is greyed out
+  Archive (Today; Close for a tab that closes without a record) or Close.
+  What has nothing to do right now is greyed out
   and says why on hover: Reload, and Close on a favorite or pinned tab,
   without a loaded page (Close stays for a favorite away from its pinned
   page, which it takes back there); Back to pinned page on a pinned tab
