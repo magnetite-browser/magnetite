@@ -1107,6 +1107,8 @@ pub(crate) fn prepare_context(ctx: &RequestContext) -> bool {
     // Light or dark as the user's settings have it. Also the system's: a
     // profile may still hold an earlier choice.
     crate::color_mode::apply(ctx, Engine::global().lock().color_mode);
+    // Extensions' popups at the page's corner on the sidebar's side.
+    crate::frame::apply_popup_side(ctx, Engine::global().lock().sidebar_side);
     set
 }
 

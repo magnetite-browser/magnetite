@@ -1001,17 +1001,28 @@ impl Engine {
     }
 
     /// Dock the sidebar at `side` of every window; the pages, the hidden
-    /// sidebar's hover edge and a web panel move with it.
+    /// sidebar's hover edge, a web panel and the corner extensions' popups
+    /// open at move with it.
     pub fn set_sidebar_side(&self, side: SidebarSide) {
-        if std::mem::replace(&mut self.lock().sidebar_side, side) == side {
-            return;
-        }
+        let contexts: Vec<RequestContext> = {
+            let mut inner = self.lock();
+            if std::mem::replace(&mut inner.sidebar_side, side) == side {
+                return;
+            }
+            inner.contexts.values().cloned().collect()
+        };
         for win in self.windows() {
             self.in_window(win, || self.place_sidebar());
         }
         // The current window's hover zone: on macOS and Windows there is
         // one, which the last window gone through took.
         self.update_edge_zone();
+        for ctx in request_context_get_global_context()
+            .into_iter()
+            .chain(contexts)
+        {
+            apply_popup_side(&ctx, side);
+        }
     }
 
     /// Put the current window's sidebar view at the side set; the pages
@@ -1664,6 +1675,18 @@ fn cef_owned(text: &str) -> CefString {
     let mut raw: sys::_cef_string_utf16_t = unsafe { std::mem::zeroed() };
     unsafe { sys::cef_string_utf8_to_utf16(text.as_ptr().cast(), text.len(), &mut raw) };
     CefString::from(raw)
+}
+
+/// The preference of Magnetite's CEF that opens extensions' popups at the
+/// upper right corner of their page instead of its upper left one.
+const POPUPS_AT_RIGHT: &str = "magnetite.extension_popups_at_right";
+
+/// Open the extensions' popups of `ctx`'s profile at the upper corner of
+/// their page on the sidebar's `side`, where the user looks for them. Both
+/// ways, as a profile on disk keeps what it was told last. A CEF without
+/// the preference refuses it, and its popups open where it puts them.
+pub(crate) fn apply_popup_side(ctx: &RequestContext, side: SidebarSide) {
+    crate::autofill::set_bool_pref(ctx, POPUPS_AT_RIGHT, side == SidebarSide::Right);
 }
 
 #[cfg(test)]
