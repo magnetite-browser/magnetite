@@ -294,8 +294,9 @@ the row turns the icon into a back arrow that takes the page back.
   in the groups of a tab's menu, each row with the number of tabs it acts
   on: Reload (the loaded ones), Copy links (one per line); Pin and Unpin,
   Add to favorites, Add to bookmarks, "New folder with N tabs", Move to
-  space; Archive (Close in the private space; pinned tabs are unloaded
-  and stay, as when closed one by one), "Remove N tabs from pinned tabs"
+  space; Archive (Close when none of the chosen Today tabs would go to
+  the archive, as in the private space; pinned tabs are unloaded and
+  stay, as when closed one by one), "Remove N tabs from pinned tabs"
   and, with folders among the chosen, "Delete N folders, keep their
   tabs". Pin and Unpin take the pages of a tab's split that stand with
   it, chosen or not, as they do for one tab, and count them. A row that
@@ -312,8 +313,9 @@ the row turns the icon into a back arrow that takes the page back.
   sidebar: to another place among the pinned tabs or in Today, or into a
   folder. A chosen folder stays where it is, with its tabs. Several tabs
   do not go to the favorites and do not open a split.
-- The menu of one Today tab has "Archive more" ("Close more" in the
-  private space) after Archive: a list with "All other tabs", "Tabs
+- The menu of one Today tab has "Archive more" ("Close more" when none of
+  the other Today tabs would go to the archive, as in the private space)
+  after Archive: a list with "All other tabs", "Tabs
   above" and "Tabs below", the Today tabs of the space by where they
   stand to this one; a row with no such tab is greyed out.
 
