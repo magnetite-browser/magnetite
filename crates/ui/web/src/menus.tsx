@@ -211,7 +211,7 @@ export function tabMenu(ctx: RowContext, tab: TabItem, section: Section, at: { x
         : { label: t("common.close"), hint: keys(keysLabel(state.keys.close_tab)), disabled: !closes, title: closes ? undefined : t("sidebar.tab_menu.why.no_page"), onClick: () => send({ cmd: "close_tab", id: tab.id }) },
       // The Today tabs around this one, in a list of its own: the menu stays short.
       section === "today" && at_ >= 0 && today.length > 1 && {
-        label: inPrivate ? t("sidebar.tab_menu.close_more") : t("sidebar.tab_menu.archive_more"),
+        label: inPrivate || here?.today.every((x) => x.id === tab.id || closesUnkept(state, ctx.spaceId, x)) ? t("sidebar.tab_menu.close_more") : t("sidebar.tab_menu.archive_more"),
         items: [
           closeMany(t("sidebar.tab_menu.others"), today.filter((id) => id !== tab.id)),
           closeMany(t("sidebar.tab_menu.above"), today.slice(0, at_)),
@@ -289,8 +289,8 @@ export function selectionMenu(ctx: RowContext): MenuItem[] {
       !inPrivate && tabs.length > 0 && moveRow(ctx, (sp) => done(each(backwards(tabs), (x) => send({ cmd: "move_tab", id: x.id, space: sp.id, section: "today", index: 0 })))()),
     ],
     remove: [
-      // Today tabs go to the archive; pinned ones are unloaded and stay.
-      today.length > 0 && { label: inPrivate ? t("sidebar.tab_menu.selected_close", { count: today.length }) : t("sidebar.tab_menu.selected_archive", { count: today.length }), hint: keysLabel(state.keys.close_tab), danger: true, onClick: done(() => void send({ cmd: "close_tabs", ids })) },
+      // Today tabs go to the archive (unless none of them would); pinned ones are unloaded and stay.
+      today.length > 0 && { label: inPrivate || today.every((x) => closesUnkept(state, ctx.spaceId, x)) ? t("sidebar.tab_menu.selected_close", { count: today.length }) : t("sidebar.tab_menu.selected_archive", { count: today.length }), hint: keysLabel(state.keys.close_tab), danger: true, onClick: done(() => void send({ cmd: "close_tabs", ids })) },
       today.length === 0 && pinned.length > 0 && { label: t("sidebar.tab_menu.selected_close", { count: pinned.length }), hint: keysLabel(state.keys.close_tab), onClick: done(() => void send({ cmd: "close_tabs", ids })) },
       pinned.length > 0 && { label: t("sidebar.tab_menu.selected_remove_from_pinned", { count: pinned.length }), danger: true, onClick: each(pinned, (x) => send({ cmd: "remove_pinned", id: x.id })) },
       // As a folder's own menu deletes it: its tabs stay, pinned where the folder was.
