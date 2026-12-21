@@ -75,7 +75,8 @@ fewer than four pages show.
 - Click a page to show the split with that page focused. A page's hover
   button and a middle click are those of its own row (`sidebar.md`): the
   archive box archives a Today page, the minus unloads a pinned split as
-  one item, and once it has no page the crossed-out pin unpins it. With
+  one item, and once none of its pages is loaded the crossed-out pin
+  unpins it (an item a smart folder got from its source keeps the minus). With
   "Unload Today tabs before archiving" on, a loaded Today page shows the
   minus; unloaded, it leaves the split. A favorite in the split shows the
   minus while its page is loaded. The page's menu has "Remove from split

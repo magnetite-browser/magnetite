@@ -519,7 +519,7 @@ export function TabRow({ ctx, tab, section, index, folderId, onDropAt }: {
   // A split shows as one row, in place of its first page's row.
   if (ctx.inSplit.has(tab.id)) {
     const split = ctx.splitAt.get(tab.id);
-    return split ? <SplitRow ctx={ctx} split={split} owner={tab.id} index={index} onDropAt={onDropAt} /> : null;
+    return split ? <SplitRow ctx={ctx} split={split} owner={tab.id} index={index} folderId={folderId} onDropAt={onDropAt} /> : null;
   }
   const place = section === "today" ? ctx.trees.get(tab.id) : undefined;
   return (
@@ -1161,9 +1161,10 @@ export function NodeList({ ctx, nodes, depth, folderId }: { ctx: RowContext; nod
  * A page dragged onto another page of its row takes that place in the order;
  * the layout on screen stays.
  * `owner`, `index`, `onDropAt`: the list slot the row stands in, so the row
- * can be dragged and dropped around like a tab.
+ * can be dragged and dropped around like a tab; `folderId`: the pinned
+ * folder it stands in.
  */
-export function SplitRow({ ctx, split, owner, index, onDropAt }: { ctx: RowContext; split: SplitNode; owner?: string; index?: number; onDropAt?: (index: number) => void }) {
+export function SplitRow({ ctx, split, owner, index, folderId, onDropAt }: { ctx: RowContext; split: SplitNode; owner?: string; index?: number; folderId?: string; onDropAt?: (index: number) => void }) {
   const ids = splitIds(split);
   const onScreen = ids.includes(ctx.state.active_tab ?? "") && ctx.state.panes.length > 1;
   const [over, setOver] = useState<"before" | "after" | { cell: string; side: Side } | null>(null);
@@ -1276,7 +1277,9 @@ export function SplitRow({ ctx, split, owner, index, onDropAt }: { ctx: RowConte
           <SplitPage
             key={id}
             ctx={ctx}
+            split={split}
             list={list}
+            folderId={folderId}
             lifted={id === lifted}
             tab={tab}
             active={onScreen && id === ctx.state.active_tab}
@@ -1327,14 +1330,21 @@ interface CellProps {
 }
 
 /**
- * A page of a split row, a tab of `list`: its hover button and a middle
- * click end it as its own row's would (`useRowEnd`). "Remove from split
- * view" in its menu takes it out of the split.
+ * A page of `split`, a tab of `list`: its hover button and a middle click
+ * end it as its own row's would (`useRowEnd`). "Remove from split view" in
+ * its menu takes it out of the split. A pinned page or favorite counts as
+ * loaded while any page of its group is (`splitGroup`): unloading or
+ * unpinning it takes the whole group. An item of smart folder `folderId`
+ * is unloaded, never unpinned; its snooze stays on a row of its own.
  */
-function SplitPage({ ctx, list, tab, ...cell }: { ctx: RowContext; list: TabList } & Pick<CellProps, "tab" | "active" | "selected" | "selectable" | "lifted" | "onClick" | "onContextMenu">) {
-  const rt = ctx.state.runtime[tab.id];
-  const archives = list.section === "today" && !closesUnkept(ctx.state, list.owner, tab);
-  const { kind, end, leave } = useRowEnd(tab, list.section, !!rt?.loaded, archives, ctx.state.settings.unload_before_archive);
+function SplitPage({ ctx, split, list, folderId, tab, ...cell }: { ctx: RowContext; split: SplitNode; list: TabList; folderId?: string } & Pick<CellProps, "tab" | "active" | "selected" | "selectable" | "lifted" | "onClick" | "onContextMenu">) {
+  const { state } = ctx;
+  const rt = state.runtime[tab.id];
+  const today = list.section === "today";
+  const archives = today && !closesUnkept(state, list.owner, tab);
+  const loaded = today ? !!rt?.loaded : splitGroup(state, split, tab.id).some((id) => state.runtime[id]?.loaded);
+  const snoozable = list.section === "pinned" && isSmartItem(state, tab, folderId);
+  const { kind, end, leave } = useRowEnd(tab, list.section, loaded, archives, state.settings.unload_before_archive, snoozable);
   return (
     <SplitCell tab={tab} rt={rt} {...cell} {...middleClick(end)} onMouseLeave={leave}>
       {kind && <EndButton kind={kind} onEnd={end} size={12} />}
