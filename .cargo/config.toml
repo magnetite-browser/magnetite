@@ -1,0 +1,7 @@
+# Windows: the MSVC runtime goes into Magnetite's own binaries, as it already
+# does into CEF's C++ wrapper (cef-dll-sys builds it with /MT). Windows does
+# not come with Microsoft's Visual C++ runtime: with it linked dynamically,
+# CEF's bootstrap cannot load magnetite.dll there (error 126) and nothing
+# starts. See docs/legal/license-compatibility.md.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
