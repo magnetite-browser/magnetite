@@ -108,13 +108,14 @@ Settings.
   its title row, the extension's next popup opens at that place, at the
   same distance from the page's corner, also after a restart and outside
   the page's window; a move in a private window is not kept. Other
-  extensions' popups stay open too, each a step down and away from the
-  corner, and the one used last is in front. Opening the same extension
-  again on that page brings its popup to the front; while a popup opens,
-  its button ignores more clicks, for at most five seconds. While another
-  tab or space is in front the popup is hidden and paused, and it comes
-  back as it was. It closes on Escape, when the extension closes it, and
-  with its page.
+  extensions' popups stay open too; one that would open where another
+  already is opens a step down and away from the corner instead, and the
+  one used last is in front. Opening the same extension again on that
+  page brings its popup to the front; while a popup opens, its button
+  ignores more clicks, for at most five seconds. While another tab or
+  space is in front the popup is hidden and paused, and it comes back as
+  it was (with X11 in the order the popups opened). It closes on Escape,
+  when the extension closes it, and with its page.
 - With the Chrome toolbar inside pages on, a popup opens under its button
   there and closes as in Chrome. On Windows, one still open while another
   tab or space is in front is hidden, and it comes back with its page.
