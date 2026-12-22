@@ -229,8 +229,8 @@ What `CREDITS.html` (macOS arm64 distribution) contains, by licence type.
    (MPL-2.0 §3.2). The upstream links plus the offer cover this.
 4. **APSL-2.0**: include the licence (in `CREDITS.html`). We make no changes.
 
-**CEF source.** The corresponding source is Chromium 160.0.8195.81
-(<https://chromium.googlesource.com/chromium/src/+/refs/tags/160.0.8195.81>)
+**CEF source.** The corresponding source is Chromium 160.0.8195.82
+(<https://chromium.googlesource.com/chromium/src/+/refs/tags/160.0.8195.82>)
 plus CEF commit `2ac1e63c992fa2987abb5eb247cd9a2c794cd526`, which contains
 CEF's Chromium patches. Google's official tarballs are
 `chromium-<version>.tar.xz` (4.4 GB) and `…-lite.tar.xz` (2.0 GB) in

@@ -89,7 +89,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ## Shipped with the app (macOS, Windows, Linux)
 
 - **CEF and Chromium**: CEF 160.1.0 (commit `2ac1e63`) with Chromium
-  160.0.8195.81. That is the CEF library (`Chromium Embedded
+  160.0.8195.82. That is the CEF library (`Chromium Embedded
   Framework.framework` on macOS, `libcef.dll` on Windows, `libcef.so` on
   Linux) and the files next to it (`.pak` resources, `icudtl.dat`, the V8
   snapshot, SwiftShader and the Vulkan loader). CEF is BSD-3-Clause (above). Chromium and its ~490 third-party
@@ -98,7 +98,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - **Our own CEF build.** The CEF library is one we build ourselves from
   those sources, in
   [magnetite-cef](https://github.com/magnetite-browser/magnetite-cef)
-  (release `160.1.0-4`). It differs from CEF's official build in two ways:
+  (release `160.1.0-5`). It differs from CEF's official build in two ways:
   the H.264, AAC and HEVC decoders and the H.264 encoder are on
   (`proprietary_codecs`, `ffmpeg_branding=Chrome`), and CEF carries
   Magnetite's changes to it: the commits on top of CEF's own in the
@@ -109,8 +109,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
   LGPL-2.0/2.1), the MPL (for example symphonia, Eigen, hunspell, and
   Mozilla's URL parser and certificate code) and, on macOS, the Apple Public
   Source License. Magnetite ships the CEF library as a separate dynamic
-  library. Its corresponding source is Chromium 160.0.8195.81
-  (<https://chromium.googlesource.com/chromium/src/+/refs/tags/160.0.8195.81>),
+  library. Its corresponding source is Chromium 160.0.8195.82
+  (<https://chromium.googlesource.com/chromium/src/+/refs/tags/160.0.8195.82>),
   with CEF commit `2ac1e63c992fa2987abb5eb247cd9a2c794cd526`
   (<https://github.com/chromiumembedded/cef/tree/2ac1e63c992fa2987abb5eb247cd9a2c794cd526>),
   and magnetite-cef at the commit its release names: Magnetite's changes to
