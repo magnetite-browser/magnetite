@@ -144,6 +144,8 @@ const RING_WIDTH: i32 = 2;
 /// The outline's window and what it was last drawn for.
 struct Ring {
     hwnd: Hwnd,
+    /// The window that owns it.
+    owner: Hwnd,
     /// The page it outlines; null while there is none.
     page: Hwnd,
     argb: u32,
@@ -212,14 +214,18 @@ pub fn set_focus_ring(page: Option<cef::sys::cef_window_handle_t>, argb: u32, ra
         let owner = unsafe { GetWindow(page, GW_OWNER) };
         // Windows destroys it together with the window that owns it, and the
         // page may be in another window than the last one.
-        // SAFETY: queries on a window that may be gone, and our own window.
+        // SAFETY: queries on a window that may be gone. It is destroyed only
+        // while it still has its owner: the handle may name another by now.
         unsafe {
-            if let Some(old) = ring.take_if(|r| GetWindow(r.hwnd, GW_OWNER) != owner) {
+            if let Some(old) = ring.take_if(|r| GetWindow(r.hwnd, GW_OWNER) != owner)
+                && GetWindow(old.hwnd, GW_OWNER) == old.owner
+            {
                 DestroyWindow(old.hwnd);
             }
         }
         let ring = ring.get_or_insert_with(|| Ring {
             hwnd: layer(owner),
+            owner,
             page,
             argb,
             radius,

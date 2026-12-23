@@ -25,9 +25,9 @@ use windows::Win32::UI::Controls::{
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, GW_OWNER, GetWindow, IDC_ARROW, IsWindow, LWA_ALPHA,
-    LoadCursorW, MA_NOACTIVATE, RegisterClassW, SW_HIDE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-    SWP_SHOWWINDOW, SendMessageW, SetLayeredWindowAttributes, SetWindowPos, ShowWindow,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, GW_OWNER, GetWindow, IDC_ARROW, IsWindow,
+    LWA_ALPHA, LoadCursorW, MA_NOACTIVATE, RegisterClassW, SW_HIDE, SWP_NOACTIVATE, SWP_NOMOVE,
+    SWP_NOSIZE, SWP_SHOWWINDOW, SendMessageW, SetLayeredWindowAttributes, SetWindowPos, ShowWindow,
     WINDOW_STYLE, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEMOVE, WNDCLASSW,
     WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
 };
@@ -62,7 +62,11 @@ struct Backdrop {
 impl Backdrop {
     fn new(frame: HWND) -> Option<Self> {
         let dim = layer(frame)?;
-        let buttons = layer(frame)?;
+        let Some(buttons) = layer(frame) else {
+            // SAFETY: our own window, just made.
+            let _ = unsafe { DestroyWindow(dim) };
+            return None;
+        };
         // SAFETY: our own windows; one alpha for all of the dim.
         unsafe {
             let _ = SetLayeredWindowAttributes(dim, COLORREF(0), DIM_ALPHA, LWA_ALPHA);
@@ -245,15 +249,17 @@ fn update(hwnd: HWND, change: impl FnOnce(&mut Backdrop)) -> Option<(WindowId, B
 }
 
 /// Act on the peek of window `win`. Not from inside the click's message:
-/// the windows go with the peek.
+/// the windows go with the peek. Nothing happens if `win` has closed by
+/// then; `Engine::emit` would hand it to another window's peek.
 fn press(win: WindowId, shortcut: Shortcut) {
     Engine::post(Box::new(move || {
         let engine = Engine::global();
         engine.in_window(win, || {
-            engine.emit(EngineEvent::Shortcut {
+            let event = EngineEvent::Shortcut {
                 from: None,
                 shortcut,
-            });
+            };
+            engine.delegate.on_event(engine, event);
         });
     }));
 }
