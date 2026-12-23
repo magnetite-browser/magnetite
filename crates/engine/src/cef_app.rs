@@ -297,6 +297,23 @@ fn choose_platform(cmd: &mut CommandLine) {
     }
 }
 
+/// Chromium's switch against its own window animations
+/// (`ui/wm/core/wm_core_switches.cc`).
+#[cfg(target_os = "linux")]
+const NO_WINDOW_ANIMATIONS: &str = "wm-window-animations-disabled";
+
+/// Under Wayland a page shows at once. Its window is a see-through bubble
+/// to Chromium there (`WAYLAND_PATCH`), which it would fade in and grow each
+/// time it is shown: on every tab switch. The switch is for all its windows,
+/// so menus do not fade either.
+#[cfg(target_os = "linux")]
+fn no_window_animations(cmd: &mut CommandLine) {
+    let platform = cmd.switch_value(Some(&CefString::from("ozone-platform")));
+    if CefString::from(&platform).to_string() == "wayland" {
+        cmd.append_switch(Some(&CefString::from(NO_WINDOW_ANIMATIONS)));
+    }
+}
+
 /// Whether Chromium runs as an X11 client here, not as a Wayland one.
 #[cfg(target_os = "linux")]
 pub(crate) fn runs_on_x11() -> bool {
@@ -362,7 +379,10 @@ wrap_app! {
             #[cfg(target_os = "macos")]
             enable_feature(cmd, PIP_WITHOUT_ADDRESS);
             #[cfg(target_os = "linux")]
-            choose_platform(cmd);
+            {
+                choose_platform(cmd);
+                no_window_animations(cmd);
+            }
             // Release builds take no remote debugging from the command
             // line (development builds get their port from
             // `MAGNETITE_DEVTOOLS_PORT`, `bootstrap.rs`, as this switch).
