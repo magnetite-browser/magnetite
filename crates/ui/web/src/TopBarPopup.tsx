@@ -34,7 +34,7 @@ function menuItems({ token, rows }: MenuData): MenuItem[] {
 
 /** What every row shows, its picture from markup. */
 function shown(r: MenuRowData) {
-  return { label: r.label ?? "", dot: r.dot, title: r.title, hint: r.hint, icon: r.icon ? <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: r.icon }} /> : undefined };
+  return { label: r.label ?? "", dot: r.dot, title: r.title, hint: r.hint, favicon: r.favicon, icon: r.icon ? <span style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: r.icon }} /> : undefined };
 }
 
 export function TopBarPopup() {
@@ -46,7 +46,8 @@ export function TopBarPopup() {
   useEffect(() => {
     document.documentElement.dataset.window = "";
     send({ cmd: "get_state" }).then((s) => window.__magnetite?.setState(s));
-    if (KIND === "menu") void send({ cmd: "get_menu" }).then(setMenu);
+    // The app hands the menu out once (`get_menu`): a second ask finds nothing.
+    if (KIND === "menu") void send({ cmd: "get_menu" }).then((m) => m && setMenu(m));
   }, []);
   const appearance = state?.settings.appearance;
   useLayoutEffect(() => {

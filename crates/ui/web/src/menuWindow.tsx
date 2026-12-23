@@ -13,7 +13,12 @@ import { onMenuPick, pageZoom, send, type MenuRowData } from "./bridge";
 let shown: { token: string; items: MenuItem[] } | null = null;
 let count = 0;
 
-/** Show `items` in the menu window, its top-left at (`x`, `y`) in this page; `topBar`: this page is the top bar. */
+/**
+ * Show `items` in the menu window, its top-left at (`x`, `y`) in this page,
+ * in window points as the pointer and `getBoundingClientRect` give them;
+ * `topBar`: this page is the top bar. Its size grows with the text size, as
+ * the menu's lengths do (`pageZoom`).
+ */
 export function openMenuWindow(x: number, y: number, items: MenuItem[], topBar = false) {
   const token = `${Date.now()}-${++count}`;
   shown = { token, items };
@@ -21,8 +26,8 @@ export function openMenuWindow(x: number, y: number, items: MenuItem[], topBar =
   void send({
     cmd: "menu_window",
     menu: { token, rows: items.map(rowData) },
-    x: Math.round(x * zoom),
-    y: Math.round(y * zoom),
+    x: Math.round(x),
+    y: Math.round(y),
     width: Math.round(menuWidth(items) * zoom),
     height: Math.round((8 + rowsHeight(items)) * zoom),
     top_bar: topBar || undefined,
@@ -40,11 +45,12 @@ onMenuPick(({ token, path: [top, sub], middle }) => {
 
 function rowData(it: MenuItem): MenuRowData {
   if (it.separator) return { separator: true };
-  const { label, dot, title, hint } = it;
-  const icon = it.icon ? markup(it.icon) : undefined;
-  if ("items" in it) return { label, icon, dot, title, hint, items: it.items.map(rowData), filter: it.filter };
+  const { label, dot, title, hint, favicon } = it;
+  // A page's icon is drawn there, where it can fall back to its letter when it does not load.
+  const icon = it.icon && !favicon ? markup(it.icon) : undefined;
+  if ("items" in it) return { label, icon, favicon, dot, title, hint, items: it.items.map(rowData), filter: it.filter };
   const { tag, checked, selected, disabled, danger, confirm } = it;
-  return { label, icon, dot, title, hint, tag, checked, selected, disabled, danger, confirm, middle: !!it.onMiddleClick || undefined };
+  return { label, icon, favicon, dot, title, hint, tag, checked, selected, disabled, danger, confirm, middle: !!it.onMiddleClick || undefined };
 }
 
 /** `node` drawn once, as markup: the menu window draws it again from that. */
@@ -77,7 +83,7 @@ function menuWidth(items: MenuItem[]): number {
   const widths = rows.map((it) => {
     if (it.separator) return 0;
     let w = 20 + textWidth(it.label, 14);
-    if (it.icon || it.dot) w += 24;
+    if (it.icon || it.favicon || it.dot) w += 24;
     if (marks) w += 22;
     if ("items" in it) w += 22;
     if (it.hint) w += 16 + textWidth(it.hint, 12);

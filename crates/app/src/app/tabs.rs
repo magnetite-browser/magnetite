@@ -1339,14 +1339,18 @@ impl MagnetiteApp {
     /// `Cmd`+click on an entry of their menus: the page `step` entries away in the history of the page in
     /// front (negative back, `0` the page itself, positive forward) opens in
     /// a new tab of its profile, as a page's link opened in a new tab does
-    /// (Settings → Links).
-    pub(super) fn open_history_tab(&self, engine: &Engine, step: i32) {
+    /// (Settings → Links). `expected`: only if that entry is still this
+    /// address (what a menu showed).
+    pub(super) fn open_history_tab(&self, engine: &Engine, step: i32, expected: Option<&str>) {
         let Some(c) = self.focused_content(None) else {
             return;
         };
         let Some(url) = engine.content_history_url(c, step) else {
             return;
         };
+        if expected.is_some_and(|expected| expected != url) {
+            return;
+        }
         let context = engine.content_context(c);
         let (opens, tab) = self.with_state(|s| {
             let tab = s.content_to_tab.get(&c).cloned();

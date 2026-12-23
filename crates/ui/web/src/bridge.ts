@@ -543,6 +543,8 @@ export interface MenuRowData {
   separator?: boolean;
   label?: string;
   icon?: string;
+  /** The address whose page icon the row shows (`MenuItem`'s `favicon`). */
+  favicon?: string;
   dot?: string;
   title?: string;
   hint?: string;
@@ -695,12 +697,12 @@ export type Command =
   | { cmd: "extension_options"; id: string }
   | { cmd: "manage_extension"; id: string }
   | { cmd: "go_forward" }
-  /** Middle click on back (-1), reload (0) or forward (1), or on an entry of their menus (`HistoryEntry.step`): that page of the front page's history in a new tab. */
-  | { cmd: "open_history_tab"; step: number }
+  /** Middle click on back (-1), reload (0) or forward (1), or on an entry of their menus (`HistoryEntry.step`): that page of the front page's history in a new tab; with `url`, only if that entry is still this address. */
+  | { cmd: "open_history_tab"; step: number; url?: string }
   /** The front page's history, for back's and forward's menus. */
   | { cmd: "history_entries" }
-  /** A pick in back's or forward's menu: the front page goes `step` entries through its history at once. */
-  | { cmd: "go_to_history"; step: number }
+  /** A pick in back's or forward's menu: the front page goes `step` entries through its history at once, if that entry is still `url`. */
+  | { cmd: "go_to_history"; step: number; url: string }
   | { cmd: "reload"; id?: Id }
   /** The system's share menu at (`x`, `y`) on the screen (`screenX`, `screenY`). */
   | { cmd: "share"; id: Id; x: number; y: number }
@@ -1104,8 +1106,8 @@ export interface MediaDevice {
 interface Replies {
   get_state: UiState;
   find_query: FindQuery;
-  /** The menu the menu window shows (`menuWindow.ts`). */
-  get_menu: MenuData;
+  /** The menu the menu window shows (`menuWindow.ts`), handed out once: `null` after that. */
+  get_menu: MenuData | null;
   /** The front page's history, oldest first, the current entry included. */
   history_entries: { entries: HistoryEntry[] };
   get_settings: Info;

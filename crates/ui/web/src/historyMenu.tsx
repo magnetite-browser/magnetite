@@ -5,7 +5,6 @@
 // click on back or forward does.
 import type { MouseEvent } from "react";
 import { SEPARATOR, type MenuItem } from "./ContextMenu";
-import { Favicon } from "./Favicon";
 import { HistoryIcon } from "./Icons";
 import { send } from "./bridge";
 import { t } from "./i18n";
@@ -37,9 +36,10 @@ async function historyMenu(forward: boolean): Promise<MenuItem[] | null> {
       label: e.title || e.url,
       // A long title is cut short in the row: the whole of it on hover, with the address.
       title: e.title ? `${e.title}\n${e.url}` : e.url,
-      icon: <Favicon url={e.url} />,
-      onClick: () => void send({ cmd: "go_to_history", step: e.step }),
-      onMiddleClick: () => void send({ cmd: "open_history_tab", step: e.step }),
+      favicon: e.url,
+      // With the address shown: a page whose history changed since does nothing.
+      onClick: () => void send({ cmd: "go_to_history", step: e.step, url: e.url }),
+      onMiddleClick: () => void send({ cmd: "open_history_tab", step: e.step, url: e.url }),
     })),
     SEPARATOR,
     { label: t("page.history_menu.show_all"), icon: <HistoryIcon width={16} height={16} />, onClick: () => void send({ cmd: "shortcut", shortcut: "history" }) },

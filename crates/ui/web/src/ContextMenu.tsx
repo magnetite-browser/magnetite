@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { IS_MAC, pageZoom, send } from "./bridge";
 import { byName } from "./byName";
+import { Favicon } from "./Favicon";
 import { Back, Check, Forward } from "./Icons";
 
 /** What every row shows. */
@@ -8,6 +9,8 @@ interface Row {
   label: string;
   /** A small picture before the label, 16 px. */
   icon?: ReactNode;
+  /** In place of `icon`: the icon of the page at this address, as a tab row shows it. */
+  favicon?: string;
   /** A colour as a dot before the label (a profile's), as CSS. */
   dot?: string;
   /** Shown on hover in place of the label (which may end in "…"). */
@@ -282,10 +285,11 @@ export function ContextMenu({ x, y, items, onClose, takeFocus = false }: { x: nu
       "data-at": (same(at, p) && live(it)) || undefined,
       onMouseMove: () => live(it) && !same(at, p) && setAt(p),
     };
+    const icon = it.favicon ? <Favicon url={it.favicon} /> : it.icon;
     const lead = (
       <>
         {marks && <span className="mark" aria-hidden />}
-        {it.icon && <span className="icon">{it.icon}</span>}
+        {icon && <span className="icon">{icon}</span>}
         {it.dot !== undefined && <span className="dot" style={{ background: it.dot || undefined }} data-plain={!it.dot || undefined} />}
       </>
     );
@@ -315,7 +319,7 @@ export function ContextMenu({ x, y, items, onClose, takeFocus = false }: { x: nu
         onAuxClick={(e) => e.button === 1 && pickMiddle(p)}
       >
         {marks && <span className="mark" aria-hidden>{it.checked ? <Check width={13} height={13} /> : it.selected ? <span className="chosen" /> : null}</span>}
-        {it.icon && <span className="icon">{it.icon}</span>}
+        {icon && <span className="icon">{icon}</span>}
         {it.dot !== undefined && <span className="dot" style={{ background: it.dot || undefined }} data-plain={!it.dot || undefined} />}
         <span>{armed === key ? it.confirm : it.label}</span>
         {it.tag && <span className="tag">{it.tag}</span>}

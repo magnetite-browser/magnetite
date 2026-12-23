@@ -318,17 +318,22 @@ pub(super) enum UiCommand {
     /// Middle click on back (`-1`), reload (`0`) or forward (`1`), or a
     /// middle click or `Cmd`+click on an entry of their menus: the page
     /// `step` entries away in the history of the page in front opens in a
-    /// new tab.
+    /// new tab. `url`, from a menu: only if that entry is still the address
+    /// the menu showed (the page's history may have changed since).
     OpenHistoryTab {
         step: i32,
+        #[serde(default)]
+        url: Option<String>,
     },
     /// The history of the page in front, for back's and forward's menus
     /// (`Engine::content_history`).
     HistoryEntries,
     /// A pick in back's or forward's menu: the page in front goes `step`
-    /// entries through its history at once (negative: back).
+    /// entries through its history at once (negative: back), if that entry
+    /// is still `url`, the address the menu showed.
     GoToHistory {
         step: i32,
+        url: String,
     },
     /// Open an extension (its popup) for the page in front.
     OpenExtension {
@@ -1683,15 +1688,19 @@ impl MagnetiteApp {
             // The page in front, a peek included, like the menu bar's items.
             UiCommand::GoBack => self.page_command(engine, Shortcut::Back),
             UiCommand::GoForward => self.page_command(engine, Shortcut::Forward),
-            UiCommand::OpenHistoryTab { step } => self.open_history_tab(engine, step),
+            UiCommand::OpenHistoryTab { step, url } => {
+                self.open_history_tab(engine, step, url.as_deref());
+            }
             UiCommand::HistoryEntries => {
                 let entries = (self.focused_content(None))
                     .map(|c| engine.content_history(c))
                     .unwrap_or_default();
                 return Ok(json!({ "entries": entries }));
             }
-            UiCommand::GoToHistory { step } => {
-                if let Some(c) = self.focused_content(None) {
+            UiCommand::GoToHistory { step, url } => {
+                if let Some(c) = self.focused_content(None)
+                    && engine.content_history_url(c, step) == Some(url)
+                {
                     engine.content_go_to(c, step);
                 }
             }
@@ -3001,7 +3010,8 @@ impl MagnetiteApp {
                     engine.open_sidebar_popup(url, (x, y), (width, height));
                 }
             }
-            UiCommand::GetMenu => return Ok(lock(&self.menu_window).clone()),
+            // Once: what the rows hold (a private page's history) is not kept.
+            UiCommand::GetMenu => return Ok(std::mem::take(&mut *lock(&self.menu_window))),
             UiCommand::SlimExpand { on } => {
                 let a = self.with_state(|s| s.settings.appearance.clone());
                 if a.slim() {
