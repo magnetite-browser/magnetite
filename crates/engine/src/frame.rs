@@ -253,9 +253,10 @@ impl Engine {
     /// Height of the cookie bar (`magnetite://ui/cookiebar`).
     pub const COOKIE_BAR_HEIGHT: i32 = 36;
     /// Height of the strip with the window's buttons above the pages
-    /// (`caption_height`), and the width of its buttons at the right end:
-    /// three of Windows' own size, 46 by 32 (`CaptionButtons.tsx`).
+    /// (`caption_height`): that of Windows' own buttons.
     const CAPTION_HEIGHT: i32 = 32;
+    /// Width of the window's buttons at the strip's right end: three of
+    /// Windows' own size, 46 wide each (`CaptionButtons.tsx`).
     const CAPTION_BUTTONS_WIDTH: i32 = 3 * 46;
 
     /// Keep the current window's drag strip along the top of its page area,
@@ -413,15 +414,17 @@ impl Engine {
         })
     }
 
-    /// Draggable areas of the frame: the top bar's and the sidebar page's
-    /// `app-region: drag` zones plus the whole content panel. Pages sit in
-    /// child windows above the panel, so only the gaps around them (top
-    /// edge, sides, split gutters) end up moving the window. Not the button
-    /// beside a web panel while no page is under it: a click on it closes
-    /// the panel. Nor, on Linux, the dividers the page behind the tabs
-    /// draws in the gaps (`page_dividers`): they resize.
+    /// Draggable areas of the frame: the `app-region: drag` zones of the
+    /// top bar, the sidebar, the cookie bar and the developer bar pages
+    /// (the last two have some only on Windows, at the window's top), the
+    /// strip with the window's buttons above the pages, and the whole
+    /// content panel. Pages sit in child windows above the panel, so only
+    /// the gaps around them (top edge, sides, split gutters) end up moving
+    /// the window. Not the button beside a web panel while no page is under
+    /// it: a click on it closes the panel. Nor, on Linux, the dividers the
+    /// page behind the tabs draws in the gaps (`page_dividers`): they resize.
     pub(crate) fn apply_drag_regions(&self) {
-        let (window, sidebar, top_bar, sidebar_x) = {
+        let (window, sidebar, top_bar, bars, sidebar_x) = {
             let inner = self.lock();
             let Some(f) = inner.win.frame.as_ref() else {
                 return;
@@ -436,11 +439,24 @@ impl Engine {
             } else {
                 Vec::new()
             };
+            // Each bar's zones, and how far it is below the first bar.
+            let mut bars = Vec::new();
+            if inner.win.cookie_bar_visible {
+                bars.extend(inner.win.cookie_bar_drag.iter().map(|r| (r.clone(), 0)));
+            }
+            if inner.win.dev_bar_visible {
+                let below = if inner.win.cookie_bar_visible {
+                    Self::COOKIE_BAR_HEIGHT
+                } else {
+                    0
+                };
+                bars.extend(inner.win.dev_bar_drag.iter().map(|r| (r.clone(), below)));
+            }
             let sidebar_x = match inner.sidebar_side {
                 SidebarSide::Left => 0,
                 SidebarSide::Right => f.window.bounds().width - inner.sidebar_width,
             };
-            (f.window.clone(), sidebar, top_bar, sidebar_x)
+            (f.window.clone(), sidebar, top_bar, bars, sidebar_x)
         };
         let caption = Self::caption_height(&self.lock());
         // The sidebar page reports bounds within itself, below the top bar
@@ -456,6 +472,14 @@ impl Engine {
         }];
         regions.extend(sidebar.into_iter().map(below));
         regions.extend(top_bar);
+        // The bars report bounds within themselves: across the page area,
+        // below the top bar, the cookie bar above the developer bar.
+        let panel_x = self.content_panel_in_window().x;
+        regions.extend(bars.into_iter().map(|(mut r, below)| {
+            r.bounds.x += panel_x;
+            r.bounds.y += self.top_bar_offset() + below;
+            r
+        }));
         if caption > 0 {
             // The strip with the window's buttons above the pages: it drags
             // the window, the buttons take clicks.
@@ -562,9 +586,10 @@ impl Engine {
     /// above the pages, 0 without one. Only Windows draws none into the
     /// frameless window. The page behind the tabs draws them, on the frame
     /// with the space's look, so the strip is all of a piece with it
-    /// (`CaptionButtons.tsx`). A full screen window has none, and a bar
-    /// at the window's top has the buttons itself: the top bar (also while
-    /// it hides itself), the cookie bar or the developer bar.
+    /// (`CaptionButtons.tsx`). A bar at the window's top has the buttons
+    /// itself instead: the top bar (also while it hides itself), the cookie
+    /// bar or the developer bar. A full screen window has no strip; a bar
+    /// keeps its buttons there, as the top bar always has.
     pub(crate) fn caption_height(inner: &crate::engine::Inner) -> i32 {
         let bar =
             inner.top_bar_visible || inner.win.dev_bar_visible || inner.win.cookie_bar_visible;
@@ -636,9 +661,10 @@ impl Engine {
             }
             None => {}
         }
-        // The top bar has the window's buttons: the strip above the pages
-        // goes (`caption_height`).
         window.layout();
+        // On Windows the window's buttons move into the top bar, or back to
+        // the strip above the pages that the pages make room for
+        // (`caption_height`).
         self.reposition_contents();
         self.apply_drag_regions();
         self.update_edge_zone();

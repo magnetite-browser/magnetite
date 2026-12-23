@@ -4,8 +4,9 @@
 //! the space, and on Linux the dividers in the gaps, `page_dividers`), on
 //! Windows the strip above the pages with the window's buttons
 //! (`caption_height`), and while no page is on screen it shows the logo and
-//! how to open a tab, or the user's background. The page itself tells the two apart from the
-//! state it is sent, so the logo never flashes up between two tabs.
+//! how to open a tab, or the user's background. The page itself tells
+//! whether a page is on screen from the state it is sent, so the logo never
+//! flashes up between two tabs.
 
 use cef::*;
 

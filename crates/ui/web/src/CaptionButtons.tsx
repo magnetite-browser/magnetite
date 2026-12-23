@@ -3,7 +3,8 @@
 // of Windows' own. They lie on the strip above the pages, which the page
 // behind the tabs draws with the space's look (`caption_height` in frame.rs,
 // Empty.tsx), or at the end of the cookie bar or the developer bar while one
-// of those is at the window's top. The top bar has buttons of its own.
+// of those is at the window's top (the bar then drags the window, but not by
+// the buttons). The top bar has buttons of its own.
 import { Close, Maximize, Minus } from "./Icons";
 import { send } from "./bridge";
 import { t } from "./i18n";
@@ -15,7 +16,7 @@ import { t } from "./i18n";
  */
 export function CaptionButtons({ height }: { height: number }) {
   return (
-    <div className="caption-buttons" style={{ height: `calc(${height}px / var(--zoom, 1))` }} onMouseDown={(e) => e.preventDefault()}>
+    <div className="caption-buttons no-drag" style={{ height: `calc(${height}px / var(--zoom, 1))` }} onMouseDown={(e) => e.preventDefault()}>
       <button tabIndex={-1} onClick={() => send({ cmd: "window_minimize" })} title={t("page.window_buttons.minimize")} aria-label={t("page.window_buttons.minimize")}>
         <Minus />
       </button>

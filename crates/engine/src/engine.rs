@@ -100,6 +100,13 @@ pub(crate) struct WindowState {
     pub sidebar_drag: Vec<DraggableRegion>,
     /// Last draggable regions reported by the top bar page (window coordinates).
     pub top_bar_drag: Vec<DraggableRegion>,
+    /// Last draggable regions reported by the developer bar page (its own
+    /// coordinates). On Windows it drags the window while it is at the
+    /// window's top, with the window's buttons (`CaptionButtons.tsx`).
+    pub dev_bar_drag: Vec<DraggableRegion>,
+    /// Last draggable regions reported by the cookie bar page, as
+    /// `dev_bar_drag`.
+    pub cookie_bar_drag: Vec<DraggableRegion>,
     /// The developer bar shows above this window's pages
     /// (`set_dev_bar_visible`).
     pub dev_bar_visible: bool,
@@ -168,6 +175,8 @@ impl WindowState {
             shown: None,
             sidebar_drag: Vec::new(),
             top_bar_drag: Vec::new(),
+            dev_bar_drag: Vec::new(),
+            cookie_bar_drag: Vec::new(),
             dev_bar_visible: false,
             cookie_bar_visible: false,
             split_dividers: Vec::new(),

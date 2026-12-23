@@ -1410,8 +1410,9 @@ wrap_drag_handler! {
         kind: Kind,
     }
     impl DragHandler {
-        /// `-webkit-app-region: drag` areas of the sidebar and the top bar
-        /// page become their frame window's draggable regions.
+        /// `-webkit-app-region: drag` areas of the sidebar, the top bar, the
+        /// developer bar and the cookie bar page become their frame window's
+        /// draggable regions (`apply_drag_regions`).
         fn on_draggable_regions_changed(
             &self,
             browser: Option<&mut Browser>,
@@ -1423,23 +1424,26 @@ wrap_drag_handler! {
             }
             let regions = regions.map(<[DraggableRegion]>::to_vec).unwrap_or_default();
             let engine = Engine::global();
-            // The developer bar and the cookie bar drag nothing: they are no
-            // part of the frame's draggable area (`apply_drag_regions`).
+            // The window whose page this is, current or not.
             let id = browser.as_ref().map(|b| b.identifier());
-            let bar = |b: Option<Browser>| id.is_some() && b.map(|b| b.identifier()) == id;
-            if bar(engine.dev_bar_browser()) || bar(engine.cookie_bar_browser()) {
-                return;
-            }
-            // The window whose sidebar or top bar this is, current or not.
-            let win = browser
-                .and_then(|b| engine.window_of_browser(b.identifier()))
-                .unwrap_or_else(|| engine.current_window());
+            let win = id.and_then(|id| engine.window_of_browser(id)).unwrap_or_else(|| engine.current_window());
             engine.in_window(win, || {
-                if self.kind == Kind::Sidebar {
-                    engine.lock().win.sidebar_drag = regions;
+                // The two bars are top bar pages too (`Kind::TopBar`).
+                let is = |b: Option<Browser>| id.is_some() && b.map(|b| b.identifier()) == id;
+                let (dev_bar, cookie_bar) = (is(engine.dev_bar_browser()), is(engine.cookie_bar_browser()));
+                let mut inner = engine.lock();
+                let w = &mut inner.win;
+                let slot = if dev_bar {
+                    &mut w.dev_bar_drag
+                } else if cookie_bar {
+                    &mut w.cookie_bar_drag
+                } else if self.kind == Kind::Sidebar {
+                    &mut w.sidebar_drag
                 } else {
-                    engine.lock().win.top_bar_drag = regions;
-                }
+                    &mut w.top_bar_drag
+                };
+                *slot = regions;
+                drop(inner);
                 engine.apply_drag_regions();
             });
         }

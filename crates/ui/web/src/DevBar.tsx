@@ -245,12 +245,12 @@ function DevName({ item, dev }: { item: TabItem; dev: DevState }) {
   return (
     <>
       {dev.waiting ? (
-        <span className="dev-name" role="status" title={t("developer.bar.waiting_hint")}>
+        <span className="dev-name no-drag" role="status" title={t("developer.bar.waiting_hint")}>
           <span className="dev-pulse" aria-hidden />
           <span className="truncate">{t("developer.bar.waiting", { address: dev.waiting })}</span>
         </span>
       ) : (
-        <span className="dev-name" title={dev.project ? t("developer.bar.serves", { project: dev.project, host: hostOf(item.url) }) : item.url}>
+        <span className="dev-name no-drag" title={dev.project ? t("developer.bar.serves", { project: dev.project, host: hostOf(item.url) }) : item.url}>
           <span className="truncate">{dev.project ?? hostOf(item.url)}</span>
         </span>
       )}
@@ -295,11 +295,11 @@ export function DevBar() {
   const above = topBarAbove(state) + (cookieBar ? COOKIE_BAR : 0);
   // With the sidebar hidden and no bar above, macOS' window buttons lie over the bar's left end.
   const buttons = IS_MAC && !state.sidebar_visible && !state.settings.appearance.top_bar && !cookieBar;
-  // With no bar above, this one is at the window's top: on Windows it has the window's buttons.
+  // With no bar above, this one is at the window's top: on Windows it has the window's buttons, and drags the window.
   const caption = IS_WINDOWS && !state.settings.appearance.top_bar && !cookieBar;
   return (
     <div
-      className="devbar"
+      className={caption ? "devbar titlebar-drag" : "devbar"}
       data-buttons={buttons || undefined}
       data-caption={caption || undefined}
       // Chromium does not tell which part of the window a press went to (`page_keyboard.rs`).

@@ -57,8 +57,13 @@ export function Empty() {
   }
   const stamp = look.empty_image;
   if (stamp != null) {
+    // The picture fills the page area below the strip, which keeps the frame's look.
     return (
-      <div className="h-full bg-cover bg-center" style={{ backgroundColor: state.chrome, backgroundImage: `url("${userImageUrl("empty", state.active_space, stamp)}")` }}>
+      <div className="relative h-full" style={frame}>
+        <div
+          className="absolute inset-x-0 bottom-0 bg-cover bg-center"
+          style={{ top: caption / zoom, backgroundColor: state.chrome, backgroundImage: `url("${userImageUrl("empty", state.active_space, stamp)}")` }}
+        />
         {close}
         {buttons}
       </div>
