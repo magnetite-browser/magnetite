@@ -1,11 +1,14 @@
 // The page behind the tabs (magnetite://ui/empty). Around the pages it is the
 // window's frame, with the effect of the current space's look and a shadow
 // under each page, and on Linux the dividers in the gaps between them
-// (PageDividers.tsx); while no tab is on screen it also shows the logo and
-// how to open a tab, or the space's own picture from Settings → Appearance.
+// (PageDividers.tsx); on Windows the strip above the pages with the window's
+// buttons (CaptionButtons.tsx); while no tab is on screen it also shows the
+// logo and how to open a tab, or the space's own picture from Settings →
+// Appearance.
 import { useEffect, useLayoutEffect, useState } from "react";
 import icon from "./assets/icon.png";
 import { userImageUrl, windowBackground } from "./backgrounds";
+import { CaptionButtons } from "./CaptionButtons";
 import { Close } from "./Icons";
 import { IS_MAC, applyAppearance, dockedSide, findTab, lookOf, onPageCards, send, subscribe, type PageCards, type SidebarSide, type UiState } from "./bridge";
 import { t } from "./i18n";
@@ -35,9 +38,12 @@ export function Empty() {
   // Outside macOS this page draws a web panel's close button while no page is there.
   const panel = !IS_MAC && state.web_panel ? findTab(state, state.web_panel) : null;
   const zoom = appearance.text_scale / 100;
+  // The strip at the top, above the page area, until the app says otherwise.
+  const caption = cards?.caption ?? 0;
   const close = panel && (
-    <PanelClose key={panel.id} id={panel.id} width={panel.panel_width} zoom={zoom} side={side} inset={cards?.inset ?? DEFAULT_INSET} />
+    <PanelClose key={panel.id} id={panel.id} width={panel.panel_width} zoom={zoom} side={side} inset={cards?.inset ?? DEFAULT_INSET} top={caption} />
   );
+  const buttons = caption > 0 && <CaptionButtons height={caption} />;
   // Pages lie over this one: only the gaps around them show, and their shadows.
   if (state.panes.length > 0 || state.peek) {
     return (
@@ -45,18 +51,25 @@ export function Empty() {
         {cards && <PageShadows at={cards} zoom={zoom} />}
         {cards && <PageDividers at={cards} zoom={zoom} />}
         {close}
+        {buttons}
       </div>
     );
   }
   const stamp = look.empty_image;
   if (stamp != null) {
-    return <div className="h-full bg-cover bg-center" style={{ backgroundColor: state.chrome, backgroundImage: `url("${userImageUrl("empty", state.active_space, stamp)}")` }}>{close}</div>;
+    return (
+      <div className="h-full bg-cover bg-center" style={{ backgroundColor: state.chrome, backgroundImage: `url("${userImageUrl("empty", state.active_space, stamp)}")` }}>
+        {close}
+        {buttons}
+      </div>
+    );
   }
   return (
     <div className="flex h-full select-none flex-col items-center justify-center gap-3.5" style={frame}>
       <img src={icon} width={72} height={72} alt="" draggable={false} />
       <div className="text-[15px] text-[var(--muted)]">{t("page.empty.hint", { keys: IS_MAC ? "⌘T" : "Ctrl+T" })}</div>
       {close}
+      {buttons}
     </div>
   );
 }
@@ -81,12 +94,13 @@ const shadowEdge = (gap: number, size: number, inset: number) =>
 
 /**
  * A shadow under each page, where the app laid the pages out (`at`), with
- * its edges held as `shadowEdge` says. Laid out in window points, so the
- * page's text size (`zoom`) is taken out again.
+ * its edges held as `shadowEdge` says: in the page area, below the strip
+ * with the window's buttons. Laid out in window points, so the page's text
+ * size (`zoom`) is taken out again.
  */
 function PageShadows({ at, zoom }: { at: PageCards; zoom: number }) {
   return (
-    <div className="page-shadows" style={{ zoom: 1 / zoom }}>
+    <div className="page-shadows" style={{ zoom: 1 / zoom, top: at.caption }}>
       {at.cards.map(([x, y, width, height], i) => (
         <div
           key={i}
@@ -119,9 +133,10 @@ const PANEL = { usual: 420, min: 280, rest: 80 };
  * lies over it; a page under that place has the same button in the same
  * place (`panel_close.rs`). Laid out in window points; lengths on this page
  * grow by `zoom`, its text size. The panel is at the edge of the sidebar's
- * `side`, `inset` points inside the page area's edges.
+ * `side`, `inset` points inside the page area's edges; the page area begins
+ * `top` points below this page's top (the strip with the window's buttons).
  */
-function PanelClose({ id, width, zoom, side, inset }: { id: string; width?: number; zoom: number; side: SidebarSide; inset: number }) {
+function PanelClose({ id, width, zoom, side, inset, top }: { id: string; width?: number; zoom: number; side: SidebarSide; inset: number; top: number }) {
   const [area, setArea] = useState(window.innerWidth);
   useEffect(() => {
     const measure = () => setArea(window.innerWidth);
@@ -134,7 +149,7 @@ function PanelClose({ id, width, zoom, side, inset }: { id: string; width?: numb
   return (
     <button
       className="panel-close"
-      style={{ ...(side === "left" ? { left: edge } : { right: edge }), top: (inset + CLOSE.margin) / zoom, width: CLOSE.size / zoom, height: CLOSE.size / zoom }}
+      style={{ ...(side === "left" ? { left: edge } : { right: edge }), top: (top + inset + CLOSE.margin) / zoom, width: CLOSE.size / zoom, height: CLOSE.size / zoom }}
       title={t("page.empty.close_panel")}
       aria-label={t("page.empty.close_panel")}
       onClick={() => send({ cmd: "toggle_web_panel", id })}

@@ -33,10 +33,6 @@
   "panel": {
     "close": "パネルを閉じる"
   },
-  "window_buttons": {
-    "minimize": "最小化",
-    "maximize": "最大化または元のサイズに戻す"
-  },
   "pip": {
     "back_to_tab": "タブに戻る",
     "minimize": "最小化",

@@ -1385,6 +1385,9 @@ pub(super) enum UiCommand {
     /// The short message the notification panel shows now, if any
     /// (`MagnetiteApp::panel_note`).
     PanelNote,
+    /// Where the pages lie over the page behind the tabs, and the strip
+    /// with the window's buttons above them (`Engine::page_cards`).
+    PageCards,
     /// The answer to permission prompt `id` (notification panel only).
     AnswerPermission {
         id: String,
@@ -3370,6 +3373,7 @@ impl MagnetiteApp {
             UiCommand::FindClose => engine.close_find(true),
             UiCommand::PermissionPrompts => return Ok(self.prompts_json()),
             UiCommand::PanelNote => return Ok(json!({ "note": self.panel_note_now() })),
+            UiCommand::PageCards => return Ok(engine.page_cards()),
             UiCommand::AnswerPermission { id, answer } => {
                 let Ok(id) = id.parse::<u64>() else {
                     return Ok(json!({ "ok": false }));

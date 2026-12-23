@@ -1,9 +1,10 @@
 //! What the page area shows behind the pages: our own page
 //! `magnetite://ui/empty`. A browser view filling the frame's content panel,
 //! always shown: around the pages it is the window's frame (with the look of
-//! the space, and on Linux the dividers in the gaps, `page_dividers`), and
-//! while no page is on screen it shows the logo and how to open a tab, or
-//! the user's background. The page itself tells the two apart from the
+//! the space, and on Linux the dividers in the gaps, `page_dividers`), on
+//! Windows the strip above the pages with the window's buttons
+//! (`caption_height`), and while no page is on screen it shows the logo and
+//! how to open a tab, or the user's background. The page itself tells the two apart from the
 //! state it is sent, so the logo never flashes up between two tabs.
 
 use cef::*;
@@ -71,11 +72,24 @@ impl Engine {
     /// frame. A web panel with no page under it lies on the frame and has a
     /// shadow like them (outside macOS: there its window casts one of its own).
     /// On Linux the dividers in the gaps go along: the page draws them
-    /// (`page_dividers`).
+    /// (`page_dividers`). `caption`: the height of the strip with the
+    /// window's buttons at the page's top, above the panel, which the page
+    /// draws too (`caption_height`).
     pub(crate) fn update_page_shadows(&self) {
         let Some(frame) = self.empty_browser().and_then(|b| b.main_frame()) else {
             return;
         };
+        let at = self.page_cards();
+        self.eval_in_ui(
+            &frame,
+            &format!("window.__magnetite && window.__magnetite.pageCards({at})"),
+        );
+    }
+
+    /// What `update_page_shadows` tells the empty page of the current
+    /// window. The page also asks for it once it runs (`page_cards` in
+    /// bridge.ts): a word sent while it was still loading went nowhere.
+    pub fn page_cards(&self) -> serde_json::Value {
         // Its own statement: it locks too.
         let panel = self.content_panel_in_screen();
         let windows: Vec<Window> = {
@@ -116,17 +130,15 @@ impl Engine {
         } else {
             Vec::new()
         };
-        let at = serde_json::json!({
+        let caption = Self::caption_height(&self.lock());
+        serde_json::json!({
             "width": panel.width,
             "height": panel.height,
             "inset": self.content_inset(),
+            "caption": caption,
             "cards": cards,
             "dividers": dividers,
-        });
-        self.eval_in_ui(
-            &frame,
-            &format!("window.__magnetite && window.__magnetite.pageCards({at})"),
-        );
+        })
     }
 }
 

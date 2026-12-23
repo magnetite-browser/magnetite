@@ -955,6 +955,7 @@ export type Command =
   | { cmd: "find_close" }
   | { cmd: "permission_prompts" }
   | { cmd: "panel_note" }
+  | { cmd: "page_cards" }
   | { cmd: "answer_permission"; id: string; answer: PromptAnswer }
   | { cmd: "sidebar_width"; width: number; done?: boolean }
   | { cmd: "web_panel_width"; width: number | null; done?: boolean }
@@ -1144,6 +1145,7 @@ interface Replies {
   downloads: { items: DownloadEntry[] };
   permission_prompts: { items: PermissionPrompt[] };
   panel_note: { note: PanelNote | null };
+  page_cards: PageCards;
   update_status: UpdateInfo;
   check_updates: UpdateInfo;
   import_sources: { sources: ImportSource[] };
@@ -1420,7 +1422,8 @@ const panelNotes = cached(() => send({ cmd: "panel_note" }).then((r) => r.note ?
 const panelBottoms = signal<boolean>();
 const captures = signal<CaptureEvent>();
 const records = signal();
-const pageCards = cached<PageCards>();
+// Asked for once the empty page runs: what the app sent while it loaded went nowhere.
+const pageCards = cached(() => send({ cmd: "page_cards" }));
 const menuPicks = signal<MenuPick>();
 const findResults = signal<FindResult>();
 const findFocuses = signal();
@@ -1489,13 +1492,16 @@ windowSize(window.outerWidth, window.outerHeight);
 /**
  * Where the pages lie over the empty page, in window points: the size of the
  * page area they were laid out in, how far inside its edges they stay (the
- * frame around the page; 0 without it), and each page's (and docked
- * DevTools') `[x, y, width, height]` in it.
+ * frame around the page; 0 without it), the height of the strip with the
+ * window's buttons above the page area on Windows (`caption_height`; 0
+ * without it), and each page's (and docked DevTools') `[x, y, width, height]`
+ * in the page area.
  */
 export interface PageCards {
   width: number;
   height: number;
   inset: number;
+  caption: number;
   cards: [x: number, y: number, width: number, height: number][];
   /** The dividers in the gaps between them, on Linux (`page_dividers`). */
   dividers: { at: [x: number, y: number, width: number, height: number]; key: PageDivider }[];

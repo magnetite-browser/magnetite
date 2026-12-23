@@ -552,8 +552,10 @@ Code: `crates/engine/src/tabshare.rs`, `tabshare_hook.js`;
 
 `Cmd+S` or the sidebar button hides the sidebar: the pages take the whole
 window and the keyboard. `Cmd+S` shows it again. (On Windows the
-window's buttons are in a row above the pages at the top right, with or
-without the sidebar, unless the top bar is on, which has them.) While it is
+window's buttons are at the top right, on a strip above the pages in the
+look of the frame around them, with or without the sidebar. The top bar has
+them while it is on, and the cookie bar or the developer bar while one of
+them is at the window's top.) While it is
 hidden, moving the pointer to the window's edge on the sidebar's side slides
 the sidebar out over the pages, along the window's whole height, without
 taking the keyboard from the page. Where a page reaches that edge (no frame

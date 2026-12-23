@@ -70,13 +70,12 @@ pub(crate) struct FrameState {
     pub cookie_bar_browser: Option<Browser>,
     pub content_panel: Panel,
     pub sidebar_browser: Option<Browser>,
-    /// The hint in the content panel for a window without a page.
+    /// The page behind the tabs, filling the content panel: the frame
+    /// around the pages, the strip with the window's buttons above them
+    /// (`caption_height`), the hint in a window without a page.
     pub empty: Option<crate::empty::EmptyPage>,
-    /// The window's own buttons in a row at the top of the pages' column,
-    /// where the system draws none (`caption.rs`).
-    pub caption: Option<crate::caption::Caption>,
-    /// The colour `Engine::set_chrome_color` last gave the panels and the
-    /// caption; none before its first call on this frame.
+    /// The colour `Engine::set_chrome_color` last gave the panels; none
+    /// before its first call on this frame.
     pub chrome_painted: Option<u32>,
 }
 
@@ -253,6 +252,11 @@ impl Engine {
     pub const DEV_BAR_HEIGHT: i32 = 36;
     /// Height of the cookie bar (`magnetite://ui/cookiebar`).
     pub const COOKIE_BAR_HEIGHT: i32 = 36;
+    /// Height of the strip with the window's buttons above the pages
+    /// (`caption_height`), and the width of its buttons at the right end:
+    /// three of Windows' own size, 46 by 32 (`CaptionButtons.tsx`).
+    const CAPTION_HEIGHT: i32 = 32;
+    const CAPTION_BUTTONS_WIDTH: i32 = 3 * 46;
 
     /// Keep the current window's drag strip along the top of its page area,
     /// above the page windows (see `mac::set_grab_strip`).
@@ -453,15 +457,15 @@ impl Engine {
         regions.extend(sidebar.into_iter().map(below));
         regions.extend(top_bar);
         if caption > 0 {
-            // The row of our own window buttons, at the window's top above
-            // the pages: it drags the window, the buttons take clicks.
+            // The strip with the window's buttons above the pages: it drags
+            // the window, the buttons take clicks.
             let panel = self.content_panel_in_window();
             let row = Rect {
-                y: 0,
+                y: panel.y - caption,
                 height: caption,
                 ..panel
             };
-            let width = crate::caption::Caption::BUTTONS_WIDTH.min(row.width);
+            let width = Self::CAPTION_BUTTONS_WIDTH.min(row.width);
             let buttons = Rect {
                 x: row.x + row.width - width,
                 width,
@@ -509,8 +513,10 @@ impl Engine {
     }
 
     /// The content panel's place in the window: beside the sidebar, below
-    /// the top bar and the developer bar. Worked out from the window's size, not asked of the
-    /// panel: Chromium lays out the nested body lazily, so the panel can
+    /// the top bar, the cookie bar and the developer bar, and below the
+    /// strip with the window's buttons at the panel's own top
+    /// (`caption_height`). Worked out from the window's size, not asked of
+    /// the panel: Chromium lays out the nested body lazily, so the panel can
     /// still report where it was before a change.
     fn content_panel_in_window(&self) -> Rect {
         let inner = self.lock();
@@ -551,33 +557,22 @@ impl Engine {
         }
     }
 
-    /// The height of the row of our own window buttons above the current
-    /// window's pages (`caption.rs`), 0 without one: a full screen window
-    /// has none, and the top bar has the buttons itself, also while it
-    /// hides itself.
-    fn caption_height(inner: &crate::engine::Inner) -> i32 {
-        let row = (inner.win.frame.as_ref())
-            .is_some_and(|f| f.caption.is_some() && f.window.is_fullscreen() == 0);
-        if row && !inner.top_bar_visible {
-            crate::caption::Caption::HEIGHT
+    /// The height of the strip with the window's buttons (minimise,
+    /// maximise, close) at the top of the current window's content panel,
+    /// above the pages, 0 without one. Only Windows draws none into the
+    /// frameless window. The page behind the tabs draws them, on the frame
+    /// with the space's look, so the strip is all of a piece with it
+    /// (`CaptionButtons.tsx`). A full screen window has none, and a bar
+    /// at the window's top has the buttons itself: the top bar (also while
+    /// it hides itself), the cookie bar or the developer bar.
+    pub(crate) fn caption_height(inner: &crate::engine::Inner) -> i32 {
+        let bar =
+            inner.top_bar_visible || inner.win.dev_bar_visible || inner.win.cookie_bar_visible;
+        let fullscreen = (inner.win.frame.as_ref()).is_some_and(|f| f.window.is_fullscreen() != 0);
+        if cfg!(target_os = "windows") && !bar && !fullscreen {
+            Self::CAPTION_HEIGHT
         } else {
             0
-        }
-    }
-
-    /// The buttons' row follows the window: maximised or not, and whether
-    /// it shows at all (`caption_height`). The callers place the pages anew.
-    pub(crate) fn sync_caption(&self) {
-        // Not under the lock: a new layout asks the views' delegates,
-        // which ask the engine.
-        let frame = {
-            let inner = self.lock();
-            let shown = Self::caption_height(&inner) > 0;
-            (inner.win.frame.as_ref())
-                .and_then(|f| Some((f.window.clone(), f.caption.clone()?, shown)))
-        };
-        if let Some((window, caption, shown)) = frame {
-            caption.sync(window.is_maximized() != 0, shown);
         }
     }
 
@@ -641,8 +636,8 @@ impl Engine {
             }
             None => {}
         }
-        // The top bar has the window's buttons: our row above the pages goes.
-        self.sync_caption();
+        // The top bar has the window's buttons: the strip above the pages
+        // goes (`caption_height`).
         window.layout();
         self.reposition_contents();
         self.apply_drag_regions();
@@ -685,10 +680,8 @@ impl Engine {
                     PagesBar::Dev => f.dev_bar_view.clone(),
                     PagesBar::Cookies => f.cookie_bar_view.clone(),
                 };
-                // Below the row of the window's buttons, if there is one,
-                // and the developer bar below the cookie bar.
-                let above = i32::from(f.caption.is_some())
-                    + i32::from(bar == PagesBar::Dev && f.cookie_bar_view.is_some());
+                // The developer bar below the cookie bar.
+                let above = i32::from(bar == PagesBar::Dev && f.cookie_bar_view.is_some());
                 (f.window.clone(), f.pages_column.clone(), view, above)
             })
         };
@@ -1075,28 +1068,23 @@ impl Engine {
             crate::mini::colour_window(window);
             window.theme_changed();
         }
-        let (panels, caption) = {
+        let panels = {
             let mut inner = self.lock();
             match inner.win.frame.as_mut() {
                 Some(f) if f.chrome_painted == Some(argb) => return,
                 Some(f) => {
                     f.chrome_painted = Some(argb);
-                    let panels = [
+                    Some([
                         f.content_panel.clone(),
                         f.body.clone(),
                         f.pages_column.clone(),
-                    ];
-                    (Some(panels), f.caption.clone())
+                    ])
                 }
-                None => (None, None),
+                None => None,
             }
         };
         for panel in panels.into_iter().flatten() {
             panel.set_background_color(argb);
-        }
-        // Not under the lock: the buttons' callbacks read the colour.
-        if let Some(caption) = caption {
-            caption.set_background(argb);
         }
         // A page window's own frame shows at its corners; the line around
         // the floating sidebar and mini windows goes with light or dark.
@@ -1210,6 +1198,10 @@ impl Engine {
             // The panel moved or changed its width: its grip and button
             // follow.
             self.show_dividers();
+        } else {
+            // Also with no page on screen: the strip with the window's
+            // buttons may have come or gone (`caption_height`).
+            self.update_page_shadows();
         }
         self.sync_panel_close();
         self.update_grab_strip();
@@ -1388,9 +1380,8 @@ wrap_window_delegate! {
             )
             .expect("sidebar view");
 
-            // Beside the sidebar, top to bottom: the row of our own window
-            // buttons where the system draws none, the developer bar (added
-            // when it first shows), the content panel.
+            // Beside the sidebar, top to bottom: the cookie bar and the
+            // developer bar (added when they first show), the content panel.
             let mut pd = BodyPanelDelegate::new();
             let pages = panel_create(Some(&mut pd)).expect("pages column");
             pages.set_background_color(chrome);
@@ -1401,14 +1392,6 @@ wrap_window_delegate! {
                     ..Default::default()
                 }))
                 .expect("box layout");
-            let caption = if crate::caption::Caption::wanted() {
-                crate::caption::Caption::new(self.win)
-            } else {
-                None
-            };
-            if let Some(caption) = &caption {
-                pages.add_child_view(Some(&mut caption.view()));
-            }
             let mut cv = View::from(&content);
             pages.add_child_view(Some(&mut cv));
             pages_layout.set_flex_for_view(Some(&mut cv), 1);
@@ -1465,7 +1448,6 @@ wrap_window_delegate! {
                 cookie_bar_view: None,
                 cookie_bar_browser: None,
                 empty,
-                caption,
                 content_panel: content,
                 sidebar_browser,
                 chrome_painted: None,
@@ -1511,7 +1493,6 @@ wrap_window_delegate! {
                         b.width, b.height
                     ));
                 }
-                engine.sync_caption();
                 engine.reposition_contents();
                 engine.apply_drag_regions();
                 engine.update_edge_zone();
@@ -1536,16 +1517,16 @@ wrap_window_delegate! {
             }
         }
 
-        // Entering or leaving full screen takes or brings back the row of
-        // our own window buttons above the pages, and the frame around
-        // the pages where it shows only outside full screen. A page the
-        // window went into full screen for leaves it with the window.
+        // Entering or leaving full screen takes or brings back the strip
+        // with our own window buttons above the pages (`caption_height`),
+        // and the frame around the pages where it shows only outside full
+        // screen. A page the window went into full screen for leaves it
+        // with the window.
         fn on_window_fullscreen_transition(&self, _window: Option<&mut Window>, is_completed: ::std::os::raw::c_int) {
             if is_completed != 0 {
                 let engine = Engine::global();
                 engine.in_window(self.win, || {
                     engine.frame_fullscreen_changed();
-                    engine.sync_caption();
                     engine.apply_page_frame();
                 });
             }

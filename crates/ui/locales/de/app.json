@@ -33,10 +33,6 @@
   "panel": {
     "close": "Panel schließen"
   },
-  "window_buttons": {
-    "minimize": "Minimieren",
-    "maximize": "Maximieren oder wiederherstellen"
-  },
   "pip": {
     "back_to_tab": "Zurück zum Tab",
     "minimize": "Minimieren",

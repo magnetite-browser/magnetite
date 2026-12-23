@@ -142,8 +142,11 @@ It asks whether to install for all users (the default: administrator rights,
 `/VERYSILENT` with `/ALLUSERS` or `/CURRENTUSER`, and `/DIR=<folder>`.
 
 Windows builds start, show pages and pass the tests. The window's buttons
-(minimise, maximise, close) are at the top right, in a row above the page
-area (`crates/engine/src/caption.rs`), or in the top bar when that is on.
+(minimise, maximise, close) are at the top right: on a strip above the page
+area that the page behind the tabs draws with the frame's look
+(`crates/ui/web/src/CaptionButtons.tsx`), at the end of the cookie bar or
+the developer bar while one of them is at the window's top, or in the top
+bar when that is on.
 Still missing there: a signature for
 `magnetite.exe` and the installer, and what the specs list as macOS only.
 

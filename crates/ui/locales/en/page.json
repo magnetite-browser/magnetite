@@ -16,6 +16,10 @@
   "history_menu": {
     "show_all": "Show full history"
   },
+  "window_buttons": {
+    "minimize": "Minimize",
+    "maximize": "Maximize or restore"
+  },
   "site_state": {
     "camera_and_microphone": "Using camera and microphone",
     "camera": "Using the camera",

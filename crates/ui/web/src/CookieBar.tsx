@@ -7,8 +7,9 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { windowBackground } from "./backgrounds";
 import { t } from "./i18n";
+import { CaptionButtons } from "./CaptionButtons";
 import { Close, CookieIcon } from "./Icons";
-import { IS_LINUX, IS_MAC, applyAppearance, dockedSide, findTab, lookOf, send, subscribe, type UiState } from "./bridge";
+import { IS_LINUX, IS_MAC, IS_WINDOWS, applyAppearance, dockedSide, findTab, lookOf, send, subscribe, type UiState } from "./bridge";
 
 /** Height of the top bar and of this bar, as the engine has them (`TOP_BAR_HEIGHT`, `COOKIE_BAR_HEIGHT`). */
 const TOP_BAR = 42;
@@ -43,10 +44,13 @@ export function CookieBar() {
   const look = lookOf(state.settings.appearance, state.active_space);
   // With the sidebar hidden and no top bar, macOS' window buttons lie over the bar's left end.
   const buttons = IS_MAC && !state.sidebar_visible && !state.settings.appearance.top_bar;
+  // Without the top bar this bar is at the window's top: on Windows it has the window's buttons.
+  const caption = IS_WINDOWS && !state.settings.appearance.top_bar;
   return (
     <div
       className="cookiebar"
       data-buttons={buttons || undefined}
+      data-caption={caption || undefined}
       // Chromium does not tell which part of the window a press went to (`page_keyboard.rs`).
       onPointerDownCapture={() => IS_LINUX && send({ cmd: "bar_pressed" })}
       style={{ ["--above" as string]: `calc(-${topBarAbove(state)}px / var(--zoom, 1))`, ...windowBackground("cookiebar", state.chrome, state.active_space, look, dockedSide(state.settings.appearance), space?.accent) }}
@@ -63,6 +67,7 @@ export function CookieBar() {
           </button>
         </div>
       )}
+      {caption && <CaptionButtons height={COOKIE_BAR} />}
     </div>
   );
 }

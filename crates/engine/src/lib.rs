@@ -22,7 +22,6 @@ mod applink;
 mod autofill;
 mod blocker;
 mod bootstrap;
-mod caption;
 mod capture;
 mod cef_app;
 mod client;

@@ -6,6 +6,7 @@
 // They sit in a bar of their own across the top of the page area (`DevBar`).
 import { useEffect, useLayoutEffect, useState } from "react";
 import { windowBackground } from "./backgrounds";
+import { CaptionButtons } from "./CaptionButtons";
 import { COOKIE_BAR, cookieOffer, topBarAbove } from "./CookieBar";
 import { t } from "./i18n";
 import { record } from "./recorder";
@@ -13,7 +14,7 @@ import { useDismiss } from "./dismiss";
 import { CaptureSetIcon, Check, ClearDataIcon, ConsoleIcon, EmulateIcon, PickerIcon, RecordIcon, RequestsIcon, Reset, ResponsiveIcon, StopIcon, TimezoneIcon } from "./Icons";
 import { Switch } from "./settings/fields";
 import { keysHint } from "./settings/shortcutKeys";
-import { IS_LINUX, IS_MAC, accentCss, applyAppearance, dockedSide, findTab, hostOf, lookOf, onRecord, send, subscribe, type DevState, type Emulation, type TabItem, type TopBarPopupKind, type UiState } from "./bridge";
+import { IS_LINUX, IS_MAC, IS_WINDOWS, accentCss, applyAppearance, dockedSide, findTab, hostOf, lookOf, onRecord, send, subscribe, type DevState, type Emulation, type TabItem, type TopBarPopupKind, type UiState } from "./bridge";
 
 /** The time zones offered, west to east; any other is set from the command bar. */
 export const TIMEZONES: [zone: string, place: string][] = [
@@ -257,6 +258,9 @@ function DevName({ item, dev }: { item: TabItem; dev: DevState }) {
   );
 }
 
+/** Height of this bar, as the engine has it (`DEV_BAR_HEIGHT`). */
+const DEV_BAR = 36;
+
 /** The sizes of the bar's pop-ups, in points. */
 const POPUP = { emulate: { width: 300, height: 330 }, timezone: { width: 280, height: 470 } } as const;
 
@@ -291,10 +295,13 @@ export function DevBar() {
   const above = topBarAbove(state) + (cookieBar ? COOKIE_BAR : 0);
   // With the sidebar hidden and no bar above, macOS' window buttons lie over the bar's left end.
   const buttons = IS_MAC && !state.sidebar_visible && !state.settings.appearance.top_bar && !cookieBar;
+  // With no bar above, this one is at the window's top: on Windows it has the window's buttons.
+  const caption = IS_WINDOWS && !state.settings.appearance.top_bar && !cookieBar;
   return (
     <div
       className="devbar"
       data-buttons={buttons || undefined}
+      data-caption={caption || undefined}
       // Chromium does not tell which part of the window a press went to (`page_keyboard.rs`).
       onPointerDownCapture={() => IS_LINUX && send({ cmd: "bar_pressed" })}
       style={{ ["--space" as string]: accentCss(space?.accent), ["--bg" as string]: state.chrome, ["--above" as string]: `calc(-${above}px / var(--zoom, 1))`, ...windowBackground("devbar", state.chrome, state.active_space, look, dockedSide(state.settings.appearance), space?.accent) }}
@@ -306,6 +313,7 @@ export function DevBar() {
           <DevTools state={state} dev={dev} clears={dev.clears} onPanel={onPanel} />
         </div>
       )}
+      {caption && <CaptionButtons height={DEV_BAR} />}
     </div>
   );
 }
