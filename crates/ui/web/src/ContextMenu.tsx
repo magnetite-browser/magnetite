@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { pageZoom, send } from "./bridge";
+import { IS_MAC, pageZoom, send } from "./bridge";
 import { byName } from "./byName";
 import { Back, Check, Forward } from "./Icons";
 
@@ -26,6 +26,8 @@ type Action = Row & {
   /** One of several to choose from: a dot on the one chosen. */
   selected?: boolean;
   onClick: () => void;
+  /** What a middle click or Cmd+click (Ctrl+click outside macOS) does, where it does something of its own (opens the row's page in a new tab). */
+  onMiddleClick?: () => void;
   /** Has nothing to do right now: greyed out, not picked, and `title` says why. */
   disabled?: boolean;
   danger?: boolean;
@@ -174,6 +176,13 @@ export function ContextMenu({ x, y, items, onClose, takeFocus = false }: { x: nu
     it.onClick();
     onClose();
   };
+  /** A middle click or Cmd+click on row `p`: what it does for one, if anything. */
+  const pickMiddle = (p: Place) => {
+    const it = itemAt(p);
+    if (!it || it.separator || "items" in it || it.disabled || !it.onMiddleClick) return;
+    it.onMiddleClick();
+    onClose();
+  };
 
   // The newest of what the keys act on: the listener stays the same one.
   const filtering = !!filter;
@@ -300,7 +309,10 @@ export function ContextMenu({ x, y, items, onClose, takeFocus = false }: { x: nu
         title={it.title ?? (it.tag ? `${it.label} · ${it.tag}` : it.label)}
         data-danger={it.danger || undefined}
         aria-disabled={it.disabled || undefined}
-        onClick={() => pick(p)}
+        onClick={(e) => ((IS_MAC ? e.metaKey : e.ctrlKey) && it.onMiddleClick ? pickMiddle(p) : pick(p))}
+        // A middle press does nothing else: on Windows it would start Chromium's autoscroll in a menu that scrolls, which swallows the click.
+        onMouseDown={(e) => e.button === 1 && e.preventDefault()}
+        onAuxClick={(e) => e.button === 1 && pickMiddle(p)}
       >
         {marks && <span className="mark" aria-hidden>{it.checked ? <Check width={13} height={13} /> : it.selected ? <span className="chosen" /> : null}</span>}
         {it.icon && <span className="icon">{it.icon}</span>}

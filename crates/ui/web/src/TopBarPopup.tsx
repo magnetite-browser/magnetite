@@ -1,8 +1,8 @@
 // The top bar's pop-ups (magnetite://ui/popup?kind=…): the site panel, the
 // copy menu, an extension's menu, the list of extensions without an icon and the developer tools' panels, each in a window just below the top bar,
-// which is too short to hold them; and the slim sidebar's menus (kind
-// "menu", `menuWindow.tsx`) at the pointer. Closes on Esc, on a pick or when
-// it loses the keyboard.
+// which is too short to hold them; and the menus of the slim sidebar and of
+// the top bar's back and forward (kind "menu", `menuWindow.tsx`). Closes on
+// Esc, on a pick or when it loses the keyboard.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ContextMenu, type MenuItem, type MenuLeaf } from "./ContextMenu";
 import { EmulationPanel, TimezonePanel } from "./DevBar";
@@ -22,11 +22,13 @@ const COPY_ITEMS: MenuItem[] = [
   { label: t("page.copy_menu.markdown"), onClick: copy("markdown") },
 ];
 
-/** The rows of the slim sidebar's menu, each picked by sending its place back. */
+/** The rows of a menu sent to the menu window, each picked by sending its place back (with `middle` for a middle click). */
 function menuItems({ token, rows }: MenuData): MenuItem[] {
-  const pick = (path: number[]) => () => void send({ cmd: "menu_pick", token, path });
+  const pick = (path: number[], middle?: true) => () => void send({ cmd: "menu_pick", token, path, middle });
   const leaf = (r: MenuRowData, path: number[]): MenuLeaf =>
-    r.separator ? { separator: true } : { ...shown(r), tag: r.tag, checked: r.checked, selected: r.selected, disabled: r.disabled, danger: r.danger, confirm: r.confirm, onClick: pick(path) };
+    r.separator
+      ? { separator: true }
+      : { ...shown(r), tag: r.tag, checked: r.checked, selected: r.selected, disabled: r.disabled, danger: r.danger, confirm: r.confirm, onClick: pick(path), onMiddleClick: r.middle ? pick(path, true) : undefined };
   return rows.map((r, top) => (r.items ? { ...shown(r), items: r.items.map((s, sub) => leaf(s, [top, sub])), filter: r.filter } : leaf(r, [top])));
 }
 

@@ -12,6 +12,9 @@ import { PeekProfile, WindowButtons } from "./App";
 import { useFloatLeaving } from "./floating";
 import { AddressRow } from "./AddressRow";
 import { record } from "./recorder";
+import { openHistoryMenu } from "./historyMenu";
+import { openMenuWindow } from "./menuWindow";
+import type { MenuItem } from "./ContextMenu";
 import { Back, Close, Forward, Maximize, Minus, Reload, SidebarIcon, SplitIcon } from "./Icons";
 import { PinnedExtensions, SLOT } from "./PinnedExtensions";
 import { windowBackground } from "./backgrounds";
@@ -93,6 +96,10 @@ function dragWindow(e: React.PointerEvent) {
 
 /** The least the address keeps beside pinned extensions, in points. */
 const ADDRESS_MIN = 240;
+
+/** Back's and forward's menus open in a window of their own: the bar is too short to hold one. */
+const openInWindow = (x: number, y: number, items: MenuItem[]) => openMenuWindow(x, y, items, true);
+
 /** What the bar holds besides the address and the extensions: the room for
  * the traffic lights (or the left padding), four buttons, the two gaps, the
  * right padding and, outside macOS, the three window buttons. */
@@ -151,8 +158,8 @@ export function TopBar() {
       <div className={`flex shrink-0 items-center gap-0.5 ${IS_MAC && !FLOAT ? "pl-[86px]" : "pl-2"}`}>
         {FLOAT && IS_MAC && <WindowButtons hide={hideFloat} />}
         <button className="ib no-drag" onClick={() => send({ cmd: "toggle_sidebar" })} title={`${state.sidebar_visible ? t("page.top_bar.hide_sidebar") : t("page.top_bar.show_sidebar")}${keysHint(state.keys, "toggle_sidebar")}`}><SidebarIcon /></button>
-        <button className="ib no-drag" disabled={!frontRt?.can_go_back} onClick={() => send({ cmd: "go_back" })} onAuxClick={(e) => e.button === 1 && send({ cmd: "open_history_tab", step: -1 })} title={t("page.top_bar.back", { keys: keyLabel("⌘[", "Alt+←") })}><Back /></button>
-        <button className="ib no-drag" disabled={!frontRt?.can_go_forward} onClick={() => send({ cmd: "go_forward" })} onAuxClick={(e) => e.button === 1 && send({ cmd: "open_history_tab", step: 1 })} title={t("page.top_bar.forward", { keys: keyLabel("⌘]", "Alt+→") })}><Forward /></button>
+        <button className="ib no-drag" disabled={!frontRt?.can_go_back} onClick={() => send({ cmd: "go_back" })} onAuxClick={(e) => e.button === 1 && send({ cmd: "open_history_tab", step: -1 })} onContextMenu={(e) => openHistoryMenu(e, false, openInWindow)} title={t("page.top_bar.back", { keys: keyLabel("⌘[", "Alt+←") })}><Back /></button>
+        <button className="ib no-drag" disabled={!frontRt?.can_go_forward} onClick={() => send({ cmd: "go_forward" })} onAuxClick={(e) => e.button === 1 && send({ cmd: "open_history_tab", step: 1 })} onContextMenu={(e) => openHistoryMenu(e, true, openInWindow)} title={t("page.top_bar.forward", { keys: keyLabel("⌘]", "Alt+→") })}><Forward /></button>
         <button className="ib no-drag" disabled={!activeItem && !state.peek} onClick={() => send({ cmd: "reload" })} onAuxClick={(e) => e.button === 1 && send({ cmd: "open_history_tab", step: 0 })} title={t("page.top_bar.reload", { keys: keyLabel("⌘R") })}><Reload /></button>
       </div>
 

@@ -13,6 +13,9 @@
     "minimize": "最小化",
     "maximize": "最大化"
   },
+  "history_menu": {
+    "show_all": "すべての履歴を表示"
+  },
   "site_state": {
     "camera_and_microphone": "カメラとマイクを使用中",
     "camera": "カメラを使用中",

@@ -1335,10 +1335,11 @@ impl MagnetiteApp {
         Some(tab)
     }
 
-    /// Middle click on back, reload or forward: the page `step` entries
-    /// away in the history of the page in front (`-1` back, `0` the page
-    /// itself, `1` forward) opens in a new tab of its profile, as a page's
-    /// link opened in a new tab does (Settings → Links).
+    /// Middle click on back, reload or forward, or a middle click or
+    /// `Cmd`+click on an entry of their menus: the page `step` entries away in the history of the page in
+    /// front (negative back, `0` the page itself, positive forward) opens in
+    /// a new tab of its profile, as a page's link opened in a new tab does
+    /// (Settings → Links).
     pub(super) fn open_history_tab(&self, engine: &Engine, step: i32) {
         let Some(c) = self.focused_content(None) else {
             return;

@@ -109,7 +109,7 @@ pub struct MagnetiteApp {
     /// The cameras and microphones the main UI page last reported.
     media_devices: Mutex<MediaDevices>,
     /// The menu the menu window shows (`UiCommand::MenuWindow`), as the
-    /// sidebar sent it.
+    /// sidebar or the top bar sent it.
     menu_window: Mutex<Value>,
     /// The last short message for the notification panel and when it was
     /// sent (`panel_note`).

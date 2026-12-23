@@ -70,6 +70,10 @@ pub(crate) mod backend {
     pub(crate) fn history_url(_: ContentId, _: i32) -> Option<String> {
         None
     }
+    pub(crate) fn history(_: ContentId) -> Vec<crate::events::HistoryEntry> {
+        Vec::new()
+    }
+    pub(crate) fn go_to(_: ContentId, _: i32) {}
     // The signature of the backends, which keep the path.
     #[allow(clippy::needless_pass_by_value)]
     pub(crate) fn fetch_icon(_: &str, _: std::path::PathBuf) {}

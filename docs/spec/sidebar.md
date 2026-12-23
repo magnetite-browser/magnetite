@@ -14,7 +14,12 @@ From top to bottom:
    (`extensions.md`), back, forward and reload. A middle click on back or
    forward opens the page it would go to in a new tab, and on reload the
    page itself; such a tab opens as a page's link opened in a new tab does
-   ("Tab rows"), in the page's profile. The top bar's buttons do the same.
+   ("Tab rows"), in the page's profile. A right click on back or forward
+   opens a menu below it: the pages of the history that way, nearest first
+   (twelve at most), and "Show full history", which opens the history view.
+   A click on a page goes there in one step, a middle click or `Cmd`+click
+   opens it in a new tab as above. A page without history that way opens no
+   menu. The top bar's buttons do the same.
 2. **Address row**: site controls, the host of the current page (one of
    Magnetite's own pages or an extension's page shows its title, as
    "Settings") and a

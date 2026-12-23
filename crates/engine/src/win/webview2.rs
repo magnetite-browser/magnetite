@@ -67,7 +67,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, HRESULT, HSTRING, Interface, PCWSTR, PWSTR, w};
 
 use crate::engine::Engine;
-use crate::events::ContentId;
+use crate::events::{ContentId, HistoryEntry};
 
 pub(crate) use super::icon_fetch::fetch_icon;
 
@@ -1785,6 +1785,15 @@ pub(crate) fn address_of(id: ContentId) -> Option<String> {
 pub(crate) fn history_url(id: ContentId, step: i32) -> Option<String> {
     (step == 0).then(|| address_of(id)).flatten()
 }
+
+/// Page `id`'s history: none, WebView2 lists it to no one, so back and
+/// forward have no menu.
+pub(crate) fn history(_: ContentId) -> Vec<HistoryEntry> {
+    Vec::new()
+}
+
+/// Go through page `id`'s history: never asked, as `history` lists nothing.
+pub(crate) fn go_to(_: ContentId, _: i32) {}
 
 #[cfg(test)]
 mod tests {

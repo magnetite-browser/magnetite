@@ -47,7 +47,7 @@ use objc2_web_kit::{
 };
 
 use crate::engine::Engine;
-use crate::events::ContentId;
+use crate::events::{ContentId, HistoryEntry};
 
 /// Whether this Mac can run pages in `WebKit` as Magnetite needs them: a data
 /// store per profile exists since macOS 14.
@@ -1236,6 +1236,50 @@ pub(crate) fn history_url(id: ContentId, step: i32) -> Option<String> {
     (unsafe { item.URL() }.absoluteString())
         .map(|s| s.to_string())
         .filter(|url| is_web_address(url))
+}
+
+/// Page `id`'s history, oldest first, the current entry included
+/// (`Engine::content_history`); entries that are no web address are left
+/// out.
+pub(crate) fn history(id: ContentId) -> Vec<HistoryEntry> {
+    let Some(view) = view_of(id) else {
+        return Vec::new();
+    };
+    // SAFETY: a live view, on the main thread.
+    let list = unsafe { view.backForwardList() };
+    // The item `step` entries from the current one; `None` past either end.
+    let item = |step: i32| {
+        let index = isize::try_from(step).ok()?;
+        // SAFETY: as above.
+        unsafe { list.itemAtIndex(index) }.map(|item| (step, item))
+    };
+    let mut items: Vec<_> = (1..).map_while(|n: i32| item(-n)).collect();
+    items.reverse();
+    items.extend(item(0));
+    items.extend((1..).map_while(item));
+    (items.into_iter())
+        .filter_map(|(step, item)| {
+            // SAFETY: as above.
+            let (url, title) = unsafe { (item.URL(), item.title()) };
+            let url = url.absoluteString()?.to_string();
+            let title = title.map(|t| t.to_string()).unwrap_or_default();
+            is_web_address(&url).then_some(HistoryEntry { step, url, title })
+        })
+        .collect()
+}
+
+/// Go `step` entries through page `id`'s history at once (negative: back);
+/// nothing for an entry it does not have.
+pub(crate) fn go_to(id: ContentId, step: i32) {
+    let (Some(view), Ok(index)) = (view_of(id), isize::try_from(step)) else {
+        return;
+    };
+    // SAFETY: a live view, on the main thread; the item is one of its list.
+    unsafe {
+        if let Some(item) = view.backForwardList().itemAtIndex(index) {
+            view.goToBackForwardListItem(&item);
+        }
+    }
 }
 
 /// Seconds a load past the cache may wait: `NSURLRequest`'s default.

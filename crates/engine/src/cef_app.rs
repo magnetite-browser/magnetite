@@ -235,6 +235,19 @@ pub(crate) fn can_order_tabs() -> bool {
         .get_or_init(|| cef_patches().is_some_and(|patches| lists_patch(&patches, TAB_ORDER_PATCH)))
 }
 
+/// The patch to CEF that lets the client go to any entry of a page's
+/// history in one step (Magnetite's CEF).
+const HISTORY_OFFSET_PATCH: &str = "history-offset.patch";
+
+/// Whether the CEF in use goes several entries through a page's history at
+/// once (`HISTORY_OFFSET_PATCH`, `Engine::content_go_to`).
+pub(crate) fn can_go_to_offset() -> bool {
+    static PATCHED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *PATCHED.get_or_init(|| {
+        cef_patches().is_some_and(|patches| lists_patch(&patches, HISTORY_OFFSET_PATCH))
+    })
+}
+
 /// The platform Chromium runs on when the command line names none: Wayland
 /// in a Wayland session if the CEF in use can do child windows there, else
 /// X11 wherever an X server is (in a Wayland session: `XWayland`). `None`

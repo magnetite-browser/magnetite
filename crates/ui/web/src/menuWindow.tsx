@@ -1,8 +1,8 @@
-// The slim sidebar's menus (Settings → Appearance → "Slim sidebar"): its
-// page is too narrow to hold one, so a menu opens in a window of its own at
-// the pointer (`TopBarPopup.tsx`, kind "menu"). That window gets the rows as
-// data; a pick comes back as the row's place and runs here, where the menu
-// was made.
+// The slim sidebar's menus (Settings → Appearance → "Slim sidebar"), whose
+// page is too narrow to hold one, and the top bar's (back's and forward's),
+// whose page is too short: a menu opens in a window of its own
+// (`TopBarPopup.tsx`, kind "menu"). That window gets the rows as data; a
+// pick comes back as the row's place and runs here, where the menu was made.
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
@@ -13,8 +13,8 @@ import { onMenuPick, pageZoom, send, type MenuRowData } from "./bridge";
 let shown: { token: string; items: MenuItem[] } | null = null;
 let count = 0;
 
-/** Show `items` in the menu window, its top-left at (`x`, `y`) in this page. */
-export function openMenuWindow(x: number, y: number, items: MenuItem[]) {
+/** Show `items` in the menu window, its top-left at (`x`, `y`) in this page; `topBar`: this page is the top bar. */
+export function openMenuWindow(x: number, y: number, items: MenuItem[], topBar = false) {
   const token = `${Date.now()}-${++count}`;
   shown = { token, items };
   const zoom = pageZoom();
@@ -25,14 +25,17 @@ export function openMenuWindow(x: number, y: number, items: MenuItem[]) {
     y: Math.round(y * zoom),
     width: Math.round(menuWidth(items) * zoom),
     height: Math.round((8 + rowsHeight(items)) * zoom),
+    top_bar: topBar || undefined,
   });
 }
 
-onMenuPick(({ token, path: [top, sub] }) => {
+onMenuPick(({ token, path: [top, sub], middle }) => {
   if (shown?.token !== token || top === undefined) return;
   const row = shown.items[top];
   const leaf = sub === undefined ? row : row && "items" in row ? row.items[sub] : undefined;
-  if (leaf && !leaf.separator && "onClick" in leaf) leaf.onClick();
+  if (!leaf || leaf.separator || !("onClick" in leaf)) return;
+  if (middle) leaf.onMiddleClick?.();
+  else leaf.onClick();
 });
 
 function rowData(it: MenuItem): MenuRowData {
@@ -41,7 +44,7 @@ function rowData(it: MenuItem): MenuRowData {
   const icon = it.icon ? markup(it.icon) : undefined;
   if ("items" in it) return { label, icon, dot, title, hint, items: it.items.map(rowData), filter: it.filter };
   const { tag, checked, selected, disabled, danger, confirm } = it;
-  return { label, icon, dot, title, hint, tag, checked, selected, disabled, danger, confirm };
+  return { label, icon, dot, title, hint, tag, checked, selected, disabled, danger, confirm, middle: !!it.onMiddleClick || undefined };
 }
 
 /** `node` drawn once, as markup: the menu window draws it again from that. */

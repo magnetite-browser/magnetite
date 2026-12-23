@@ -12,7 +12,7 @@ use crate::client::{Kind, MagnetiteClient};
 use crate::engine::Engine;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use crate::events::DividerAction;
-use crate::events::{ContentId, EngineEvent, ExtensionTabPlace, OpenedBy};
+use crate::events::{ContentId, EngineEvent, ExtensionTabPlace, HistoryEntry, OpenedBy};
 
 pub(crate) struct ContentState {
     /// The window the page lives in: its frame is the page window's parent.
@@ -119,6 +119,11 @@ pub(crate) struct PendingTab {
 
 /// Space between split pages (and around docked `DevTools`).
 pub const SPLIT_GAP: i32 = 8;
+
+/// What Magnetite's CEF takes on a page's frame to go that many entries
+/// through the page's history at once: one int, negative for back
+/// (`history-offset` in magnetite-cef, `Engine::content_go_to`).
+const GO_TO_OFFSET_MESSAGE: &str = "magnetite.go-to-offset";
 
 pub(crate) fn bounds_of(r: &Rect) -> Bounds {
     Bounds {
@@ -1455,16 +1460,69 @@ impl Engine {
         if self.is_system_page(id) {
             return crate::system::backend::history_url(id, step);
         }
-        let host = self.content_browser(id)?.host()?;
+        (self.content_history(id).into_iter())
+            .find(|entry| entry.step == step)
+            .map(|entry| entry.url)
+    }
+    /// Page `id`'s history, oldest first, the current entry included: what
+    /// back's and forward's menus list. Only the entries next to the current
+    /// one where the engine cannot go further at once (`content_go_to`), none
+    /// where it does not tell (a system page on Windows).
+    pub fn content_history(&self, id: ContentId) -> Vec<HistoryEntry> {
+        if self.is_system_page(id) {
+            return crate::system::backend::history(id);
+        }
+        let Some(host) = self.content_browser(id).and_then(|b| b.host()) else {
+            return Vec::new();
+        };
         let seen = Arc::new(Mutex::new(Vec::new()));
         // CEF visits the entries before it returns: on the UI thread, where
         // this runs, it does not post the visit.
         let mut visitor = HistoryVisitor::new(seen.clone());
         host.navigation_entries(Some(&mut visitor), 0);
-        let entries = std::mem::take(&mut *seen.lock().ok()?);
-        let current = entries.iter().position(|(_, current)| *current)?;
-        let at = current.checked_add_signed(isize::try_from(step).ok()?)?;
-        entries.into_iter().nth(at).map(|(url, _)| url)
+        let entries = seen
+            .lock()
+            .map(|mut s| std::mem::take(&mut *s))
+            .unwrap_or_default();
+        let Some(current) = entries.iter().position(|(_, _, current)| *current) else {
+            return Vec::new();
+        };
+        let far = crate::cef_app::can_go_to_offset();
+        (entries.into_iter().enumerate())
+            .filter_map(|(at, (url, title, _))| {
+                let step = i32::try_from(at).ok()? - i32::try_from(current).ok()?;
+                (far || step.abs() <= 1).then_some(HistoryEntry { step, url, title })
+            })
+            .collect()
+    }
+    /// Go `step` entries through page `id`'s history at once (negative:
+    /// back), as a pick in back's or forward's menu does. Nothing happens
+    /// for an entry the history does not have.
+    pub fn content_go_to(&self, id: ContentId, step: i32) {
+        if self.is_system_page(id) {
+            crate::system::backend::go_to(id, step);
+            return;
+        }
+        let Some(browser) = self.content_browser(id) else {
+            return;
+        };
+        match step {
+            -1 => browser.go_back(),
+            1 => browser.go_forward(),
+            _ if crate::cef_app::can_go_to_offset() => {
+                let name = CefString::from(GO_TO_OFFSET_MESSAGE);
+                let (Some(frame), Some(mut msg)) =
+                    (browser.main_frame(), process_message_create(Some(&name)))
+                else {
+                    return;
+                };
+                if let Some(args) = msg.argument_list() {
+                    args.set_int(0, step);
+                }
+                frame.send_process_message(ProcessId::BROWSER, Some(&mut msg));
+            }
+            _ => {}
+        }
     }
     pub fn content_reload(&self, id: ContentId) {
         if self.is_system_page(id) {
@@ -2230,17 +2288,18 @@ wrap_panel_delegate! {
 }
 
 wrap_navigation_entry_visitor! {
-    // Collects a page's history, in order: each entry's address and
-    // whether it is the current one (`content_history_url`).
+    // Collects a page's history, in order: each entry's address, its title
+    // and whether it is the current one (`content_history`).
     struct HistoryVisitor {
-        seen: Arc<Mutex<Vec<(String, bool)>>>,
+        seen: Arc<Mutex<Vec<(String, String, bool)>>>,
     }
     impl NavigationEntryVisitor {
         fn visit(&self, entry: Option<&mut NavigationEntry>, current: ::std::os::raw::c_int, _index: ::std::os::raw::c_int, _total: ::std::os::raw::c_int) -> ::std::os::raw::c_int {
             let Some(entry) = entry else { return 1 };
             let url = CefString::from(&entry.url()).to_string();
+            let title = CefString::from(&entry.title()).to_string();
             if let Ok(mut seen) = self.seen.lock() {
-                seen.push((url, current != 0));
+                seen.push((url, title, current != 0));
             }
             1
         }
