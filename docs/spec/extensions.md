@@ -99,10 +99,11 @@ Settings.
   that page: a password manager fills it, a blocker's switch applies to its
   site.
 - The popup is a small window of its own. Its title row, a slim strip with
-  the extension's name on one line and a close button, shows above it
-  while the pointer is over it (on Wayland always) and moves it (not on
-  Linux). It stays open while the page, the app or another window is used,
-  and in front of its page's window, also when the page is clicked; other
+  the extension's name on one line and a close button, always shows above
+  it on macOS and Wayland, elsewhere while the pointer is over it, and
+  moves it (not on Linux). It stays open while the page, the app or another
+  window is used, and in front of its page's window, also when the page is
+  clicked; other
   windows and apps can still cover it (with X11 not while its page shows).
   It keeps its place on screen, also on another display: moving the page's
   window leaves it where it is (on Wayland it moves with it). Once moved by
@@ -355,8 +356,8 @@ Tried by hand:
 - A popup opens at a corner of its page, not next to the extension's icon
   in the sidebar or the top bar. With the top bar on, a click in the
   sidebar that slid out opens it at the right as well.
-- Popups as windows of their own were tried with one display only, on
-  macOS, Windows and Linux (X11 with Openbox and KWin, Wayland with sway).
+- Popups as windows of their own were tried with one display only on
+  Windows and Linux (X11 with Openbox and KWin, Wayland with sway).
   On Linux the title row does not move a popup. On Wayland a popup is part
   of its page's window and moves with it. With X11 popups stay in front of
   other programs' windows too while their page shows, and come back with
