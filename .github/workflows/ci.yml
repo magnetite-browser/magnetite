@@ -26,7 +26,16 @@ jobs:
         # Windows on arm64 too: a platform with packages and no machine of
         # ours to try it on.
         os: [macos-15, ubuntu-24.04, windows-latest, windows-11-arm]
-    runs-on: ${{ matrix.os }}
+    # Our own pull requests use our Mac, which has no queue: the repository
+    # variable MAC_RUNNER holds its label, and without it they run at GitHub.
+    # Forks and Dependabot always do (that code was not reviewed yet, and our
+    # Mac is not thrown away after a job), and so does main, on the older
+    # macOS that releases are built on.
+    runs-on: >-
+      ${{ matrix.os == 'macos-15'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
+      && vars.MAC_RUNNER || matrix.os }}
     # A stuck build must not run for GitHub's six hours.
     timeout-minutes: 90
     defaults:
@@ -40,7 +49,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # Not on our Mac: main's cache was built with another Xcode.
+      - if: runner.environment == 'github-hosted'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # The real build, CEF included (see scripts/test.sh).
       - run: scripts/test.sh fmt clippy test
       # Two devices syncing through the real server, which keeps its data in
