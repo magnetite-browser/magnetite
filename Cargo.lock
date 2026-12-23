@@ -4,9 +4,9 @@ version = 4
 
 [[package]]
 name = "adblock"
-version = "0.13.7"
+version = "0.13.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6c8c9cc951cbdcb3a8687dc2d604e8faa1cec36adadb119ff90ee005b594c7e3"
+checksum = "7c47865b694e97babb60ad988195b288b4db24810c9ee75891a4759ec15c4d4d"
 dependencies = [
  "addr",
  "arrayvec",
@@ -1956,9 +1956,9 @@ dependencies = [
 
 [[package]]
 name = "psl"
-version = "2.1.277"
+version = "2.1.281"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "26d6adf504f4ae2da997c9015536229c6e0904201488bc100e02891dc23ad520"
+checksum = "5bcf1e3d8eb325ab08fe8d234ee08fd869b5bee493cc7b8dee8b23554d7fa5db"
 dependencies = [
  "psl-types",
 ]
