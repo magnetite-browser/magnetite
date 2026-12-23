@@ -17,10 +17,10 @@ pub(crate) enum Glyph {
     Link,
     Check,
     /// Two arrows out to opposite corners: "open as tab", beside a peek.
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
     Expand,
     /// A frame cut in two halves: "open in split view", beside a peek.
-    #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+    #[cfg_attr(target_os = "macos", allow(dead_code))]
     Split,
     /// No strokes: on a disc (`image_on_disc`), a dot in the disc's colour.
     Dot,
@@ -94,7 +94,7 @@ impl Glyph {
     /// thinner, on a filled circle as wide as the picture.
     // The casts are of values kept between 0 and 255.
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-    fn pixels(self, size: u16, argb: u32, disc: Option<u32>) -> Vec<u8> {
+    pub(crate) fn pixels(self, size: u16, argb: u32, disc: Option<u32>) -> Vec<u8> {
         let scale = f32::from(size) / 24.0;
         let mut lines = self.lines();
         // On a disc the strokes are thinner and shrink towards the middle.

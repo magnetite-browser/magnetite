@@ -74,6 +74,8 @@ mod panel_close;
 mod panel_stack;
 #[cfg(target_os = "linux")]
 mod peek_backdrop;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+mod peek_buttons;
 mod pinning;
 #[cfg(target_os = "macos")]
 mod pip;

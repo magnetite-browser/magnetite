@@ -20,34 +20,15 @@ use cef::*;
 
 use crate::engine::Engine;
 use crate::events::{ContentId, EngineEvent, Shortcut};
-use crate::glyphs::Glyph;
 use crate::panel_close::SIZE;
+use crate::peek_buttons::{DISC, DISC_HOVERED, GAP, ICON, buttons};
 use magnetite_ui::t;
 
-/// Between the buttons, and between the column and the peek (as on macOS).
-const GAP: i32 = 8;
 /// Room around the disc inside a button: a button draws its picture
 /// within a border of its own.
 const PAD: i32 = 8;
-/// The icon, and the disc under it: plain, and under the pointer.
-const ICON: u32 = 0xE0FF_FFFF;
-const DISC: u32 = 0xF01F_1F1F;
-const DISC_HOVERED: u32 = 0xFF3C_3C3E;
 /// Over the windows behind the peek: black at 45 %, as on macOS and Windows.
 const DIM: u32 = 0x7300_0000;
-
-/// The buttons from the top: picture, label, what a press does.
-fn buttons() -> [(Glyph, &'static str, Shortcut); 3] {
-    [
-        (Glyph::Close, t!("app.peek.close"), Shortcut::ClosePeek),
-        (
-            Glyph::Expand,
-            t!("app.peek.open_as_tab"),
-            Shortcut::PeekToTab,
-        ),
-        (Glyph::Split, t!("app.peek.split"), Shortcut::PeekToSplit),
-    ]
-}
 
 /// Each window behind the peek with the part of it to dim, in its own
 /// coordinates.

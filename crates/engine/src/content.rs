@@ -811,8 +811,7 @@ impl Engine {
         view.request_focus();
     }
 
-    /// Dim the pages behind the open peek and, on macOS and Linux, show its
-    /// buttons beside it.
+    /// Dim the pages behind the open peek and show its buttons beside it.
     pub(crate) fn update_peek_backdrop(&self) {
         // Two statements: a guard taken inside a statement lives to its end,
         // and `frame_window` locks again.
@@ -833,6 +832,7 @@ impl Engine {
         );
         #[cfg(target_os = "windows")]
         crate::win::show_peek_backdrop(
+            self.current_window(),
             frame.window_handle(),
             window.window_handle(),
             // Windows places its windows in pixels.
@@ -872,7 +872,7 @@ impl Engine {
         }
         #[cfg(target_os = "windows")]
         if ended {
-            crate::win::hide_peek_backdrop();
+            crate::win::hide_peek_backdrop(self.current_window());
             // The web panel's grip, left out under the peek, is back.
             self.show_dividers();
         }
@@ -2166,7 +2166,7 @@ fn without_keyboard<R>(quiet: bool, f: impl FnOnce() -> R) -> R {
 
 /// 86% of the content area, centred.
 pub(crate) fn peek_rect(area: &Rect) -> Rect {
-    // Room on both sides for the peek's button column (mac::show_peek_backdrop).
+    // Room on both sides for the peek's button column.
     // In a narrow area it keeps half of it.
     let w = (area.width * 86 / 100)
         .min(area.width - 2 * 52)

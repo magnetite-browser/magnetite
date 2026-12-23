@@ -77,16 +77,14 @@ it as a tab, or put it beside the current tab in split view.
 | Keep as tab | `Cmd+O`, "Open as tab", "Keep" in the sidebar | A new Today tab of the active space, at the top or bottom as new tabs go (`sidebar.md`) |
 | Open in split view | The split button | A Today tab right of the current tab |
 
-- On macOS and Linux the buttons are a column of round buttons right of
-  the peek (under Wayland on a dark strip); on Windows they are in the
-  sidebar only.
-  The sidebar shows "Peek ·" and the page title in place of the address
-  field, with the same three actions. A peek that runs in another profile
-  than the active space's (a link from another app to the site of a
-  favorite with a profile of its own, a link from a tab of another
-  profile) names that profile after its title, in the profile's colour, as
-  a tab's row does (`sidebar.md`, "Tab rows"); an isolated profile is not
-  named. The top bar's peek row does the same.
+- The buttons are a column of round buttons right of the peek (under
+  Wayland on a dark strip). The sidebar shows "Peek ·" and the page title
+  in place of the address field, with the same three actions. A peek that
+  runs in another profile than the active space's (a link from another app
+  to the site of a favorite with a profile of its own, a link from a tab of
+  another profile) names that profile after its title, in the profile's
+  colour, as a tab's row does (`sidebar.md`, "Tab rows"); an isolated
+  profile is not named. The top bar's peek row does the same.
 - `Esc` and `Cmd+O` count while the keyboard is in the peek.
 - A kept page reuses the peek's window, so it does not reload, and the tab
   knows at once what the page was doing: its history, what it plays, its
@@ -128,4 +126,5 @@ Code: `crates/app/src/app/peek.rs` (`open_peek`, `keep_peek`),
 `events.rs` (the `OpenUrlRequested` handler), `crates/engine/src/client.rs` (site lock,
 popups), `content.rs` (`show_peek`, `peek_rect`), `keys.rs`
 (`peek_shortcut`), `mac/chrome.rs` (backdrop and buttons; on Linux
-`peek_backdrop.rs`), `crates/ui/web/src/App.tsx` (the sidebar's peek row).
+`peek_backdrop.rs`, on Windows `win/peek.rs`), `crates/ui/web/src/App.tsx`
+(the sidebar's peek row).
