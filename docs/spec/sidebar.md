@@ -556,8 +556,9 @@ window's buttons are at the top right, on a strip above the pages in the
 look of the frame around them, with or without the sidebar. The top bar has
 them while it is on, and the cookie bar or the developer bar while one of
 them is at the window's top. The strip drags the window, and so does such a
-bar where it has nothing to click.) While it is hidden, moving the pointer to the window's edge on the sidebar's side slides
-the sidebar out over the pages, along the window's whole height, without
+bar where it has nothing to click.) While it is hidden, moving the pointer
+to the window's edge on the sidebar's side slides the sidebar out over the
+pages, along the window's whole height, without
 taking the keyboard from the page. Where a page reaches that edge (no frame
 around the page) the strip that reacts is 3 points wide instead of 8, so the
 page's own edge, its scrollbar on the right, stays in reach. Settings →

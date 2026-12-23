@@ -439,10 +439,12 @@ impl Engine {
             } else {
                 Vec::new()
             };
-            // Each bar's zones, and how far it is below the first bar.
+            // Each bar's zones, with how far the bar is below the top of the
+            // bars and how high it is.
             let mut bars = Vec::new();
             if inner.win.cookie_bar_visible {
-                bars.extend(inner.win.cookie_bar_drag.iter().map(|r| (r.clone(), 0)));
+                let at = (0, Self::COOKIE_BAR_HEIGHT);
+                bars.extend(inner.win.cookie_bar_drag.iter().map(|r| (r.clone(), at)));
             }
             if inner.win.dev_bar_visible {
                 let below = if inner.win.cookie_bar_visible {
@@ -450,7 +452,8 @@ impl Engine {
                 } else {
                     0
                 };
-                bars.extend(inner.win.dev_bar_drag.iter().map(|r| (r.clone(), below)));
+                let at = (below, Self::DEV_BAR_HEIGHT);
+                bars.extend(inner.win.dev_bar_drag.iter().map(|r| (r.clone(), at)));
             }
             let sidebar_x = match inner.sidebar_side {
                 SidebarSide::Left => 0,
@@ -473,13 +476,19 @@ impl Engine {
         regions.extend(sidebar.into_iter().map(below));
         regions.extend(top_bar);
         // The bars report bounds within themselves: across the page area,
-        // below the top bar, the cookie bar above the developer bar.
+        // below the top bar, the cookie bar above the developer bar. Cut to
+        // the bar: with a larger text size its buttons reach below it, over
+        // the gap above the pages, which drags.
         let panel_x = self.content_panel_in_window().x;
-        regions.extend(bars.into_iter().map(|(mut r, below)| {
+        let bars = bars.into_iter().filter_map(|(mut r, (below, height))| {
+            let bottom = (r.bounds.y + r.bounds.height).min(height);
+            r.bounds.y = r.bounds.y.max(0);
+            r.bounds.height = bottom - r.bounds.y;
             r.bounds.x += panel_x;
             r.bounds.y += self.top_bar_offset() + below;
-            r
-        }));
+            (r.bounds.height > 0).then_some(r)
+        });
+        regions.extend(bars);
         if caption > 0 {
             // The strip with the window's buttons above the pages: it drags
             // the window, the buttons take clicks.
