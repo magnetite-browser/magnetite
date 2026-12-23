@@ -672,7 +672,7 @@ export interface SyncSettings {
 export type ChosenProfile = { id: Id } | { new: string } | "private";
 
 export type Command =
-  /** A menu of the sidebar's in a window of its own (`menuWindow.ts`), at (`x`, `y`) in this page's points; `top_bar`: a menu of the top bar's. */
+  /** A menu of the sidebar's in a window of its own (`menuWindow.tsx`), at (`x`, `y`) in this page's points; `top_bar`: a menu of the top bar's. */
   | { cmd: "menu_window"; menu: MenuData; x: number; y: number; width: number; height: number; top_bar?: boolean }
   | { cmd: "get_menu"; token: string }
   /** `middle`: picked by a middle click or Cmd+click, on a row that has one (`MenuRowData.middle`). */
@@ -1106,7 +1106,7 @@ export interface MediaDevice {
 interface Replies {
   get_state: UiState;
   find_query: FindQuery;
-  /** The menu the menu window shows (`menuWindow.ts`), handed out once: `null` after that. */
+  /** The menu the menu window shows (`menuWindow.tsx`), handed out once and only for its token: `null` after that or for another token. */
   get_menu: MenuData | null;
   /** The front page's history, oldest first, the current entry included. */
   history_entries: { entries: HistoryEntry[] };

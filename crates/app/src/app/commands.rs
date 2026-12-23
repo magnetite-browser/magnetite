@@ -3006,7 +3006,7 @@ impl MagnetiteApp {
                 top_bar,
             } => {
                 let token = menu["token"].as_str().unwrap_or_default();
-                let url = format!("magnetite://ui/popup?kind=menu&token={token}");
+                let url = format!("magnetite://ui/popup?kind=menu&token={}", urlencode(token));
                 *lock(&self.menu_window) = menu;
                 if top_bar {
                     engine.open_bar_popup(false, &url, (x, y), (width, height));
