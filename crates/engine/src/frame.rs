@@ -1273,9 +1273,6 @@ enum PagesBar {
     Cookies,
 }
 
-/// The top bar's view: our UI at `magnetite://ui/topbar`, full width.
-/// The view of a bar of Magnetite's own UI at `path` (`topbar`, `devbar`),
-/// `height` points high.
 /// `r` cut to a box `width` by `height` at the origin, `None` if nothing of
 /// it is inside (a bar's drag zone cut to the bar, `apply_drag_regions`).
 fn clip_rect(r: &Rect, width: i32, height: i32) -> Option<Rect> {
@@ -1290,6 +1287,9 @@ fn clip_rect(r: &Rect, width: i32, height: i32) -> Option<Rect> {
     })
 }
 
+/// The top bar's view: our UI at `magnetite://ui/topbar`, full width.
+/// The view of a bar of Magnetite's own UI at `path` (`topbar`, `devbar`),
+/// `height` points high.
 fn create_bar_view(path: &str, height: i32) -> Option<BrowserView> {
     let engine = Engine::global();
     let mut client = MagnetiteClient::top_bar();
@@ -1737,8 +1737,12 @@ mod tests {
         // A button at a larger text size, past the bar's end and bottom.
         assert_eq!(cut(250, 12, 80, 31), Some((250, 12, 50, 24)));
         assert_eq!(cut(-10, -5, 30, 20), Some((0, 0, 20, 15)));
+        // Wholly below, right, left, above, or empty.
         assert_eq!(cut(10, 36, 20, 5), None);
         assert_eq!(cut(310, 6, 20, 24), None);
+        assert_eq!(cut(-30, 6, 30, 24), None);
+        assert_eq!(cut(10, -24, 20, 24), None);
+        assert_eq!(cut(10, 6, 0, 24), None);
     }
 
     #[test]
