@@ -475,18 +475,16 @@ impl Engine {
         }];
         regions.extend(sidebar.into_iter().map(below));
         regions.extend(top_bar);
-        // The bars report bounds within themselves: across the page area,
-        // below the top bar, the cookie bar above the developer bar. Cut to
-        // the bar: with a larger text size its buttons reach below it, over
-        // the gap above the pages, which drags.
-        let panel_x = self.content_panel_in_window().x;
+        // The bars report bounds within themselves: as wide as the page
+        // area, below the top bar, the cookie bar above the developer bar.
+        // Cut to the bar: with a larger text size its buttons reach past it,
+        // over the gap above the pages or what is beside the bar.
+        let panel = self.content_panel_in_window();
         let bars = bars.into_iter().filter_map(|(mut r, (below, height))| {
-            let bottom = (r.bounds.y + r.bounds.height).min(height);
-            r.bounds.y = r.bounds.y.max(0);
-            r.bounds.height = bottom - r.bounds.y;
-            r.bounds.x += panel_x;
+            r.bounds = clip_rect(&r.bounds, panel.width, height)?;
+            r.bounds.x += panel.x;
             r.bounds.y += self.top_bar_offset() + below;
-            (r.bounds.height > 0).then_some(r)
+            Some(r)
         });
         regions.extend(bars);
         if caption > 0 {
@@ -1278,6 +1276,20 @@ enum PagesBar {
 /// The top bar's view: our UI at `magnetite://ui/topbar`, full width.
 /// The view of a bar of Magnetite's own UI at `path` (`topbar`, `devbar`),
 /// `height` points high.
+/// `r` cut to a box `width` by `height` at the origin, `None` if nothing of
+/// it is inside (a bar's drag zone cut to the bar, `apply_drag_regions`).
+fn clip_rect(r: &Rect, width: i32, height: i32) -> Option<Rect> {
+    let (x, y) = (r.x.max(0), r.y.max(0));
+    let right = (r.x + r.width).min(width);
+    let bottom = (r.y + r.height).min(height);
+    (right > x && bottom > y).then(|| Rect {
+        x,
+        y,
+        width: right - x,
+        height: bottom - y,
+    })
+}
+
 fn create_bar_view(path: &str, height: i32) -> Option<BrowserView> {
     let engine = Engine::global();
     let mut client = MagnetiteClient::top_bar();
@@ -1707,7 +1719,27 @@ pub(crate) fn apply_popup_side(ctx: &RequestContext, side: SidebarSide) {
 
 #[cfg(test)]
 mod tests {
-    use super::PageFrame;
+    use super::{PageFrame, clip_rect};
+    use cef::Rect;
+
+    #[test]
+    fn a_bar_zone_is_cut_to_the_bar() {
+        let cut = |x, y, width, height| {
+            let zone = Rect {
+                x,
+                y,
+                width,
+                height,
+            };
+            clip_rect(&zone, 300, 36).map(|r| (r.x, r.y, r.width, r.height))
+        };
+        assert_eq!(cut(0, 0, 300, 36), Some((0, 0, 300, 36)));
+        // A button at a larger text size, past the bar's end and bottom.
+        assert_eq!(cut(250, 12, 80, 31), Some((250, 12, 50, 24)));
+        assert_eq!(cut(-10, -5, 30, 20), Some((0, 0, 20, 15)));
+        assert_eq!(cut(10, 36, 20, 5), None);
+        assert_eq!(cut(310, 6, 20, 24), None);
+    }
 
     #[test]
     fn the_frame_goes_in_full_screen_only_where_it_is_set_so() {

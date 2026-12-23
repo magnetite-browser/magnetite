@@ -245,12 +245,12 @@ function DevName({ item, dev }: { item: TabItem; dev: DevState }) {
   return (
     <>
       {dev.waiting ? (
-        <span className="dev-name" role="status" title={t("developer.bar.waiting_hint")}>
+        <span className="dev-name no-drag" role="status" title={t("developer.bar.waiting_hint")}>
           <span className="dev-pulse" aria-hidden />
           <span className="truncate">{t("developer.bar.waiting", { address: dev.waiting })}</span>
         </span>
       ) : (
-        <span className="dev-name" title={dev.project ? t("developer.bar.serves", { project: dev.project, host: hostOf(item.url) }) : item.url}>
+        <span className="dev-name no-drag" title={dev.project ? t("developer.bar.serves", { project: dev.project, host: hostOf(item.url) }) : item.url}>
           <span className="truncate">{dev.project ?? hostOf(item.url)}</span>
         </span>
       )}
