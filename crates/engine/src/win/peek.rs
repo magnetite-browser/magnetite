@@ -186,11 +186,12 @@ fn column_height(count: usize, side: i32, step: i32) -> i32 {
     last * step + side
 }
 
-/// The button at `y` of the column; none between two and past the last.
+/// The button at `y` of the column; none between two and past the last, nor
+/// with a DPI of 0: a hidden column may still get a late mouse message.
 fn button_at(y: i32, count: usize, dpi: i32) -> Option<usize> {
     let side = scaled(i32::from(SIZE), dpi);
     let step = side + scaled(GAP, dpi);
-    let index = usize::try_from(y.div_euclid(step)).ok()?;
+    let index = usize::try_from(y.checked_div_euclid(step)?).ok()?;
     (index < count && y.rem_euclid(step) < side).then_some(index)
 }
 
@@ -469,5 +470,7 @@ mod tests {
         assert_eq!(button_at(120, 3, 96), None);
         assert_eq!(button_at(-1, 3, 96), None);
         assert_eq!(button_at(60, 3, 144), Some(1));
+        // Hidden.
+        assert_eq!(button_at(10, 3, 0), None);
     }
 }
