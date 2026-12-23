@@ -674,7 +674,7 @@ export type ChosenProfile = { id: Id } | { new: string } | "private";
 export type Command =
   /** A menu of the sidebar's in a window of its own (`menuWindow.ts`), at (`x`, `y`) in this page's points; `top_bar`: a menu of the top bar's. */
   | { cmd: "menu_window"; menu: MenuData; x: number; y: number; width: number; height: number; top_bar?: boolean }
-  | { cmd: "get_menu" }
+  | { cmd: "get_menu"; token: string }
   /** `middle`: picked by a middle click or Cmd+click, on a row that has one (`MenuRowData.middle`). */
   | { cmd: "menu_pick"; token: string; path: number[]; middle?: boolean }
   /** The slim sidebar takes its full width while it shows what needs the room. */

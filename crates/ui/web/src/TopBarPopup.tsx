@@ -46,8 +46,11 @@ export function TopBarPopup() {
   useEffect(() => {
     document.documentElement.dataset.window = "";
     send({ cmd: "get_state" }).then((s) => window.__magnetite?.setState(s));
-    // The app hands the menu out once (`get_menu`): a second ask finds nothing.
-    if (KIND === "menu") void send({ cmd: "get_menu" }).then((m) => m && setMenu(m));
+    // The app hands the menu out once, to the window opened for it (the
+    // token in its address): a second ask finds nothing.
+    if (KIND === "menu") {
+      void send({ cmd: "get_menu", token: params.get("token") ?? "" }).then((m) => m && setMenu(m));
+    }
   }, []);
   const appearance = state?.settings.appearance;
   useLayoutEffect(() => {

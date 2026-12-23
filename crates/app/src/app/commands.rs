@@ -1168,8 +1168,11 @@ pub(super) enum UiCommand {
         #[serde(default)]
         top_bar: bool,
     },
-    /// The menu window asks for its menu.
-    GetMenu,
+    /// The menu window asks for its menu: `token`, from its address, names
+    /// the menu it was opened for.
+    GetMenu {
+        token: String,
+    },
     /// The slim sidebar takes its full width (`on`) while it shows what
     /// needs the room (a library view, a name being edited), or goes back.
     SlimExpand {
@@ -3002,16 +3005,26 @@ impl MagnetiteApp {
                 height,
                 top_bar,
             } => {
+                let token = menu["token"].as_str().unwrap_or_default();
+                let url = format!("magnetite://ui/popup?kind=menu&token={token}");
                 *lock(&self.menu_window) = menu;
-                let url = "magnetite://ui/popup?kind=menu";
                 if top_bar {
-                    engine.open_bar_popup(false, url, (x, y), (width, height));
+                    engine.open_bar_popup(false, &url, (x, y), (width, height));
                 } else {
-                    engine.open_sidebar_popup(url, (x, y), (width, height));
+                    engine.open_sidebar_popup(&url, (x, y), (width, height));
                 }
             }
-            // Once: what the rows hold (a private page's history) is not kept.
-            UiCommand::GetMenu => return Ok(std::mem::take(&mut *lock(&self.menu_window))),
+            // Once, and only to the window opened for it: what the rows hold
+            // (a private page's history) is not kept, and a menu window that
+            // was replaced on its way up does not take its successor's rows.
+            UiCommand::GetMenu { token } => {
+                let mut menu = lock(&self.menu_window);
+                return Ok(if menu["token"] == token {
+                    std::mem::take(&mut *menu)
+                } else {
+                    Value::Null
+                });
+            }
             UiCommand::SlimExpand { on } => {
                 let a = self.with_state(|s| s.settings.appearance.clone());
                 if a.slim() {
