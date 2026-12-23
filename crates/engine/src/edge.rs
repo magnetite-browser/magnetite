@@ -212,7 +212,7 @@ impl Engine {
                 let before = before.as_ref().map_or(0, reach);
                 let over_pages = reach(zone) > before && reach(zone) > self.content_inset();
                 if window.is_visible() == 0 {
-                    window.show();
+                    crate::content::show_in_place(&window);
                 } else if over_pages {
                     crate::panel_stack::keep_above(&window, None, true);
                 }
@@ -412,7 +412,7 @@ wrap_window_delegate! {
             });
             if let Some(zone) = zone.flatten() {
                 window.set_bounds(Some(&zone));
-                window.show();
+                crate::content::show_in_place(window);
             }
         }
         fn on_window_destroyed(&self, _window: Option<&mut Window>) {

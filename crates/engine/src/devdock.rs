@@ -457,7 +457,7 @@ impl Engine {
         self.show_device_bar(id, show);
         if let Some(w) = window {
             if show {
-                w.show();
+                crate::content::show_in_place(&w);
                 w.bring_to_top();
             } else {
                 w.hide();
@@ -629,7 +629,7 @@ wrap_window_delegate! {
             if let Some(slot) = slot {
                 engine.place(self.id, &slot);
             }
-            window.show();
+            crate::content::show_in_place(window);
             if page_visible {
                 window.bring_to_top();
                 self.view.request_focus();

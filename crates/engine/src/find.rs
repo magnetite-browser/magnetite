@@ -509,7 +509,7 @@ impl Engine {
 fn show_above(window: &Window) {
     #[cfg(target_os = "macos")]
     crate::mac::without_taking_focus(|| {
-        window.show();
+        crate::content::show_in_place(window);
         window.bring_to_top();
     });
     #[cfg(not(target_os = "macos"))]

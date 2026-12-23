@@ -634,7 +634,7 @@ impl Engine {
             .and_then(|m| m.bar_window.clone());
         if let Some(w) = bar {
             if show {
-                w.show();
+                crate::content::show_in_place(&w);
                 w.bring_to_top();
             } else {
                 w.hide();
@@ -701,7 +701,7 @@ wrap_window_delegate! {
                 Some(shown) => {
                     engine.replace_page(self.id);
                     if shown {
-                        window.show();
+                        crate::content::show_in_place(window);
                         window.bring_to_top();
                     }
                 }

@@ -71,6 +71,8 @@ the web for the words.
   merged with them (next section), and the device writes the result right
   after, without waiting for the next round. When another device wrote in
   between, it reads again first.
+- A round runs unseen: what it changes shows in the window where it is.
+  Magnetite does not come in front of another app for it.
 - The settings are replaced as a whole: of two devices that changed them
   between syncs, the one that syncs second takes the other's.
 - The archive has a round of its own after these two, and is merged

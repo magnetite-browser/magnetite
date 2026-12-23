@@ -534,7 +534,7 @@ pub(crate) fn show_quietly(window: &Window) {
     {
         crate::mac::hover_without_focus(window.window_handle());
         crate::mac::without_taking_focus(|| {
-            window.show();
+            crate::content::show_in_place(window);
             window.bring_to_top();
         });
     }

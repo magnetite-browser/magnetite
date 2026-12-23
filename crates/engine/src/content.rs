@@ -655,7 +655,7 @@ impl Engine {
         let reshown = window.is_visible() == 0;
         let quiet = self.panel_keeps_keyboard();
         without_keyboard(quiet, || {
-            window.show();
+            show_in_place(&window);
             self.keep_attached(id, &window);
             window.bring_to_top();
             self.show_docked(id, true);
@@ -702,7 +702,7 @@ impl Engine {
             for id in tree.ids() {
                 if let Some((window, _)) = self.content_handles(id) {
                     reshown |= window.is_visible() == 0;
-                    window.show();
+                    show_in_place(&window);
                     self.keep_attached(id, &window);
                     window.bring_to_top();
                     self.show_docked(id, true);
@@ -795,7 +795,7 @@ impl Engine {
             return;
         };
         self.place(id, &peek_rect(&self.content_rect()));
-        window.show();
+        show_in_place(&window);
         self.keep_attached(id, &window);
         window.bring_to_top();
         self.show_docked(id, true);
@@ -946,7 +946,7 @@ impl Engine {
         // A shadow sets it off from the page it lies on.
         #[cfg(target_os = "macos")]
         crate::mac::round_window_corners(window.window_handle(), 10.0, true);
-        window.show();
+        show_in_place(&window);
         self.keep_attached(id, &window);
         window.bring_to_top();
         // Its docked DevTools, and with them the dividers
@@ -1956,7 +1956,7 @@ wrap_window_delegate! {
             if let PageView::System(id) = &self.view {
                 crate::system::backend::attach(*id, window.window_handle());
             }
-            window.show();
+            show_in_place(window);
             window.hide();
         }
         fn on_window_destroyed(&self, _window: Option<&mut Window>) {
@@ -2126,6 +2126,22 @@ pub(crate) fn web_panel_window_rect(panel: &Rect, side: SidebarSide) -> Rect {
         width: panel.width + strip,
         ..panel.clone()
     }
+}
+
+/// Show a page's window, or one that goes with it, where Magnetite is: on
+/// macOS CEF's own `show` brings the app in front of the others with the
+/// window, and pages are shown again without anyone asking for them too
+/// (after a sync round, say). What should come to the front says so itself
+/// (`Engine::activate_frame`, `Engine::focus_content`).
+pub(crate) fn show_in_place(window: &Window) {
+    #[cfg(target_os = "macos")]
+    if !crate::mac::app_is_active() {
+        if window.is_visible() == 0 {
+            crate::mac::show_window_of(window.window_handle(), true);
+        }
+        return;
+    }
+    window.show();
 }
 
 /// Run `f`, which makes or shows a page's window and what goes with it
