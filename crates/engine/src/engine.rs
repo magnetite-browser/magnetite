@@ -146,9 +146,16 @@ pub(crate) struct WindowState {
     pub bounds_changes: u64,
     /// The page in its own full screen (`fullscreen.rs`).
     pub fullscreen_page: Option<ContentId>,
-    /// The window went into full screen for that page (Wayland), and
-    /// leaves it with the page.
+    /// The window went into full screen for that page (macOS, Wayland),
+    /// and leaves it with the page.
     pub fullscreen_for_page: bool,
+    /// The window is still on its way into full screen for that page.
+    #[cfg(target_os = "macos")]
+    pub fullscreen_arriving: bool,
+    /// How to hide the window once it is out of full screen
+    /// (`leave_fullscreen_to_hide`).
+    #[cfg(target_os = "macos")]
+    pub hide_after_fullscreen: Option<fn(&Engine)>,
 }
 
 impl WindowState {
@@ -198,6 +205,10 @@ impl WindowState {
             bounds_changes: 0,
             fullscreen_page: None,
             fullscreen_for_page: false,
+            #[cfg(target_os = "macos")]
+            fullscreen_arriving: false,
+            #[cfg(target_os = "macos")]
+            hide_after_fullscreen: None,
         }
     }
 }

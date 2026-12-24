@@ -13,6 +13,8 @@ screen. Magnetite runs on without one:
   playing and downloads go on. Mini windows are windows of their own and
   stay open.
 - The state is saved at that moment, as it is before quitting.
+- A window in full screen leaves it first, so no empty space stays behind.
+  It comes back at the size it had before full screen.
 - The window comes back as it was with a click on the Dock icon and with a
   command from the menu bar or its keys (`Cmd+T`, `Cmd+N`, Settings and the
   others). "New Window", "Close Window" and "Close Tab" then only bring the

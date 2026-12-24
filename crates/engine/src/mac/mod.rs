@@ -40,8 +40,8 @@ mod share;
 pub(crate) mod webkit;
 
 pub use chrome::{
-    DividerKey, hide_peek_backdrop, set_dividers, set_grab_strip, set_panel_close,
-    show_peek_backdrop,
+    DividerKey, hide_peek_backdrop, remove_grab_strip, set_dividers, set_grab_strip,
+    set_panel_close, show_peek_backdrop,
 };
 pub use default_browser::{handles, set_handler};
 pub use drag::{drag_file, trash};
@@ -1021,6 +1021,106 @@ pub fn watch_covered_pages() {
     }
 }
 
+/// From now on a window that lies in another one, as a page's does, never
+/// goes into a full screen of its own. Chromium sends it `toggleFullScreen:`
+/// and waits for AppKit's word that it is there: it gets that word and nothing
+/// else happens. `Engine::page_window_fullscreen`, which hears of it from
+/// Chromium, then lets the page cover the main window (`fullscreen.rs`).
+pub fn keep_page_fullscreen_in_window() {
+    use objc2::Message;
+    use objc2::rc::Weak;
+    use objc2::runtime::Imp;
+    use objc2_app_kit::{
+        NSWindowDidEnterFullScreenNotification, NSWindowDidExitFullScreenNotification,
+        NSWindowStyleMask, NSWindowWillEnterFullScreenNotification,
+        NSWindowWillExitFullScreenNotification,
+    };
+    use objc2_foundation::{NSNotificationCenter, NSNotificationName};
+    use std::collections::VecDeque;
+
+    type Toggle = unsafe extern "C-unwind" fn(&NSWindow, Sel, *mut AnyObject);
+    /// A window and the notifications about it.
+    type Answer = (Retained<NSWindow>, [&'static NSNotificationName; 2]);
+    /// AppKit's method, kept before the replacement is installed.
+    static TOGGLE: std::sync::OnceLock<Toggle> = std::sync::OnceLock::new();
+    thread_local! {
+        /// The windows Chromium believes to be in full screen.
+        static COVERING: std::cell::RefCell<Vec<Weak<NSWindow>>> =
+            const { std::cell::RefCell::new(Vec::new()) };
+        /// What Chromium is still to be told, in turn.
+        static ANSWERS: std::cell::RefCell<VecDeque<Answer>> =
+            const { std::cell::RefCell::new(VecDeque::new()) };
+    }
+
+    /// Note that `window` goes into full screen, or out of it if it was in.
+    /// Returns whether it goes in.
+    fn flip(window: &Retained<NSWindow>) -> bool {
+        COVERING.with_borrow_mut(|list| {
+            list.retain(|w| w.load().is_some());
+            let before = list.len();
+            list.retain(|w| w.load().as_ref() != Some(window));
+            let enters = list.len() == before;
+            if enters {
+                list.push(Weak::from_retained(window));
+            }
+            enters
+        })
+    }
+
+    extern "C-unwind" fn toggle(this: &NSWindow, cmd: Sel, sender: *mut AnyObject) {
+        let window = this.retain();
+        let covering =
+            COVERING.with_borrow(|list| list.iter().any(|w| w.load().as_ref() == Some(&window)));
+        // A mini window went by itself, and leaves that way too if its page
+        // became a tab's meanwhile.
+        let by_itself = this.styleMask().contains(NSWindowStyleMask::FullScreen);
+        if by_itself || !(covering || this.parentWindow().is_some()) {
+            let before = TOGGLE.get().expect("kept before the replacement");
+            // SAFETY: AppKit's method, called as AppKit would.
+            unsafe { before(this, cmd, sender) };
+            return;
+        }
+        // SAFETY: AppKit's notification names.
+        let (will, did) = unsafe {
+            if flip(&window) {
+                (
+                    NSWindowWillEnterFullScreenNotification,
+                    NSWindowDidEnterFullScreenNotification,
+                )
+            } else {
+                (
+                    NSWindowWillExitFullScreenNotification,
+                    NSWindowDidExitFullScreenNotification,
+                )
+            }
+        };
+        // Not from inside Chromium's request: AppKit answers later too.
+        ANSWERS.with_borrow_mut(|list| list.push_back((window, [will, did])));
+        Engine::post(Box::new(|| {
+            let Some((window, names)) = ANSWERS.with_borrow_mut(VecDeque::pop_front) else {
+                return;
+            };
+            let center = NSNotificationCenter::defaultCenter();
+            for name in names {
+                // SAFETY: AppKit posts these with the window as the object.
+                unsafe { center.postNotificationName_object(name, Some(&window)) };
+            }
+        }));
+    }
+
+    let Some(method) = objc2::class!(NSWindow).instance_method(sel!(toggleFullScreen:)) else {
+        return;
+    };
+    // SAFETY: the types are those of AppKit's method; on the main thread,
+    // where AppKit calls it.
+    unsafe {
+        let before = std::mem::transmute::<Imp, Toggle>(method.implementation());
+        if TOGGLE.set(before).is_ok() {
+            method.set_implementation(std::mem::transmute::<Toggle, Imp>(toggle));
+        }
+    }
+}
+
 thread_local! {
     /// Finger travel of the current swipe on the floating video, in points.
     static PIP_TRAVEL: std::cell::Cell<(f64, f64)> = const { std::cell::Cell::new((0.0, 0.0)) };
@@ -1503,6 +1603,36 @@ fn screen_rect(mtm: MainThreadMarker, at: &cef::Rect) -> Option<NSRect> {
         NSPoint::new(f64::from(at.x), y),
         NSSize::new(w, h),
     ))
+}
+
+/// Where the window holding the view `handle` will lie in full screen (CEF
+/// screen coordinates): over its whole screen, but below the menu bar's place
+/// if that is beside a camera.
+pub fn fullscreen_rect(handle: cef::sys::cef_window_handle_t) -> Option<cef::Rect> {
+    use objc2_app_kit::{NSScreen, NSView};
+    let mtm = MainThreadMarker::new()?;
+    if handle.is_null() {
+        return None;
+    }
+    // SAFETY: CEF hands us a live content NSView; we are on the main thread.
+    let view: &NSView = unsafe { &*handle.cast::<NSView>() };
+    let screen = view.window()?.screen()?;
+    let primary = NSScreen::screens(mtm).firstObject()?.frame().size.height;
+    let (all, free) = (screen.frame(), screen.visibleFrame());
+    let camera = screen.safeAreaInsets().top;
+    let top = if camera > 0.0 {
+        camera.max(all.max().y - free.max().y)
+    } else {
+        0.0
+    };
+    // Screen points fit in i32.
+    #[allow(clippy::cast_possible_truncation)]
+    Some(cef::Rect {
+        x: all.origin.x as i32,
+        y: (primary - all.max().y + top) as i32,
+        width: all.size.width as i32,
+        height: (all.size.height - top) as i32,
+    })
 }
 
 /// (Re-)attach `child` to `frame` as its topmost child window, which orders

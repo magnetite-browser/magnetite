@@ -88,8 +88,15 @@ A page's own full screen (a video's full screen button) shows the page
 alone over the whole screen, with square corners. Escape or the page's
 button leaves it, and the page is back in its place in the window.
 
-- The page's window goes into full screen by itself; the main window stays
-  as it is behind it.
+- macOS: the page covers its window, and the window goes into full screen
+  with it, unless it already was, and leaves it with the page. There is one
+  space, the window's, however the user gets to it. A window that was in full
+  screen before stays there; taking the window out of full screen (its green
+  button, its key) ends the page's full screen too, and so does choosing
+  another tab. The sidebar and the top bar do not slide out over the page. A
+  mini window goes into full screen itself.
+- Windows and Linux under X11: the page's window goes into full screen by
+  itself; the main window stays as it is behind it.
 - Linux under Wayland: a page's window lies inside the main window and
   cannot cover the screen. The main window goes into full screen with the
   page, unless it already was, and leaves it with the page; taking the

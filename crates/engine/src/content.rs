@@ -1363,6 +1363,8 @@ impl Engine {
             self.update_focus_ring(None);
             self.update_dividers(None);
         }
+        #[cfg(target_os = "macos")]
+        self.end_fullscreen_of(id);
         if let Some((window, _)) = self.content_handles(id) {
             window.hide();
             // Its popups and bubbles would stay on screen (`win::hide_owned`).
@@ -2040,14 +2042,20 @@ wrap_window_delegate! {
         // and back; the page then takes its place again, and under Wayland
         // the main window follows (`fullscreen.rs`). Posted: on macOS
         // Chromium is still putting the window back here, at the size it had
-        // in full screen. A mini window is a window of its own.
+        // in full screen. A mini window is a window of its own, until its
+        // page becomes a tab's.
         fn on_window_fullscreen_transition(&self, window: Option<&mut Window>, is_completed: ::std::os::raw::c_int) {
-            if is_completed == 0 || self.mini.is_some() {
+            if is_completed == 0 {
                 return;
             }
             let Some(window) = window else { return };
             let (id, fullscreen) = (self.id, window.is_fullscreen() != 0);
-            Engine::post(Box::new(move || Engine::global().page_window_fullscreen(id, fullscreen)));
+            Engine::post(Box::new(move || {
+                let engine = Engine::global();
+                if !engine.is_mini(id) {
+                    engine.page_window_fullscreen(id, fullscreen);
+                }
+            }));
         }
         // A web panel's strip stays along the window's far edge, and a peek's
         // dim covers the window, also when the window manager chose the
