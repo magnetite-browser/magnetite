@@ -34,9 +34,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{PCWSTR, PWSTR, w};
 
 use crate::engine::{Engine, WindowId};
-use crate::events::{EngineEvent, Shortcut};
+use crate::events::Shortcut;
 use crate::panel_close::SIZE;
-use crate::peek_buttons::{DISC, DISC_HOVERED, GAP, ICON, buttons};
+use crate::peek_buttons::{DISC, DISC_HOVERED, GAP, ICON, buttons, press};
 
 /// How dark the pages behind a peek get, of 255 (macOS: 45 %).
 const DIM_ALPHA: u8 = 115;
@@ -247,22 +247,6 @@ fn update(hwnd: HWND, change: impl FnOnce(&mut Backdrop)) -> Option<(WindowId, B
         change(backdrop);
         Some((*win, *backdrop))
     })
-}
-
-/// Act on the peek of window `win`. Not from inside the click's message:
-/// the windows go with the peek. Nothing happens if `win` has closed by
-/// then; `Engine::emit` would hand it to another window's peek.
-fn press(win: WindowId, shortcut: Shortcut) {
-    Engine::post(Box::new(move || {
-        let engine = Engine::global();
-        engine.in_window(win, || {
-            let event = EngineEvent::Shortcut {
-                from: None,
-                shortcut,
-            };
-            engine.delegate.on_event(engine, event);
-        });
-    }));
 }
 
 /// The pointer is on button `at` now, or on none.

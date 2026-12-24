@@ -743,12 +743,11 @@ impl Engine {
         };
         #[cfg(target_os = "linux")]
         {
+            // Under Wayland the backdrop goes above the pages first, then
+            // the peek above the backdrop.
+            let reshown = self.raise_peek_window(reshown) || reshown;
             crate::panel_stack::keep_above(&window, None, reshown);
-            // Under Wayland the pages shown lie above the peek's buttons
-            // now: they are made again, on top (`update_peek_backdrop`).
-            if reshown && !crate::cef_app::runs_on_x11() {
-                self.drop_peek_window();
-            }
+            self.lift_over_peek_window(id, &window, reshown);
         }
         #[cfg(not(target_os = "linux"))]
         {
@@ -763,6 +762,27 @@ impl Engine {
             self.lock().win.last_focused = Some(id);
         }
         view.request_focus();
+    }
+
+    /// Under Wayland, after the backdrop was put above everything
+    /// (`lifted`) and peek `id` in `window` above it: so are the peek's
+    /// docked `DevTools`, and the notifications.
+    #[cfg(target_os = "linux")]
+    fn lift_over_peek_window(&self, id: ContentId, window: &Window, lifted: bool) {
+        if !lifted || crate::cef_app::runs_on_x11() {
+            return;
+        }
+        for docked in self.docked_windows(id) {
+            crate::panel_stack::keep_above(&docked, Some(window), true);
+        }
+        let notifications = {
+            let inner = self.lock();
+            let here = inner.notifications_win == inner.current;
+            inner.notifications.clone().filter(|_| here)
+        };
+        if let Some(notifications) = notifications {
+            crate::panel_stack::keep_above(&notifications, None, true);
+        }
     }
 
     /// Re-tile the visible split after its sizes changed (divider drag),
@@ -802,12 +822,21 @@ impl Engine {
             return;
         };
         self.place(id, &peek_rect(&self.content_rect()));
+        // Under Wayland what is shown last lies on top: the backdrop first.
+        #[cfg(target_os = "linux")]
+        let backdrop = self.raise_peek_window(true);
+        #[cfg(target_os = "linux")]
+        if backdrop {
+            window.hide();
+        }
         show_in_place(&window);
         self.keep_attached(id, &window);
         window.bring_to_top();
         self.show_docked(id, true);
         self.update_peek_backdrop();
         self.place_floats();
+        #[cfg(target_os = "linux")]
+        self.lift_over_peek_window(id, &window, backdrop);
         view.request_focus();
     }
 

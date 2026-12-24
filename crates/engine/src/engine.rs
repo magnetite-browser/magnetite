@@ -70,9 +70,9 @@ pub(crate) struct WindowState {
     /// the windows behind it (`peek_backdrop.rs`).
     #[cfg(target_os = "linux")]
     pub peek_backdrop: Option<crate::peek_backdrop::Backdrop>,
-    /// The same as a window of its own over the pages under Wayland.
+    /// The same as one window over the page area under Wayland.
     #[cfg(target_os = "linux")]
-    pub peek_window: Option<Window>,
+    pub peek_window: Option<crate::peek_backdrop::PeekWindow>,
     /// The strip beyond a floating web panel's far edge on Linux, to resize
     /// it, and the panel whose window it is an overlay of, on the side away
     /// from the sidebar's (none while no panel is open): one per window,

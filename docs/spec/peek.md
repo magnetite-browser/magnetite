@@ -42,9 +42,7 @@ it as a tab, or put it beside the current tab in split view.
 
 - The peek sits centred over the page area at 86 % of its width (less in a
   narrow window, to leave room for the buttons) and 90 % of its height. The
-  pages behind it are dimmed; a click on them closes the peek. Not under
-  Wayland for now: Chromium 160 draws pages over what lies on them, so
-  there is no dim there and a click on a page behind goes to that page.
+  pages behind it are dimmed; a click on them closes the peek.
 - A peek belongs to the tab it was opened over, and each tab has at most
   one: a new one replaces it. Switching to another tab, or opening one in
   front, hides the peek; it is back when its tab is in front again, as it
@@ -77,14 +75,14 @@ it as a tab, or put it beside the current tab in split view.
 | Keep as tab | `Cmd+O`, "Open as tab", "Keep" in the sidebar | A new Today tab of the active space, at the top or bottom as new tabs go (`sidebar.md`) |
 | Open in split view | The split button | A Today tab right of the current tab |
 
-- The buttons are a column of round buttons right of the peek (under
-  Wayland on a dark strip). The sidebar shows "Peek ·" and the page title
-  in place of the address field, with the same three actions. A peek that
-  runs in another profile than the active space's (a link from another app
-  to the site of a favorite with a profile of its own, a link from a tab of
-  another profile) names that profile after its title, in the profile's
-  colour, as a tab's row does (`sidebar.md`, "Tab rows"); an isolated
-  profile is not named. The top bar's peek row does the same.
+- The buttons are a column of round buttons right of the peek. The sidebar
+  shows "Peek ·" and the page title in place of the address field, with
+  the same three actions. A peek that runs in another profile than the
+  active space's (a link from another app to the site of a favorite with a
+  profile of its own, a link from a tab of another profile) names that
+  profile after its title, in the profile's colour, as a tab's row does
+  (`sidebar.md`, "Tab rows"); an isolated profile is not named. The top
+  bar's peek row does the same.
 - `Esc` and `Cmd+O` count while the keyboard is in the peek.
 - A kept page reuses the peek's window, so it does not reload, and the tab
   knows at once what the page was doing: its history, what it plays, its
