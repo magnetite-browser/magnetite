@@ -4,12 +4,17 @@
 //!
 //! A filter can run forever or call itself without end, and a thread cannot
 //! be stopped from outside. So every definition, jq's own included, first
-//! calls `__tick`, which ends the run once it took too long or went too deep.
+//! calls `TICK`, which ends the run once it took too long or went too deep.
+//! In the user's filter so does whatever gives several values (`.[]`, `..`,
+//! `,`): loops within loops start the inner one again and again.
 
 use std::any::Any;
-use std::cell::Cell;
+use std::cell::OnceCell;
 use std::fmt::{self, Write};
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use jaq_core::compile::{Compiler, Undefined};
@@ -20,6 +25,11 @@ use jaq_core::path::Part;
 use jaq_core::{Ctx, Vars, data, native};
 use jaq_json::{Val, read};
 
+// Names no filter can write, so that none can call or shadow them.
+const TICK: &str = "!tick";
+const TICKED: &str = "$!ticked";
+const RANGE: &str = "!range";
+
 type Data = data::JustLut<Val>;
 
 const TIME: Duration = Duration::from_secs(10);
@@ -29,6 +39,8 @@ const STACK: usize = 256 << 20;
 const DEEPEST: usize = STACK / 4 * 3;
 /// Of the results' text, in bytes.
 const LARGEST: usize = 64 << 20;
+/// Of the document's objects and arrays in each other: reading it takes stack.
+const NESTED: usize = 10_000;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Answer {
@@ -42,41 +54,77 @@ pub(crate) enum Answer {
     TooLarge,
 }
 
-/// Why `__tick` ended a run.
+/// Why `tick` ended a run.
 #[derive(Clone, Copy)]
 enum Stop {
     TooLong,
     TooDeep,
 }
 
+struct Limits {
+    end: Instant,
+    /// Where the thread's stack starts.
+    stack: usize,
+    unwanted: Arc<AtomicBool>,
+}
+
 thread_local! {
-    /// Of the run on this thread: when it has to end, and where its stack
-    /// starts.
-    static LIMITS: Cell<Option<(Instant, usize)>> = const { Cell::new(None) };
+    /// Of the run on this thread.
+    static LIMITS: OnceCell<Limits> = const { OnceCell::new() };
+}
+
+/// A run. Dropped, it ends soon, and what it answers means nothing.
+pub(crate) struct Run(Arc<AtomicBool>);
+
+impl Drop for Run {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Relaxed);
+    }
 }
 
 /// Run `filter` on the JSON `text` on a thread of its own, which calls `done`.
-pub(crate) fn start(filter: String, text: String, done: impl FnOnce(Answer) + Send + 'static) {
-    start_for(TIME, filter, text, done);
-}
-
-fn start_for(
-    time: Duration,
+/// Without a thread, `done` is called at once.
+pub(crate) fn start(
     filter: String,
     text: String,
     done: impl FnOnce(Answer) + Send + 'static,
-) {
-    let run = move || {
-        LIMITS.set(Some((Instant::now() + time, stack_position())));
-        let answer = catch_unwind(AssertUnwindSafe(|| run(&filter, &text)));
-        done(answer.unwrap_or_else(|why| stopped(why.as_ref())));
+) -> Run {
+    start_for(TIME, filter, text, done)
+}
+
+fn start_for<F: FnOnce(Answer) + Send + 'static>(
+    time: Duration,
+    filter: String,
+    text: String,
+    done: F,
+) -> Run {
+    let unwanted = Arc::new(AtomicBool::new(false));
+    let limits = Limits {
+        end: Instant::now() + time,
+        stack: 0,
+        unwanted: unwanted.clone(),
     };
-    // Without a thread `done` is dropped, and the viewer shows no answer:
-    // the process is out of memory then.
-    let _ = std::thread::Builder::new()
+    // `done` follows once there is a thread: one that cannot start drops
+    // all it was given.
+    let (hand, take) = mpsc::channel::<F>();
+    let run = move || {
+        let stack = stack_position();
+        LIMITS.with(|l| drop(l.set(Limits { stack, ..limits })));
+        let answer = catch_unwind(AssertUnwindSafe(|| run(&filter, &text)));
+        let answer = answer.unwrap_or_else(|why| stopped(why.as_ref()));
+        if let Ok(done) = take.recv() {
+            done(answer);
+        }
+    };
+    let thread = std::thread::Builder::new()
         .name("jq".into())
         .stack_size(STACK)
         .spawn(run);
+    match thread {
+        Ok(_) => drop(hand.send(done)),
+        Err(e) => done(Answer::Error(e.to_string())),
+    }
+    Run(unwanted)
 }
 
 fn stopped(why: &(dyn Any + Send)) -> Answer {
@@ -97,18 +145,43 @@ fn stack_position() -> usize {
 /// End the run if it is over its limits. By unwinding: a jq error could be
 /// caught by the filter's own `try`.
 fn tick() {
-    let Some((end, start)) = LIMITS.get() else {
-        return;
-    };
-    if start.abs_diff(stack_position()) > DEEPEST {
-        resume_unwind(Box::new(Stop::TooDeep));
+    LIMITS.with(|limits| {
+        let Some(limits) = limits.get() else { return };
+        if limits.stack.abs_diff(stack_position()) > DEEPEST {
+            resume_unwind(Box::new(Stop::TooDeep));
+        }
+        if limits.unwanted.load(Ordering::Relaxed) || Instant::now() >= limits.end {
+            resume_unwind(Box::new(Stop::TooLong));
+        }
+    });
+}
+
+/// Whether objects and arrays in `json` go deeper than `NESTED`.
+fn too_nested(json: &str) -> bool {
+    let (mut depth, mut in_string, mut escaped) = (0_usize, false, false);
+    for byte in json.bytes() {
+        match byte {
+            _ if escaped => escaped = false,
+            b'\\' if in_string => escaped = true,
+            b'"' => in_string = !in_string,
+            _ if in_string => {}
+            b'[' | b'{' => {
+                depth += 1;
+                if depth > NESTED {
+                    return true;
+                }
+            }
+            b']' | b'}' => depth = depth.saturating_sub(1),
+            _ => {}
+        }
     }
-    if Instant::now() >= end {
-        resume_unwind(Box::new(Stop::TooLong));
-    }
+    false
 }
 
 fn run(filter: &str, text: &str) -> Answer {
+    if too_nested(text) {
+        return Answer::TooDeep;
+    }
     let input = match read::parse_single(text.as_bytes()) {
         Ok(input) => input,
         Err(e) => return Answer::Error(e.to_string()),
@@ -132,7 +205,9 @@ fn run(filter: &str, text: &str) -> Answer {
             return Answer::TooLarge;
         }
     }
-    results.0.push(']');
+    if results.write_str("]").is_err() {
+        return Answer::TooLarge;
+    }
     Answer::Results(results.0)
 }
 
@@ -141,6 +216,8 @@ struct Results(String);
 
 impl Write for Results {
     fn write_str(&mut self, s: &str) -> fmt::Result {
+        // A result can be deeper than the document.
+        tick();
         if self.0.len() + s.len() > LARGEST {
             return Err(fmt::Error);
         }
@@ -166,11 +243,15 @@ fn compile(filter: &str) -> Result<jaq_core::compile::Filter<jaq_core::Native<Da
     limit(&mut body, true);
 
     // jaq's `range` counts without calling a definition: one around it ticks.
-    let range = load::parse(
-        "def range($from; $to; $by): __range($from; $to; $by) | __tick as $x | .;",
-        |p| p.defs(),
-    )
-    .unwrap_or_default();
+    let args = vec!["$from", "$to", "$by"];
+    let count = Term::Call(RANGE, args.iter().copied().map(Term::Var).collect());
+    let mut each = Term::Id;
+    ticked(&mut each);
+    let range = Def {
+        name: "range",
+        args,
+        body: Term::BinOp(Box::new(count), BinaryOp::Pipe(None), Box::new(each)),
+    };
     let own = jaq_core::defs()
         .chain(jaq_std::defs())
         .chain(jaq_json::defs())
@@ -183,15 +264,15 @@ fn compile(filter: &str) -> Result<jaq_core::compile::Filter<jaq_core::Native<Da
         args: Vec::new(),
         body,
     };
-    let defs = range.into_iter().chain(own).chain([filter]);
+    let defs = std::iter::once(range).chain(own).chain([filter]);
 
     let funs = jaq_core::funs::<Data>()
         .chain(jaq_std::funs())
         .chain(jaq_json::funs())
         // The page must not learn the user's environment.
         .filter(|(name, ..)| *name != "env")
-        .map(|(name, args, f)| (if name == "range" { "__range" } else { name }, args, f))
-        .chain([native::run::<Data>(("__tick", native::v(0), |cv| {
+        .map(|(name, args, f)| (if name == "range" { RANGE } else { name }, args, f))
+        .chain([native::run::<Data>((TICK, native::v(0), |cv| {
             tick();
             native::bome(Ok(cv.1))
         }))]);
@@ -237,24 +318,24 @@ fn load_error(error: &load::Error<&str>) -> String {
     }
 }
 
-/// `term`, after a `__tick`. As a variable's value, so that it changes
+/// `term`, after a `TICK`. As a variable's value, so that it changes
 /// neither the input nor what `path` and `|=` make of `term`.
 fn ticked(term: &mut Term<&str>) {
     let body = Box::new(std::mem::take(term));
-    let tick = Box::new(Term::Call("__tick", Vec::new()));
-    let once = BinaryOp::Pipe(Some(Pattern::Var("$__tick")));
+    let tick = Box::new(Term::Call(TICK, Vec::new()));
+    let once = BinaryOp::Pipe(Some(Pattern::Var(TICKED)));
     *term = Term::BinOp(tick, once, body);
 }
 
-fn limit_def(def: &mut Def<&str>, pipes: bool) {
-    limit(&mut def.body, pipes);
+fn limit_def(def: &mut Def<&str>, several: bool) {
+    limit(&mut def.body, several);
     ticked(&mut def.body);
 }
 
-/// Put a `__tick` into every definition in `term`; with `pipes`, also after
-/// every `|`, where nested loops over a big document spend their time.
-fn limit(term: &mut Term<&str>, pipes: bool) {
-    let mut each = |term: &mut Term<&str>| limit(term, pipes);
+/// Put a `TICK` into every definition in `term`; with `several`, also before
+/// all that gives several values.
+fn limit(term: &mut Term<&str>, several: bool) {
+    let mut each = |term: &mut Term<&str>| limit(term, several);
     match term {
         Term::Id
         | Term::Recurse
@@ -279,19 +360,14 @@ fn limit(term: &mut Term<&str>, pipes: bool) {
         Term::BinOp(left, op, right) => {
             each(left);
             each(right);
-            if let BinaryOp::Pipe(pattern) = op {
-                if let Some(pattern) = pattern {
-                    limit_pattern(pattern, pipes);
-                }
-                if pipes {
-                    ticked(right);
-                }
+            if let BinaryOp::Pipe(Some(pattern)) = op {
+                limit_pattern(pattern, several);
             }
         }
         Term::Fold(_, over, pattern, terms) => {
             each(over);
             terms.iter_mut().for_each(&mut each);
-            limit_pattern(pattern, pipes);
+            limit_pattern(pattern, several);
         }
         Term::TryCatch(term, catch) => {
             each(term);
@@ -311,7 +387,7 @@ fn limit(term: &mut Term<&str>, pipes: bool) {
         Term::Def(defs, term) => {
             each(term);
             for def in defs {
-                limit_def(def, pipes);
+                limit_def(def, several);
             }
         }
         Term::Call(_, terms) => terms.iter_mut().for_each(each),
@@ -325,16 +401,24 @@ fn limit(term: &mut Term<&str>, pipes: bool) {
             }
         }
     }
+    if several
+        && matches!(
+            term,
+            Term::Recurse | Term::Path(..) | Term::BinOp(_, BinaryOp::Comma, _)
+        )
+    {
+        ticked(term);
+    }
 }
 
-fn limit_pattern(pattern: &mut Pattern<&str>, pipes: bool) {
+fn limit_pattern(pattern: &mut Pattern<&str>, several: bool) {
     match pattern {
         Pattern::Var(_) => {}
-        Pattern::Arr(patterns) => patterns.iter_mut().for_each(|p| limit_pattern(p, pipes)),
+        Pattern::Arr(patterns) => patterns.iter_mut().for_each(|p| limit_pattern(p, several)),
         Pattern::Obj(entries) => {
             for (key, pattern) in entries {
-                limit(key, pipes);
-                limit_pattern(pattern, pipes);
+                limit(key, several);
+                limit_pattern(pattern, several);
             }
         }
     }
@@ -345,8 +429,8 @@ mod tests {
     use super::*;
 
     fn answer_in(time: Duration, filter: &str, text: &str) -> Answer {
-        let (send, receive) = std::sync::mpsc::channel();
-        start_for(time, filter.into(), text.into(), move |answer| {
+        let (send, receive) = mpsc::channel();
+        let _run = start_for(time, filter.into(), text.into(), move |answer| {
             let _ = send.send(answer);
         });
         receive.recv().expect("an answer")
@@ -378,6 +462,19 @@ mod tests {
                 r#"{"a":[1,{"b":2}]}"#,
                 r#"[{"a":[2,{"b":3}]}]"#,
             ),
+            ("del(.a, .b)", r#"{"a":1,"b":2,"c":3}"#, r#"[{"c":3}]"#),
+            (
+                "(.a, .b[]) |= 0",
+                r#"{"a":1,"b":[2,3]}"#,
+                r#"[{"a":0,"b":[0,0]}]"#,
+            ),
+            (".[] += 1", "[1,2]", "[[2,3]]"),
+            (
+                r#"{a: .[0], ("b", "c"): 1}"#,
+                "[7]",
+                r#"[{"a":7,"b":1},{"a":7,"c":1}]"#,
+            ),
+            ("42 as $__tick | $__tick", "null", "[42]"),
             ("def f: .[0] | .a; path(f)", "null", r#"[[0,"a"]]"#),
             // Numbers no f64 holds keep their digits.
             (
@@ -404,6 +501,7 @@ mod tests {
             ("$x", "$x is not defined"),
             (".a", "cannot index"),
             (r#"include "a"; ."#, "not supported"),
+            ("__range(0; 1; 0)", "__range/3 is not defined"),
             ("env", "env/0 is not defined"),
             ("$ENV", "$ENV is not defined"),
         ] {
@@ -423,6 +521,9 @@ mod tests {
             "[.[] | range(infinite) | empty]",
             "last(.[] | recurse(.))",
             "until(false; .)",
+            "reduce range(0; 1; 0) as $x (null; .)",
+            "[range(3000)] | [.[] + .[] + .[]] | length",
+            "[range(3000)] | [.[] as $a | .[] as $b | .[] | select(false)]",
         ] {
             assert_eq!(
                 answer_in(Duration::from_millis(100), filter, "[1]"),
@@ -438,5 +539,32 @@ mod tests {
             answer(r#""0123456789" * 1000000 | repeat(.)"#, "[1]"),
             Answer::TooLarge
         );
+    }
+
+    #[test]
+    fn deep_values_do_not_overflow_the_stack() {
+        let nested = |n: usize| "[".repeat(n) + &"]".repeat(n);
+        assert_eq!(
+            answer("length", &nested(NESTED)),
+            Answer::Results("[1]".into())
+        );
+        assert_eq!(answer("length", &nested(1_000_000)), Answer::TooDeep);
+        // Brackets in a string nest nothing.
+        let text = format!(r#""\\\"{}""#, "[".repeat(NESTED + 1));
+        assert_eq!(
+            answer("length > 0", &text),
+            Answer::Results("[true]".into())
+        );
+    }
+
+    #[test]
+    fn a_dropped_run_ends() {
+        let (send, receive) = mpsc::channel();
+        let run = start("last(repeat(1))".into(), "1".into(), move |answer| {
+            let _ = send.send(answer);
+        });
+        drop(run);
+        // Long before `TIME`.
+        assert!(receive.recv_timeout(TIME / 2).is_ok());
     }
 }

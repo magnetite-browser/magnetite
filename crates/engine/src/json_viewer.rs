@@ -86,10 +86,11 @@ impl Engine {
 // ---- renderer process ----
 
 thread_local! {
-    /// The `jq` runs without an answer yet: the page's context and the
-    /// function that takes the answer. V8's objects stay on this thread; the
+    /// The `jq` runs without an answer yet, at most one per page: the page's
+    /// context, the function that takes the answer, and the run, which ends
+    /// when it is taken out. V8's objects stay on this thread; the
     /// thread of the run knows only the number.
-    static RUNS: RefCell<HashMap<u64, (V8Context, V8Value)>> = RefCell::new(HashMap::new());
+    static RUNS: RefCell<HashMap<u64, (V8Context, V8Value, jq::Run)>> = RefCell::new(HashMap::new());
     static NEXT_RUN: Cell<u64> = const { Cell::new(0) };
 }
 
@@ -123,11 +124,12 @@ pub(crate) fn on_message(frame: &Frame, message: &ProcessMessage) -> bool {
     true
 }
 
-/// The page of `context` is gone: nobody waits for its runs any more.
+/// The page of `context` is gone or asks anew: nobody waits for its run any
+/// more.
 pub(crate) fn release(context: &V8Context) {
     // Dropped after the borrow: letting go of V8's objects is CEF's business.
     let gone: Vec<_> = RUNS.with_borrow_mut(|runs| {
-        runs.extract_if(|_, (of, _)| of.is_same(Some(&mut context.clone())) != 0)
+        runs.extract_if(|_, (of, ..)| of.is_same(Some(&mut context.clone())) != 0)
             .collect()
     });
     drop(gone);
@@ -135,7 +137,7 @@ pub(crate) fn release(context: &V8Context) {
 
 /// Hand the answer of run `run` to the page: `done(kind, text)`.
 fn answered(run: u64, answer: &Answer) {
-    let Some((context, done)) = RUNS.with_borrow_mut(|runs| runs.remove(&run)) else {
+    let Some((context, done, _)) = RUNS.with_borrow_mut(|runs| runs.remove(&run)) else {
         return;
     };
     let (kind, text) = match answer {
@@ -172,10 +174,13 @@ wrap_v8_handler! {
             let Some(context) = v8_context_get_current_context() else { return 1 };
             let [filter, text] = [filter, text].map(|v| CefString::from(&v.string_value()).to_string());
             let run = NEXT_RUN.replace(NEXT_RUN.get() + 1);
-            RUNS.with_borrow_mut(|runs| runs.insert(run, (context, done.clone())));
-            jq::start(filter, text, move |answer| {
+            release(&context);
+            // The answer comes as a task on this thread, so never before the
+            // insert.
+            let started = jq::start(filter, text, move |answer| {
                 post_to(ThreadId::RENDERER, Box::new(move || answered(run, &answer)));
             });
+            RUNS.with_borrow_mut(|runs| runs.insert(run, (context, done.clone(), started)));
             1
         }
     }

@@ -227,7 +227,9 @@ switches between two views:
   are those of [jaq](https://github.com/01mf02/jaq), which differs from jq
   in some details; `env`, `$ENV` and files are not there. A filter that takes
   longer than 10 seconds, calls itself too deeply or gives more than 64 MB is
-  stopped, and a line says so.
+  stopped, and a line says so; so is one on a document nested more than
+  10,000 levels deep. The time is checked between steps: a single long one,
+  such as sorting a huge list, runs to its end first.
 - **Raw:** the document's text. "Pretty print" indents it, numbers still as
   written.
 

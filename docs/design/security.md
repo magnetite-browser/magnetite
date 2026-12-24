@@ -212,7 +212,7 @@ from a context Magnetite did not make is not opened.
   on web pages and local files (`json_viewer::may_view`). The one thing of
   Magnetite's it has is a function that runs a jq filter (`jq.rs`), in the
   page's own sandboxed process: text in, text out, without files or the
-  environment, and stopped after 10 seconds. The page has no name for it; a
+  environment, one run per page, stopped at the first step after 10 seconds. The page has no name for it; a
   page that got hold of it could do nothing it cannot do in JavaScript.
 
 ## Pages in the system's engine

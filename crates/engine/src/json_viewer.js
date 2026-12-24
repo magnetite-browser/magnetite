@@ -271,11 +271,11 @@
     .bar input[type="checkbox"] { margin: 0; }
     .bar label { display: flex; align-items: center; gap: 4px; }
     .bar .gap { flex: 1; }
-    .bar [hidden] { display: none; }
     .bar .jq { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; }
     .bar .jq input { width: auto; font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
     .bar .jq [role="alert"] { color: var(--literal); overflow-wrap: anywhere; }
     .bar .jq [role="alert"]:empty { display: none; }
+    .bar [hidden] { display: none; }
     .tree { padding: 8px 10px 24px; }
     .children { padding-left: 16px; }
     .line { display: flex; align-items: baseline; gap: 6px; padding: 0 4px; border-radius: 4px; }
@@ -414,6 +414,10 @@
   };
   // `search` fires on Enter and on the field's own clear button.
   jqField.addEventListener("search", runJq);
+  // Emptied by typing, it fires no `search`.
+  jqField.addEventListener("input", () => {
+    if (!jqField.value) runJq();
+  });
   jqButton.addEventListener("click", () => {
     jqOpen = !jqOpen;
     view(true);
