@@ -671,7 +671,7 @@ button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
    pointer is over the group; grey for one that does nothing now. */
 .window-buttons { display: flex; align-items: center; gap: 8px; padding: 0 12px 0 6px; }
 /* docked: over the place of the system's, in window points whatever the text size */
-.window-buttons[data-docked] { position: absolute; left: 21px; top: 15px; padding: 0; }
+.window-buttons[data-docked] { position: absolute; left: 21px; top: 15px; padding: 0; zoom: calc(1 / var(--zoom, 1)); }
 .window-buttons button { width: 12px; height: 12px; border-radius: 50%; cursor: default; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.2); }
 .window-buttons button[data-kind="close"] { background: #ff5f57; }
 .window-buttons button[data-kind="minimize"] { background: #febc2e; }

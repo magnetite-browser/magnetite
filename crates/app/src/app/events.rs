@@ -107,7 +107,9 @@ impl EngineDelegate for MagnetiteApp {
             }
             EngineEvent::FrameFullscreen { win, fullscreen } => {
                 self.with_state(|s| s.set_fullscreen(win, fullscreen));
-                self.push_state(engine);
+                // At once, not paced: macOS takes its picture of the window
+                // a moment later (`Engine::announce_fullscreen`).
+                self.show_state(engine);
             }
             EngineEvent::FramePlaced { .. }
             | EngineEvent::FrameCreated { .. }

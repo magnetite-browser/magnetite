@@ -1599,7 +1599,7 @@ wrap_window_delegate! {
                 {
                     let mut inner = engine.lock();
                     inner.win.fullscreen_moving = moving;
-                    inner.win.fullscreen_announced = false;
+                    inner.win.fullscreen_announced = None;
                 }
                 engine.sync_frame_buttons();
             });

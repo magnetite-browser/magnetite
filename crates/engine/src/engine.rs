@@ -152,10 +152,10 @@ pub(crate) struct WindowState {
     /// The window is on its way into full screen or out of it.
     #[cfg(target_os = "macos")]
     pub fullscreen_moving: bool,
-    /// The window was asked into full screen and has not started yet
-    /// (`Engine::announce_fullscreen`).
+    /// When the window was asked into full screen, while it has not started
+    /// yet (`Engine::announce_fullscreen`).
     #[cfg(target_os = "macos")]
-    pub fullscreen_announced: bool,
+    pub fullscreen_announced: Option<std::time::Instant>,
 }
 
 impl WindowState {
@@ -208,7 +208,7 @@ impl WindowState {
             #[cfg(target_os = "macos")]
             fullscreen_moving: false,
             #[cfg(target_os = "macos")]
-            fullscreen_announced: false,
+            fullscreen_announced: None,
         }
     }
 }

@@ -157,8 +157,12 @@ impl Engine {
         const DRAW_MS: i64 = 60;
         /// By then macOS has started, or will not.
         const GIVE_UP_MS: i64 = 2000;
+        let asked = std::time::Instant::now();
         let first = self.in_window(win, || {
-            !std::mem::replace(&mut self.lock().win.fullscreen_announced, true)
+            let mut inner = self.lock();
+            let first = inner.win.fullscreen_announced.is_none();
+            inner.win.fullscreen_announced.get_or_insert(asked);
+            first
         });
         // Asked twice, it goes once.
         if first != Some(true) {
@@ -182,8 +186,14 @@ impl Engine {
         Self::post_delayed(
             Box::new(move || {
                 let engine = Self::global();
+                // Not a later request's, which has its own time to give up.
                 let refused = engine.in_window(win, || {
-                    std::mem::take(&mut engine.lock().win.fullscreen_announced)
+                    let mut inner = engine.lock();
+                    inner
+                        .win
+                        .fullscreen_announced
+                        .take_if(|at| *at == asked)
+                        .is_some()
                 });
                 if refused == Some(true) {
                     engine.emit(crate::EngineEvent::FrameFullscreen {

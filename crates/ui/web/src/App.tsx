@@ -527,7 +527,7 @@ export function WindowButtons({ fullscreen, hide = () => send({ cmd: "float_side
   };
   const fullScreen = fullscreen ? t("sidebar.window.exit_full_screen") : t("sidebar.window.full_screen");
   return (
-    <div className="window-buttons no-drag" data-docked={hide === null || undefined} style={hide === null ? { zoom: 1 / pageZoom() } : undefined}>
+    <div className="window-buttons no-drag" data-docked={hide === null || undefined}>
       <button data-kind="close" onClick={() => send({ cmd: "window_close" })} title={t("common.close")} aria-label={t("common.close")}>
         <svg viewBox="0 0 12 12"><path d="M3.6 3.6l4.8 4.8M8.4 3.6l-4.8 4.8" /></svg>
       </button>
