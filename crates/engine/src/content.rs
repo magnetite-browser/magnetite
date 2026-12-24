@@ -2052,6 +2052,15 @@ wrap_window_delegate! {
         // Chromium is still putting the window back here, at the size it had
         // in full screen. A mini window is a window of its own.
         fn on_window_fullscreen_transition(&self, window: Option<&mut Window>, is_completed: ::std::os::raw::c_int) {
+            // A mini window's green button zooms again after its page's own
+            // full screen, which had to change that.
+            #[cfg(target_os = "macos")]
+            if let Some(window) = window.as_ref().filter(|w| w.is_fullscreen() == 0)
+                && is_completed != 0
+                && self.mini.is_some()
+            {
+                crate::mac::zoom_without_fullscreen(window.window_handle());
+            }
             if is_completed == 0 || self.mini.is_some() {
                 return;
             }

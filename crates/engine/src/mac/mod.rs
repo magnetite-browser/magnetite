@@ -1200,6 +1200,9 @@ pub fn announce_fullscreen(handle: cef::sys::cef_window_handle_t, win: crate::Wi
     extern "C-unwind" fn toggle(this: &NSWindow, _cmd: Sel, sender: *mut AnyObject) {
         let win = ANNOUNCING.with(|w| w.borrow().get(&std::ptr::from_ref(this).addr()).copied());
         let entering = !this.styleMask().contains(NSWindowStyleMask::FullScreen);
+        if entering && win.is_none() {
+            allow_fullscreen(this);
+        }
         // The address of a frame that is gone may be another window's now.
         let announced =
             entering && win.is_some_and(|win| crate::Engine::global().announce_fullscreen(win));
@@ -1272,9 +1275,22 @@ pub fn toggle_fullscreen_now(handle: cef::sys::cef_window_handle_t) {
     }
 }
 
+/// Let `window` go into full screen although `zoom_without_fullscreen` keeps
+/// its green button from it: its page asks for it (a video's button).
+fn allow_fullscreen(window: &NSWindow) {
+    use objc2_app_kit::NSWindowCollectionBehavior as Behavior;
+    let mut behavior = window.collectionBehavior();
+    if behavior.contains(Behavior::FullScreenAuxiliary) {
+        behavior.remove(Behavior::FullScreenAuxiliary);
+        behavior.insert(Behavior::FullScreenPrimary);
+        window.setCollectionBehavior(behavior);
+    }
+}
+
 /// The green button of the window holding the view `handle` zooms it instead
 /// of taking it into full screen: a mini window, which can become a page of
-/// the main window at any time and stays over that one's full screen.
+/// the main window at any time and stays over that one's full screen. Its
+/// page can still go into full screen (`allow_fullscreen`).
 pub fn zoom_without_fullscreen(handle: cef::sys::cef_window_handle_t) {
     use objc2_app_kit::{NSView, NSWindowCollectionBehavior as Behavior};
     if handle.is_null() || MainThreadMarker::new().is_none() {

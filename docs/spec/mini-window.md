@@ -70,7 +70,8 @@ A row above the page holds, from left to right:
 - On macOS the system's close, minimize and zoom buttons sit at the row's
   left end, before ←, as in every other window. The green one zooms the
   window; it does not take it into full screen, as the page can move into
-  the main window at any time. They go when the page becomes a tab.
+  the main window at any time. A page's own full screen (a video's) takes
+  the window there all the same. They go when the page becomes a tab.
 - The profile shows where the page runs in another profile than the space
   "Open in" names: a link to the site of a favorite with a profile of its
   own, or a page opened from a tab of another profile. A tab made of the
