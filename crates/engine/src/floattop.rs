@@ -176,7 +176,9 @@ impl Engine {
             Box::new(move || {
                 let engine = Self::global();
                 engine.in_window(win, || {
-                    if let Some(frame) = engine.frame_window() {
+                    // Not if it was closed meanwhile, which only hides the
+                    // last window.
+                    if let Some(frame) = engine.frame_window().filter(|f| f.is_visible() != 0) {
                         crate::mac::toggle_fullscreen_now(frame.window_handle());
                     }
                 });
