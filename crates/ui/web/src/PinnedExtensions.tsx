@@ -21,9 +21,9 @@ export const SLOT = 30;
 /** Most pinned icons in the sidebar's address row. */
 export const ADDRESS_PINS = 3;
 /** Room per icon in the address row. */
-const ADDRESS_SLOT = 26;
-/** What the address row keeps for the rest: the sidebar's padding and the row's (20), the site, puzzle and copy buttons and a stretch of the address. */
-const ADDRESS_RESERVED = 20 + 3 * 32 + 40;
+const ADDRESS_SLOT = 24;
+/** What the address row keeps for the rest: the sidebar's padding and the row's (23), the site, puzzle and copy buttons and a stretch of the address. */
+const ADDRESS_RESERVED = 23 + 30 + 2 * ADDRESS_SLOT + 56;
 /** The width of the grid's window below the top bar. */
 const PANEL_WIDTH = 248;
 

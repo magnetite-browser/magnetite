@@ -91,7 +91,7 @@ export const CookieIcon = icon(L.Cookie);
 /** Extensions: a square puzzle piece, a hollow at its left and knobs at its top and right. Drawn here, as Lucide's own piece stands tilted. */
 export const PuzzleIcon = icon(
   L.createLucideIcon("PuzzlePiece", [
-    ["path", { d: "M4 9.5A1.5 1.5 0 0 1 5.5 8H8V5.5a2.5 2.5 0 0 1 5 0V8h2.5A1.5 1.5 0 0 1 17 9.5V12h1a2.5 2.5 0 0 1 0 5h-1v2.5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 19.5V17h1a2.5 2.5 0 0 0 0-5H4z", key: "piece" }],
+    ["path", { d: "M2.75 7A1.75 1.75 0 0 1 4.5 5.25H8.25V4.5a2.25 2.25 0 0 1 4.5 0v.75h3.75A1.75 1.75 0 0 1 18.25 7v3.75H19a2.25 2.25 0 0 1 0 4.5h-.75V19a1.75 1.75 0 0 1-1.75 1.75h-12A1.75 1.75 0 0 1 2.75 19v-3.75h.75a2.25 2.25 0 0 0 0-4.5h-.75z", key: "piece" }],
   ]),
 );
 export const DevicesIcon = icon(L.MonitorSmartphone);

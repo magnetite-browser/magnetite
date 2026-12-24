@@ -311,7 +311,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .addr-text:hover { color: var(--fg); }
 /* Beside extension icons a long address fades out instead of ending in dots. */
 .addr-fade { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
-.addr-ext { display: flex; flex: none; align-items: center; gap: 2px; }
+.addr-ext { display: flex; flex: none; align-items: center; }
+/* beside extensions all buttons after the address stand as close as their icons */
+.addr:has(.addr-ext) { gap: 0; padding-right: 5px; }
+.addr:has(.addr-ext) .addr-copy, .addr-all { width: 24px; height: 24px; border-radius: 7px; }
 .urlbar .addr-ext { margin-left: -6px; }
 .addr-text [data-empty] { color: var(--muted); padding-left: 8px; }
 .chip-dot { position: absolute; right: -3px; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
