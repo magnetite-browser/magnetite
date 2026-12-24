@@ -253,7 +253,9 @@
   },
   "extensions": {
     "title": "Extensions",
-    "more": "Autres extensions",
+    "pin": "Épingler {name}",
+    "unpin": "Désépingler {name}",
+    "pins_full": "{max} extensions au plus tiennent à côté de l’adresse. Désépinglez-en une d’abord.",
     "manage": "Gérer les extensions",
     "options": "Options",
     "manage_extension": "Gérer l’extension",

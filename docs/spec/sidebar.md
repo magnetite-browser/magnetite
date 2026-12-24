@@ -10,8 +10,8 @@ the rest.
 
 From top to bottom:
 
-1. **Title band**: window buttons, the sidebar button, pinned extensions
-   (`extensions.md`), back, forward and reload. A middle click on back or
+1. **Title band**: window buttons, the sidebar button, back, forward
+   and reload. A middle click on back or
    forward opens the page it would go to in a new tab, and on reload the
    page itself; such a tab opens as a page's link opened in a new tab does
    ("Tab rows"), in the page's profile. A right click on back or forward
@@ -22,11 +22,11 @@ From top to bottom:
    menu. The top bar's buttons do the same.
 2. **Address row**: site controls, the host of the current page (one of
    Magnetite's own pages or an extension's page shows its title, as
-   "Settings") and a
-   copy-link button. A click on the host opens the command bar with the
+   "Settings"), up to three pinned extensions, the button that opens the
+   grid of all of them (`extensions.md`) and a copy-link button. A click on the host opens the command bar with the
    address (`command-bar.md`). An open peek shows its controls here instead.
    With Settings → Appearance → "Extension bar" on, a row of pinned
-   extensions follows, and the title band has none (`extensions.md`).
+   extensions follows, and the address row has none (`extensions.md`).
 3. **Media rows**: up to two, for media in tabs not on screen (`media.md`).
 4. **Favorites**: one grid of icons, the same in every space but for the
    favorites that are for one space only (below). Hidden while there are
@@ -619,12 +619,12 @@ switches at once, without a restart.
   address, the pinned extensions, and outside macOS minimize, maximize and
   close. On macOS the window's own buttons sit at its left end. The address
   keeps at least 240 points: pinned extensions that do not fit beside it
-  wait behind the button after the icons (`extensions.md`).
+  are in the grid behind the button after the icons (`extensions.md`).
 - The address shows the whole address without `https://` and `www.`; a
   click opens the command bar with it, as in the sidebar. An open peek shows
   its controls in its place.
 - The site controls, the copy menu (right-click on the copy button), an
-  extension's menu and the list of extensions without an icon open in small
+  extension's menu and the grid of extensions open in small
   windows just below the bar.
 - The sidebar keeps the rest: favorites, tabs, the footer. Hidden (`Cmd+S`),
   it still slides out over the pages, below the bar.
@@ -663,7 +663,7 @@ pages reach the window's top. It switches at once.
 - The bar leaves a moment after the pointer left it, or on Esc once a click
   gave it the keyboard; the keyboard then goes back to the page. It stays
   while one of its small windows is open (the site controls, the copy
-  menu, an extension's menu, the list of extensions), and slides in for one
+  menu, an extension's menu, the grid of extensions), and slides in for one
   that a key opens. A bar a finger brought leaves when a page takes the
   keyboard back.
 - The bar that slid in has everything the docked one has. On macOS it draws

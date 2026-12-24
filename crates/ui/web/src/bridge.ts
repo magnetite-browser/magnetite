@@ -695,7 +695,8 @@ export type Command =
   | { cmd: "open_extension"; id: string }
   | { cmd: "pin_extension"; id: string; pinned: boolean; profile?: Id }
   | { cmd: "extension_options"; id: string }
-  | { cmd: "manage_extension"; id: string }
+  /** Without `id`: the page of all of them. */
+  | { cmd: "manage_extension"; id?: string }
   | { cmd: "go_forward" }
   /** Middle click on back (-1), reload (0) or forward (1), or on an entry of their menus (`HistoryEntry.step`): that page of the front page's history in a new tab; with `url`, only if that entry is still this address. */
   | { cmd: "open_history_tab"; step: number; url?: string }

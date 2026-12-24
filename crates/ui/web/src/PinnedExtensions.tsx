@@ -1,23 +1,31 @@
-// Pinned extensions in the sidebar's top row, or in the top bar. A click
-// opens the extension (its popup) for the page in front; right-click offers
-// its options, its details on Chromium's extensions page and taking it out
-// of the sidebar or the top bar. In the top
-// bar a button after the icons lists the extensions without one. All
-// extensions are in the menu bar too.
-import { useEffect, useState } from "react";
-import { SEPARATOR, rowsHeight, type MenuItem } from "./ContextMenu";
+// Pinned extensions: beside the sidebar's address, in the extension bar
+// below it, or in the top bar. A click opens the extension (its popup) for the
+// page in front; right-click offers its options, its details on Chromium's
+// extensions page and taking it out of the sidebar or the top bar. The puzzle
+// button after the icons opens the grid of all extensions, where each is
+// opened, pinned and unpinned (`ExtensionsPanel.tsx`). All extensions are in
+// the menu bar too.
+import { useEffect, useRef, useState } from "react";
+import { rowsHeight, type MenuItem } from "./ContextMenu";
+import { ExtensionsPanel } from "./ExtensionsPanel";
 import { PuzzleIcon } from "./Icons";
-import { IS_MAC, extensionIcon, send, type ExtensionInfo, type UiState } from "./bridge";
+import { extensionIcon, send, type ExtensionInfo, type UiState } from "./bridge";
 import { t } from "./i18n";
 import { menuOf } from "./menus";
 
 /** Longest wait for a popup before the button takes clicks again. */
 const OPENING_MS = 5000;
 
-/** Room per icon in the top row (button plus gap), in points. */
+/** Room per icon in the top bar and the extension bar (button plus gap), in points. */
 export const SLOT = 30;
-/** What the rest of the sidebar's row takes: the traffic lights (macOS; elsewhere the left padding), sidebar toggle, back and forward (narrow there, `.hdr .nav`), reload, the gaps around the empty stretch and the right padding. */
-const RESERVED = (IS_MAC ? 86 : 8) + 28 + 2 * 22 + 30 + 10;
+/** Most pinned icons in the sidebar's address row. */
+export const ADDRESS_PINS = 3;
+/** Room per icon in the address row. */
+const ADDRESS_SLOT = 26;
+/** What the address row keeps for the rest: the sidebar's padding and the row's (20), the site, puzzle and copy buttons and a stretch of the address. */
+const ADDRESS_RESERVED = 20 + 3 * 32 + 40;
+/** The width of the grid's window below the top bar. */
+const PANEL_WIDTH = 248;
 
 type OpenMenu = (x: number, y: number, items: MenuItem[]) => void;
 
@@ -28,41 +36,48 @@ function pinnedOf(state: UiState): ExtensionInfo[] {
 }
 
 /**
- * As many pinned icons as fit.
- * `room`: in the top bar, how many places it has. There the icons end in a
- * button that lists the extensions without one (pinned ones that do not
- * fit, then the unpinned) and takes one of the places, and menus open as
- * windows below the bar. The sidebar works its room out from its width and
- * shows pinned icons only; the rest stay in the menu bar's Extensions menu.
+ * Before the copy button of the sidebar's address row: up to `ADDRESS_PINS` pinned icons
+ * (fewer in a narrow sidebar with large text), then the puzzle button.
+ * `pins` off leaves the button alone, beside a peek's controls. Nothing shows
+ * while no extension is installed.
  */
-export function PinnedExtensions({ state, openMenu, room }: { state: UiState; openMenu: OpenMenu; room?: number }) {
-  const pinned = pinnedOf(state);
-  if (room === undefined) {
-    // The row grows with the text size, the sidebar's width in points does not.
-    const { sidebar_width, text_scale } = state.settings.appearance;
-    const fit = Math.max(0, Math.floor((sidebar_width / (text_scale / 100) - RESERVED) / SLOT));
-    return pinned.slice(0, fit).map((e) => <ExtensionButton key={e.id} extension={e} openMenu={openMenu} popups={false} />);
-  }
-  const unpinned = state.extensions.filter((e) => !pinned.includes(e));
-  const all = pinned.length <= room && unpinned.length === 0;
-  const shown = pinned.slice(0, all ? room : Math.max(0, room - 1));
-  const rest = [...pinned.slice(shown.length), ...unpinned];
+export function AddressExtensions({ state, openMenu, pins = true }: { state: UiState; openMenu: OpenMenu; pins?: boolean }) {
+  if (state.extensions.length === 0) return null;
+  // The row grows with the text size, the sidebar's width in points does not.
+  const { sidebar_width, text_scale } = state.settings.appearance;
+  const fit = Math.floor((sidebar_width / (text_scale / 100) - ADDRESS_RESERVED) / ADDRESS_SLOT);
+  const shown = pins ? pinnedOf(state).slice(0, Math.max(0, Math.min(ADDRESS_PINS, fit))) : [];
+  return (
+    <div className="addr-ext">
+      {shown.map((e) => (
+        <ExtensionButton key={e.id} extension={e} openMenu={openMenu} popups={false} small />
+      ))}
+      <ExtensionsButton state={state} className={pins ? "addr-all no-drag" : "ib sm no-drag"} small />
+    </div>
+  );
+}
+
+/**
+ * The top bar's icons: as many pinned ones as fit in `room` places, the last
+ * of which the puzzle button takes. Menus and the grid open as windows below
+ * the bar.
+ */
+export function PinnedExtensions({ state, openMenu, room }: { state: UiState; openMenu: OpenMenu; room: number }) {
+  if (state.extensions.length === 0 || room < 1) return null;
   return (
     <>
-      {shown.map((e) => (
+      {pinnedOf(state).slice(0, room - 1).map((e) => (
         <ExtensionButton key={e.id} extension={e} openMenu={openMenu} popups />
       ))}
-      {rest.length > 0 && room > 0 && <MoreButton rest={rest} />}
+      <ExtensionsButton state={state} popups />
     </>
   );
 }
 
 /**
  * The extension bar (Settings → Appearance), a row below the sidebar's
- * address: the pinned extensions that fit in one line, then a button at the
- * right edge that lists the rest (pinned ones that do not fit, then the
- * unpinned) and opens Settings → Extensions. Nothing shows while no
- * extension is installed.
+ * address: the pinned extensions that fit in one line, then the puzzle
+ * button at the right edge. Nothing shows while no extension is installed.
  */
 export function ExtensionBar({ state, openMenu }: { state: UiState; openMenu: OpenMenu }) {
   if (state.extensions.length === 0) return null;
@@ -70,63 +85,52 @@ export function ExtensionBar({ state, openMenu }: { state: UiState; openMenu: Op
   // The row's padding (8 each side) and the button come off the width.
   const { sidebar_width, text_scale } = state.settings.appearance;
   const fit = Math.max(0, Math.floor((sidebar_width / (text_scale / 100) - 16 - 28) / SLOT));
-  const rest = [...pinned.slice(fit), ...state.extensions.filter((e) => !pinned.includes(e))];
   return (
-    <div className="flex shrink-0 items-center gap-0.5 px-2 pt-1">
+    <div className="ext-bar relative flex shrink-0 items-center gap-0.5 px-2 pt-1">
       {pinned.slice(0, fit).map((e) => (
         <ExtensionButton key={e.id} extension={e} openMenu={openMenu} popups={false} />
       ))}
       <span className="flex-1" />
-      <button
-        className="ib no-drag"
-        title={t("sidebar.extensions.title")}
-        aria-label={t("sidebar.extensions.title")}
-        aria-haspopup="menu"
-        onClick={(ev) => {
-          const r = ev.currentTarget.getBoundingClientRect();
-          openMenu(Math.round(r.left), Math.round(r.bottom + 4), moreExtensionsMenu(rest));
-        }}
-      >
-        <PuzzleIcon />
-      </button>
+      <ExtensionsButton state={state} />
     </div>
   );
 }
 
-/** The menu of the button after the icons: a click on an extension opens it, as its icon would. */
-export function moreExtensionsMenu(rest: ExtensionInfo[]): MenuItem[] {
-  return [
-    ...rest.map((e) => ({ label: e.name, icon: <ExtensionIcon extension={e} />, onClick: () => void send({ cmd: "open_extension", id: e.id }) })),
-    ...(rest.length > 0 ? [SEPARATOR] : []),
-    { label: t("sidebar.extensions.manage"), onClick: () => void send({ cmd: "new_tab", url: "magnetite://ui/settings#extensions" }) },
-  ];
-}
-
-function MoreButton({ rest }: { rest: ExtensionInfo[] }) {
+/** The puzzle button: opens the grid of all extensions (`ExtensionsPanel.tsx`), under the row in the sidebar, in a window below the top bar (`popups`). */
+function ExtensionsButton({ state, popups = false, className = "ib no-drag", small = false }: { state: UiState; popups?: boolean; className?: string; small?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   return (
-    <button
-      className="ib no-drag"
-      title={t("sidebar.extensions.more")}
-      aria-label={t("sidebar.extensions.more")}
-      aria-haspopup="menu"
-      onClick={(ev) => {
-        const r = ev.currentTarget.getBoundingClientRect();
-        const [x, y] = [Math.round(r.left), Math.round(r.bottom + 4)];
-        send({ cmd: "top_bar_popup", popup: "extensions", id: rest.map((e) => e.id).join(","), x, y, width: 208, height: 8 + 9 + (rest.length + 1) * 28 });
-      }}
-    >
-      <PuzzleIcon />
-    </button>
+    <>
+      <button
+        ref={button}
+        type="button"
+        className={className}
+        title={t("sidebar.extensions.title")}
+        aria-label={t("sidebar.extensions.title")}
+        aria-haspopup="dialog"
+        aria-expanded={popups ? undefined : open}
+        onClick={(ev) => {
+          if (!popups) return setOpen((o) => !o);
+          const r = ev.currentTarget.getBoundingClientRect();
+          // The window takes the height of what it shows (`TopBarPopup`).
+          send({ cmd: "top_bar_popup", popup: "extensions", x: Math.round(r.left), y: Math.round(r.bottom + 4), width: PANEL_WIDTH, height: 160 });
+        }}
+      >
+        <PuzzleIcon size={small ? 15 : 16} />
+      </button>
+      {open && <ExtensionsPanel state={state} limit={state.settings.appearance.extension_bar ? undefined : ADDRESS_PINS} onClose={() => { setOpen(false); button.current?.focus(); }} />}
+    </>
   );
 }
 
 /** An extension's icon, or its first letter if it has none that loads. */
-function ExtensionIcon({ extension: e }: { extension: ExtensionInfo }) {
+export function ExtensionIcon({ extension: e, size = 16 }: { extension: ExtensionInfo; size?: number }) {
   const [broken, setBroken] = useState(false);
   return broken ? (
-    <span className="grid w-4 shrink-0 place-items-center text-[12px] font-semibold">{e.name.slice(0, 1).toUpperCase()}</span>
+    <span className="grid shrink-0 place-items-center text-[12px] font-semibold" style={{ width: size }}>{e.name.slice(0, 1).toUpperCase()}</span>
   ) : (
-    <img className="shrink-0" src={extensionIcon(e.id)} alt="" width={16} height={16} draggable={false} onError={() => setBroken(true)} />
+    <img className="shrink-0" src={extensionIcon(e.id)} alt="" width={size} height={size} draggable={false} onError={() => setBroken(true)} />
   );
 }
 
@@ -143,7 +147,7 @@ export function extensionMenu(e: ExtensionInfo, place: "Sidebar" | "Top Bar"): M
   });
 }
 
-function ExtensionButton({ extension: e, openMenu, popups }: { extension: ExtensionInfo; openMenu: OpenMenu; popups: boolean }) {
+function ExtensionButton({ extension: e, openMenu, popups, small = false }: { extension: ExtensionInfo; openMenu: OpenMenu; popups: boolean; small?: boolean }) {
   // One popup per click: ignore clicks until the popup takes the keyboard
   // (the sidebar loses focus) or OPENING_MS pass.
   const [opening, setOpening] = useState(false);
@@ -164,7 +168,7 @@ function ExtensionButton({ extension: e, openMenu, popups }: { extension: Extens
   };
   return (
     <button
-      className="ib no-drag ext-btn"
+      className={`ib no-drag ext-btn ${small ? "sm" : ""}`}
       data-opening={opening || undefined}
       title={e.name}
       aria-label={e.name}

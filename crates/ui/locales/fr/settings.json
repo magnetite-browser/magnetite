@@ -641,7 +641,7 @@
     },
     "extension_bar": {
       "label": "Barre d’extensions",
-      "hint": "Affiche vos extensions épinglées sur une rangée dédiée sous la barre d’adresse, accompagnée d’un bouton listant les autres (elles n’apparaissent alors plus sur la ligne du dessus)."
+      "hint": "Affiche vos extensions épinglées sur une rangée dédiée sous la barre d’adresse, accompagnée d’un bouton qui les montre toutes (elles n’apparaissent alors plus à côté de l’adresse)."
     },
     "frame": {
       "label": "Cadre autour de la page",
