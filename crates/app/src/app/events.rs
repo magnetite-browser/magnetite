@@ -105,6 +105,10 @@ impl EngineDelegate for MagnetiteApp {
                 self.with_state(|s| s.placement = Some(placement));
                 self.save_soon();
             }
+            EngineEvent::FrameFullscreen { win, fullscreen } => {
+                self.with_state(|s| s.set_fullscreen(win, fullscreen));
+                self.push_state(engine);
+            }
             EngineEvent::FramePlaced { .. }
             | EngineEvent::FrameCreated { .. }
             | EngineEvent::ContentCreated { .. } => {}

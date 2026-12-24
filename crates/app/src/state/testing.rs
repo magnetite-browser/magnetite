@@ -66,6 +66,7 @@ pub(crate) fn state() -> AppState {
         device_tabs: Vec::new(),
         settings: Settings::default(),
         sidebar_visible: true,
+        fullscreen: false,
         placement: None,
         window: 1,
         views: HashMap::new(),

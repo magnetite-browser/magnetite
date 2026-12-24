@@ -63,11 +63,14 @@ A row above the page holds, from left to right:
 | The profile, with a dot in its colour | the profile the page runs in, when it is not the profile of the space "Open in" names (below) |
 | "Open in <space>" | keeps the page as a tab of the space in front of the main window, or of the space a rule named for the link (`Cmd+O`) |
 | ▾ | a menu of all spaces: "Open in <space>" for each |
-| ✕ | close |
+| ✕ | close (not on macOS, which has its own buttons, below) |
 
-- The window has rounded corners and a shadow, no traffic lights, and is
-  moved by the gap in the row after the address field. It takes the page's
-  title as its own.
+- The window has rounded corners and a shadow, and is moved by the gap in
+  the row after the address field. It takes the page's title as its own.
+- On macOS the system's close, minimize and zoom buttons sit at the row's
+  left end, before ←, as in every other window. The green one zooms the
+  window; it does not take it into full screen, as the page can move into
+  the main window at any time. They go when the page becomes a tab.
 - The profile shows where the page runs in another profile than the space
   "Open in" names: a link to the site of a favorite with a profile of its
   own, or a page opened from a tab of another profile. A tab made of the
@@ -121,9 +124,9 @@ space if needed.
 
 ## Closing
 
-✕ or `Cmd+W` closes the window and drops its page: it is not archived and
-nothing is saved, like a closed peek. Quitting Magnetite closes every mini
-window.
+✕ (on macOS the red button) or `Cmd+W` closes the window and drops its
+page: it is not archived and nothing is saved, like a closed peek. Quitting
+Magnetite closes every mini window.
 
 ## Data
 

@@ -2,7 +2,9 @@
 //! with a slim row above it: back, forward, reload, the address with copy
 //! link over its right end, a gap the window is dragged by, the profile the
 //! page runs in when it is not that of the space "Open in" names,
-//! "Open in <space>", a menu of all spaces, and close.
+//! "Open in <space>" and a menu of all spaces. On macOS the system's close,
+//! minimize and zoom buttons lie over the row's left end; elsewhere the row
+//! ends in a close button.
 //!
 //! A mini window is a content window (`content.rs`) that starts top-level
 //! instead of as a child of the frame, with the row as Views widgets above
@@ -47,6 +49,9 @@ pub(crate) struct MiniChrome {
 
 /// Height of the row (DIP).
 const ROW_HEIGHT: i32 = 42;
+/// Room at the row's left end: for the system's window buttons on macOS, as
+/// the sidebar's title band keeps it (DIP).
+const ROW_START: i32 = if cfg!(target_os = "macos") { 80 } else { 6 };
 /// Width of the gap the window is dragged by (DIP).
 const GRIP_WIDTH: i32 = 28;
 /// Width of the copy button, which lies over the field's right end (DIP).
@@ -220,7 +225,7 @@ impl MiniChrome {
             cross_axis_alignment: AxisAlignment::STRETCH,
             inside_border_insets: Insets {
                 top: 6,
-                left: 6,
+                left: ROW_START,
                 bottom: 6,
                 right: 6,
             },
@@ -304,10 +309,20 @@ impl MiniChrome {
         iconed(&LabelButton::from(&menu), Glyph::Down, ink);
         menu.set_tooltip_text(Some(&CefString::from(t!("app.mini.other_space"))));
         row.add_child_view(Some(&mut View::from(&menu)));
-        let close = icon(&row, Action::Close, Glyph::Close, t!("app.mini.close"))?;
+        // macOS has its own at the row's other end.
+        let close = if cfg!(target_os = "macos") {
+            None
+        } else {
+            Some(icon(
+                &row,
+                Action::Close,
+                Glyph::Close,
+                t!("app.mini.close"),
+            )?)
+        };
         back.set_enabled(0);
         forward.set_enabled(0);
-        let buttons = vec![
+        let mut buttons = vec![
             (back.clone(), Some(Glyph::Back)),
             (forward.clone(), Some(Glyph::Forward)),
             (reload, Some(Glyph::Reload)),
@@ -315,8 +330,8 @@ impl MiniChrome {
             (badge.clone(), None),
             (open.clone(), None),
             (LabelButton::from(&menu), Some(Glyph::Down)),
-            (close, Some(Glyph::Close)),
         ];
+        buttons.extend(close.map(|close| (close, Some(Glyph::Close))));
         Some(Self {
             row,
             back,
@@ -631,6 +646,7 @@ impl Engine {
         {
             let handle = window.window_handle();
             crate::mac::round_window_corners(handle, 10.0, false);
+            crate::mac::show_window_buttons(handle, false);
             crate::mac::pin_window(handle);
         }
         #[cfg(target_os = "windows")]

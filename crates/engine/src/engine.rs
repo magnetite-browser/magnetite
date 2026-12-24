@@ -149,6 +149,13 @@ pub(crate) struct WindowState {
     /// The window went into full screen for that page (Wayland), and
     /// leaves it with the page.
     pub fullscreen_for_page: bool,
+    /// The window is on its way into full screen or out of it.
+    #[cfg(target_os = "macos")]
+    pub fullscreen_moving: bool,
+    /// The window was asked into full screen and has not started yet
+    /// (`Engine::announce_fullscreen`).
+    #[cfg(target_os = "macos")]
+    pub fullscreen_announced: bool,
 }
 
 impl WindowState {
@@ -198,6 +205,10 @@ impl WindowState {
             bounds_changes: 0,
             fullscreen_page: None,
             fullscreen_for_page: false,
+            #[cfg(target_os = "macos")]
+            fullscreen_moving: false,
+            #[cfg(target_os = "macos")]
+            fullscreen_announced: false,
         }
     }
 }

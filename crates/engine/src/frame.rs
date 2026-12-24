@@ -1401,7 +1401,10 @@ wrap_window_delegate! {
             let Some(window) = window else { return };
             let engine = Engine::global();
             #[cfg(target_os = "macos")]
-            crate::mac::mark_as_own_ui(window.window_handle());
+            {
+                crate::mac::mark_as_own_ui(window.window_handle());
+                crate::mac::announce_fullscreen(window.window_handle(), self.win);
+            }
             // Top to bottom: the top bar (added when turned on), the body.
             let column = window
                 .set_to_box_layout(Some(&BoxLayoutSettings {
@@ -1583,9 +1586,25 @@ wrap_window_delegate! {
         // and the frame around the pages where it shows only outside full
         // screen. A page the window went into full screen for leaves it
         // with the window.
-        fn on_window_fullscreen_transition(&self, _window: Option<&mut Window>, is_completed: ::std::os::raw::c_int) {
+        fn on_window_fullscreen_transition(&self, window: Option<&mut Window>, is_completed: ::std::os::raw::c_int) {
+            let engine = Engine::global();
+            // On its way in or out it counts as in full screen: the UI draws
+            // the window's buttons, and macOS's own, which leave at the start
+            // of the way in and are back at the start of the way out, stay
+            // hidden (`sync_frame_buttons`).
+            let moving = is_completed == 0;
+            let fullscreen = moving || window.is_some_and(|w| w.is_fullscreen() != 0);
+            #[cfg(target_os = "macos")]
+            engine.in_window(self.win, || {
+                {
+                    let mut inner = engine.lock();
+                    inner.win.fullscreen_moving = moving;
+                    inner.win.fullscreen_announced = false;
+                }
+                engine.sync_frame_buttons();
+            });
+            engine.emit(EngineEvent::FrameFullscreen { win: self.win, fullscreen });
             if is_completed != 0 {
-                let engine = Engine::global();
                 engine.in_window(self.win, || {
                     engine.frame_fullscreen_changed();
                     engine.apply_page_frame();
