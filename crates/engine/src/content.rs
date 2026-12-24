@@ -1636,6 +1636,8 @@ impl Engine {
         };
         #[cfg(target_os = "macos")]
         for (window, ring) in pages {
+            // None around a page that covers the window.
+            let ring = ring && !self.page_covers_window();
             crate::mac::set_focus_ring(window.window_handle(), ring.then_some(accent));
         }
         // One outline at most, a window of its own above the focused page.

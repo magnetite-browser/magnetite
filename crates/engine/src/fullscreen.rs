@@ -79,6 +79,11 @@ impl Engine {
             // The top bar that hides itself stays out of a page's full screen.
             self.sync_float_top_bar();
             self.update_edge_zone();
+            #[cfg(target_os = "macos")]
+            {
+                let focus = self.lock().win.focused_pane;
+                self.update_focus_ring(focus);
+            }
             if fullscreen {
                 // Over the other pages of a split, a peek and a web panel.
                 if let Some(w) = self.page_window(id) {
