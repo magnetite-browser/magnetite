@@ -217,6 +217,9 @@ pub fn run() -> i32 {
         state::AppState::saved_language(&data_dir).as_deref(),
         sys_locale::get_locales(),
     ));
+    // Before the ad blocker's thread compiles its lists: memory it handles
+    // while the framework loads could end the browser at start.
+    magnetite_engine::load_framework();
     let delegate = Arc::new(app::MagnetiteApp::new(
         data_dir,
         packaged_scriptlets(),
