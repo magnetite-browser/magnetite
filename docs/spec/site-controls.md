@@ -216,10 +216,23 @@ switches between two views:
   filter does; one that holds a match is filtered, unless its own key
   matches. A bigger object, such as a map keyed by id or name, shows only
   the entries that match or hold a match, so they stay in view.
+
+  "jq" opens a field for a [jq](https://jqlang.org) filter, such as
+  `.[] | select(.id == 1)`. Enter runs it on the whole document, and the
+  tree shows the result in place of the document: one result as itself,
+  several as a list, none as "No results". Numbers the filter leaves alone
+  keep their digits. The filter above then looks in the result. A mistake in
+  the filter is named under the field, in English, and the tree stays as it
+  was. An empty field, or "jq" again, brings the document back. The filters
+  are those of [jaq](https://github.com/01mf02/jaq), which differs from jq
+  in some details; `env`, `$ENV` and files are not there. A filter that takes
+  longer than 10 seconds, calls itself too deeply or gives more than 64 MB is
+  stopped, and a line says so.
 - **Raw:** the document's text. "Pretty print" indents it, numbers still as
   written.
 
-"Copy" copies the indented JSON, or in Raw what Raw shows. The tree, "Pretty
+"Copy" copies the indented JSON, the result with a jq filter, or in Raw what
+Raw shows. The tree, "Pretty
 print" and "Copy" have the data as JavaScript reads it: keys that are whole
 numbers come first in an object, and of a key given twice only the last value
 is left; Raw without "Pretty print" is the text itself. In the DevTools
@@ -457,4 +470,5 @@ Code: `crates/ui/web/src` (`AddressRow.tsx`, `SitePanel.tsx`,
 `crates/engine/src/find_page.js`, `crates/ui/web/src/FindBar.tsx`. The order of cameras and microphones:
 `crates/engine/src/device_order.rs`, `crates/ui/web/src/mediaDevices.ts`,
 `crates/ui/web/src/settings/DeviceOrder.tsx`. JSON viewer:
-`crates/engine/src/json_viewer.rs`, `crates/engine/src/json_viewer.js`.
+`crates/engine/src/json_viewer.rs`, `crates/engine/src/json_viewer.js`,
+`crates/engine/src/jq.rs`.

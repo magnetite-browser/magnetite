@@ -512,6 +512,7 @@ wrap_render_process_handler! {
         fn on_context_released(&self, browser: Option<&mut Browser>, frame: Option<&mut Frame>, context: Option<&mut V8Context>) {
             if let (Some(b), Some(c)) = (browser.as_deref(), context.as_deref()) {
                 crate::media::release(b, c);
+                crate::json_viewer::release(c);
             }
             self.router.on_context_released(browser.cloned(), frame.cloned(), context.cloned());
         }
@@ -524,6 +525,11 @@ wrap_render_process_handler! {
         ) -> ::std::os::raw::c_int {
             if let (Some(b), Some(m)) = (browser.as_deref(), message.as_deref())
                 && crate::media::on_message(b, m)
+            {
+                return 1;
+            }
+            if let (Some(f), Some(m)) = (frame.as_deref(), message.as_deref())
+                && crate::json_viewer::on_message(f, m)
             {
                 return 1;
             }

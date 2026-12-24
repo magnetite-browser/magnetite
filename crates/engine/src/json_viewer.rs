@@ -1,16 +1,24 @@
 //! The JSON viewer: a JSON document in a tab, peek or mini window shows as a
-//! tree that folds, with a filter, its raw text and a copy button, instead of
-//! Chromium's plain text (`json_viewer.js`). The script runs in the page's
-//! own main world, so that the DevTools console has the data as `$json`: a
-//! JSON document runs no script of its own. It changes only how the page
-//! looks; it reads and sends nothing.
+//! tree that folds, with a filter, `jq`, its raw text and a copy button,
+//! instead of Chromium's plain text (`json_viewer.js`).
+//!
+//! Browser: a page that has loaded gets `VIEW_MESSAGE` with the viewer's
+//! texts. Renderer: runs the script in the page's own main world, so that the
+//! `DevTools` console has the data as `$json` (a JSON document runs no script
+//! of its own), and hands it a native `jq` function, which the page itself
+//! never sees. The script leaves any page but a JSON document as it is. It
+//! changes only how the page looks; it reads and sends nothing.
 
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use cef::*;
 
-use crate::engine::Engine;
+use crate::engine::{Engine, post_to};
+use crate::jq::{self, Answer};
 
+const VIEW_MESSAGE: &str = "magnetite.json-viewer";
 const SCRIPT: &str = include_str!("json_viewer.js");
 
 /// Whether a page at `url` may get the viewer: a web page or a local file.
@@ -23,15 +31,15 @@ fn may_view(url: &str) -> bool {
         .any(|s| s.eq_ignore_ascii_case(scheme))
 }
 
-/// The script, with the viewer's texts in the user's language: made at the
-/// first page, as the language holds until Magnetite quits.
-fn script() -> &'static str {
-    static SCRIPT_WITH_TEXTS: OnceLock<String> = OnceLock::new();
-    SCRIPT_WITH_TEXTS.get_or_init(with_texts)
+/// The viewer's texts in the user's language, as JSON: made at the first
+/// page, as the language holds until Magnetite quits.
+fn texts() -> &'static str {
+    static TEXTS: OnceLock<String> = OnceLock::new();
+    TEXTS.get_or_init(make_texts)
 }
 
-fn with_texts() -> String {
-    let texts = serde_json::json!({
+fn make_texts() -> String {
+    serde_json::json!({
         "json": magnetite_ui::t!("app.json_viewer.json"),
         "raw": magnetite_ui::t!("app.json_viewer.raw"),
         "filter": magnetite_ui::t!("app.json_viewer.filter"),
@@ -41,11 +49,18 @@ fn with_texts() -> String {
         "no_match": magnetite_ui::t!("app.json_viewer.no_match"),
         "more": magnetite_ui::t!("app.json_viewer.more"),
         "console": magnetite_ui::t!("app.json_viewer.console"),
+        "jq_button": magnetite_ui::t!("app.json_viewer.jq_button"),
+        "jq_filter": magnetite_ui::t!("app.json_viewer.jq_filter"),
+        "jq_no_result": magnetite_ui::t!("app.json_viewer.jq_no_result"),
+        "jq_too_long": magnetite_ui::t!("app.json_viewer.jq_too_long"),
+        "jq_too_deep": magnetite_ui::t!("app.json_viewer.jq_too_deep"),
+        "jq_too_large": magnetite_ui::t!("app.json_viewer.jq_too_large"),
+        "jq_not_json": magnetite_ui::t!("app.json_viewer.jq_not_json"),
         "copy": magnetite_ui::t!("common.copy"),
         "copied": magnetite_ui::t!("common.copied"),
         "copy_failed": magnetite_ui::t!("common.copy_failed"),
-    });
-    format!("({})({texts});", SCRIPT.trim_end())
+    })
+    .to_string()
 }
 
 impl Engine {
@@ -55,8 +70,113 @@ impl Engine {
     /// as it is.
     #[allow(clippy::unused_self)] // an Engine method like its siblings
     pub(crate) fn show_json_viewer(&self, frame: &Frame, url: &str) {
-        if may_view(url) {
-            frame.execute_java_script(Some(&CefString::from(script())), None, 0);
+        if !may_view(url) {
+            return;
+        }
+        let Some(mut msg) = process_message_create(Some(&CefString::from(VIEW_MESSAGE))) else {
+            return;
+        };
+        if let Some(args) = msg.argument_list() {
+            args.set_string(0, Some(&CefString::from(texts())));
+        }
+        frame.send_process_message(ProcessId::RENDERER, Some(&mut msg));
+    }
+}
+
+// ---- renderer process ----
+
+thread_local! {
+    /// The `jq` runs without an answer yet: the page's context and the
+    /// function that takes the answer. V8's objects stay on this thread; the
+    /// thread of the run knows only the number.
+    static RUNS: RefCell<HashMap<u64, (V8Context, V8Value)>> = RefCell::new(HashMap::new());
+    static NEXT_RUN: Cell<u64> = const { Cell::new(0) };
+}
+
+/// Handle `VIEW_MESSAGE`: run the viewer in `frame`. Returns true when
+/// consumed.
+pub(crate) fn on_message(frame: &Frame, message: &ProcessMessage) -> bool {
+    if CefString::from(&message.name()).to_string() != VIEW_MESSAGE {
+        return false;
+    }
+    let Some(texts) = message.argument_list().map(|a| a.string(0)) else {
+        return true;
+    };
+    let mut handler = JqHandler::new();
+    let Some(context) = frame.v8_context().filter(|c| c.enter() != 0) else {
+        return true;
+    };
+    let mut viewer = None;
+    let ok = context.eval(
+        Some(&CefString::from(SCRIPT)),
+        None,
+        1,
+        Some(&mut viewer),
+        Some(&mut None),
+    ) != 0;
+    if let Some(viewer) = viewer.filter(|_| ok) {
+        let texts = v8_value_create_string(Some(&CefString::from(&texts)));
+        let jq = v8_value_create_function(Some(&CefString::from("jq")), Some(&mut handler));
+        viewer.execute_function(None, Some(&[texts, jq]));
+    }
+    context.exit();
+    true
+}
+
+/// The page of `context` is gone: nobody waits for its runs any more.
+pub(crate) fn release(context: &V8Context) {
+    // Dropped after the borrow: letting go of V8's objects is CEF's business.
+    let gone: Vec<_> = RUNS.with_borrow_mut(|runs| {
+        runs.extract_if(|_, (of, _)| of.is_same(Some(&mut context.clone())) != 0)
+            .collect()
+    });
+    drop(gone);
+}
+
+/// Hand the answer of run `run` to the page: `done(kind, text)`.
+fn answered(run: u64, answer: &Answer) {
+    let Some((context, done)) = RUNS.with_borrow_mut(|runs| runs.remove(&run)) else {
+        return;
+    };
+    let (kind, text) = match answer {
+        Answer::Results(text) => ("results", text.as_str()),
+        Answer::Error(text) => ("error", text.as_str()),
+        Answer::TooLong => ("jq_too_long", ""),
+        Answer::TooDeep => ("jq_too_deep", ""),
+        Answer::TooLarge => ("jq_too_large", ""),
+    };
+    if context.is_valid() == 0 || context.enter() == 0 {
+        return;
+    }
+    let args = [kind, text].map(|s| v8_value_create_string(Some(&CefString::from(s))));
+    done.execute_function(None, Some(&args));
+    context.exit();
+}
+
+// `jq(filter, text, done)`: run `filter` on the JSON `text`.
+wrap_v8_handler! {
+    struct JqHandler {}
+    impl V8Handler {
+        fn execute(
+            &self,
+            _name: Option<&CefString>,
+            _object: Option<&mut V8Value>,
+            arguments: Option<&[Option<V8Value>]>,
+            _retval: Option<&mut Option<V8Value>>,
+            _exception: Option<&mut CefString>,
+        ) -> ::std::os::raw::c_int {
+            let Some([Some(filter), Some(text), Some(done)]) = arguments else { return 1 };
+            if filter.is_string() == 0 || text.is_string() == 0 || done.is_function() == 0 {
+                return 1;
+            }
+            let Some(context) = v8_context_get_current_context() else { return 1 };
+            let [filter, text] = [filter, text].map(|v| CefString::from(&v.string_value()).to_string());
+            let run = NEXT_RUN.replace(NEXT_RUN.get() + 1);
+            RUNS.with_borrow_mut(|runs| runs.insert(run, (context, done.clone())));
+            jq::start(filter, text, move |answer| {
+                post_to(ThreadId::RENDERER, Box::new(move || answered(run, &answer)));
+            });
+            1
         }
     }
 }

@@ -272,6 +272,13 @@
     "pretty": "Mettre en forme",
     "no_match": "Aucun résultat",
     "more": "Afficher plus",
+    "jq_button": "jq",
+    "jq_filter": "Filtre jq",
+    "jq_no_result": "Aucun résultat",
+    "jq_too_long": "Arrêté : le filtre a pris plus de 10 secondes.",
+    "jq_too_deep": "Arrêté : le filtre s’appelle lui-même trop de fois.",
+    "jq_too_large": "Arrêté : les résultats sont trop volumineux pour être affichés.",
+    "jq_not_json": "Le résultat n’est pas du JSON.",
     "console": "Le JSON de cette page est $json.data, son texte est $json.text."
   }
 }

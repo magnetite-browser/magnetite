@@ -113,6 +113,10 @@ NO_LICENCE_FILE = {
     "bitcoin_hashes": ("", CC0_TEXT),
     # redox-os/seahash, LICENSE: the MIT text without a copyright line.
     "seahash": ("", MIT_TEXT),
+    # 01mf02/jaq, LICENSE-MIT: the MIT text without a copyright line.
+    "jaq-core": ("", MIT_TEXT),
+    "jaq-json": ("", MIT_TEXT),
+    "jaq-std": ("", MIT_TEXT),
     # google/flatbuffers, LICENSE (Apache-2.0); the copyright from its sources.
     "flatbuffers": (
         "Copyright 2018 Google Inc. All rights reserved.",
