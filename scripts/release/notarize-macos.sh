@@ -24,7 +24,8 @@ dmg="${3:?$usage}"
 : "${APPLE_NOTARY_KEY:?}" "${APPLE_NOTARY_KEY_ID:?}" "${APPLE_NOTARY_ISSUER_ID:?}"
 [[ ${MACOS_SIGN_IDENTITY:--} != - ]] || die "MACOS_SIGN_IDENTITY is not set: the disk image needs the Developer ID"
 
-tmp="$(mktemp -d)"
+# In CI under RUNNER_TEMP, which the runner empties even after a crash.
+tmp="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/magnetite-notary.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 (umask 077 && printf '%s\n' "$APPLE_NOTARY_KEY" >"$tmp/key.p8")
 auth=(--key "$tmp/key.p8" --key-id "$APPLE_NOTARY_KEY_ID" --issuer "$APPLE_NOTARY_ISSUER_ID")

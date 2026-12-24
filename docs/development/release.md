@@ -62,7 +62,7 @@ its jobs back to GitHub's Macs (`gh variable delete MAC_RELEASE_RUNNER`).
 
 | Variable | Runs | Never runs |
 |---|---|---|
-| `MAC_RUNNER` | CI for `main` and our own pull requests | forks and Dependabot, which stay at GitHub |
+| `MAC_RUNNER` | CI for `main`, our own pull requests and runs started by hand | forks and Dependabot, which stay at GitHub |
 | `MAC_RELEASE_RUNNER` | the two Mac packages of a release | anything else: a script on the Mac refuses every job but `release.yml` of a pushed `v*` tag |
 
 The release runner is apart because it gets the signing certificate. It needs:
