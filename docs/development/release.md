@@ -29,9 +29,8 @@ publishes it by hand. Publishing is what makes installed apps update.
    the secrets below into this environment, not the repository, so only
    approved tag builds can read them.
 3. **Runners.** The workflow uses `ubuntu-24.04-arm` (free for public
-   repositories; check your plan for a private one) and `macos-15-intel`, the
-   last Intel image GitHub offers. Drop the `macos-x86_64` entry when it goes
-   away.
+   repositories; check your plan for a private one). Both Mac packages are
+   built on our own Mac; "Our Mac" below says how it is set up.
 
 | Secret (environment `release`) | Needed | What |
 |---|---|---|
@@ -47,11 +46,38 @@ publishes it by hand. Publishing is what makes installed apps update.
 | Variable (repository) | What |
 |---|---|
 | `MAGNETITE_UPDATE_PUBLIC_KEY` | the public key the app embeds; the workflow refuses to sign with any other key |
+| `MAC_RUNNER`, `MAC_RELEASE_RUNNER` | labels of our Mac's runners ("Our Mac" below) |
 
 Without the Apple secrets the macOS jobs fail before they build: an app or
 disk image that is only signed ad hoc is never published. Without
 `MAGNETITE_UPDATE_KEY` the last job fails: an unsigned manifest is never
 published.
+
+## Our Mac
+
+GitHub is short of Macs at times and then cancels the job after 15 minutes.
+So the macOS jobs run on a Mac of ours, with one runner and one user for each
+kind of work. Two repository variables hold the labels; delete one to send
+its jobs back to GitHub's Macs (`gh variable delete MAC_RELEASE_RUNNER`).
+
+| Variable | Runs | Never runs |
+|---|---|---|
+| `MAC_RUNNER` | CI for `main`, our own pull requests and runs started by hand | forks and Dependabot, which stay at GitHub |
+| `MAC_RELEASE_RUNNER` | the two Mac packages of a release | anything else: a script on the Mac refuses every job but `release.yml` of a pushed `v*` tag |
+
+The release runner is apart because it gets the signing certificate. It needs:
+
+- a standard user of its own, whose home no other user can read (mode 700),
+  with Rust's `rustup`;
+- a launch daemon with `SessionCreate` set: without a session of its own,
+  `codesign` finds no identity in the temporary keychain;
+- `ACTIONS_RUNNER_HOOK_JOB_STARTED` in that daemon, naming the script that
+  refuses other jobs. The script and the daemon belong to root;
+- Rosetta: the Intel package is cross built, then started once as a check.
+
+Both need `/Library/Developer/SDKs/MacOSX15.5.sdk`. macOS picks how an app
+looks by the SDK it was linked with, and releases use this one; the Mac's
+Xcode is newer. It is in Apple's Command Line Tools for Xcode 16.4.
 
 ## The update key
 

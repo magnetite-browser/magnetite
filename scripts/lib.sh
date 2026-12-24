@@ -52,10 +52,12 @@ host_os() {
 
 # aarch64 | x86_64, Rust's std::env::consts::ARCH names. On Windows the CPU
 # Rust builds for: on arm64, Git Bash's own tools run emulated and report
-# x86_64.
+# x86_64. CARGO_BUILD_TARGET (a macOS cross build) names another CPU.
 host_arch() {
   local machine
-  if [[ $(host_os) == windows ]]; then
+  if [[ -n ${CARGO_BUILD_TARGET:-} ]]; then
+    machine="${CARGO_BUILD_TARGET%%-*}"
+  elif [[ $(host_os) == windows ]]; then
     machine="$(rustc -vV | sed -n 's/^host: \([^-]*\)-.*/\1/p')"
   else
     machine="$(uname -m)"
@@ -73,9 +75,10 @@ if [[ $(host_os) == windows ]] && command -v cl >/dev/null; then
   PATH="$(dirname "$(command -v cl)"):$PATH"
 fi
 
-# Cargo's target folder, as a path this shell can use.
+# Cargo's target folder, as a path this shell can use. With
+# CARGO_BUILD_TARGET, the folder in it that Cargo keeps that target's build in.
 target_dir() {
-  local dir="${CARGO_TARGET_DIR:-$ROOT/target}"
+  local dir="${CARGO_TARGET_DIR:-$ROOT/target}${CARGO_BUILD_TARGET:+/$CARGO_BUILD_TARGET}"
   if [[ $(host_os) == windows ]]; then dir="$(cygpath -u "$dir")"; fi
   printf '%s\n' "$dir"
 }
