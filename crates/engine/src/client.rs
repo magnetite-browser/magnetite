@@ -193,6 +193,18 @@ wrap_display_handler! {
                 engine.emit(EngineEvent::TitleChanged { id, title });
             }
         }
+        // Before the page hears that it may (`fullscreen.rs`).
+        fn on_fullscreen_mode_change(&self, browser: Option<&mut Browser>, fullscreen: ::std::os::raw::c_int) {
+            #[cfg(target_os = "macos")]
+            if self.kind == Kind::Content && fullscreen != 0 {
+                let engine = Engine::global();
+                if let Some(id) = engine.content_id_for(browser.as_deref()) {
+                    engine.page_asks_fullscreen(id);
+                }
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (browser, fullscreen);
+        }
         fn on_address_change(&self, browser: Option<&mut Browser>, frame: Option<&mut Frame>, url: Option<&CefString>) {
             if self.kind != Kind::Content { return; }
             if frame.is_some_and(|f| f.is_main() == 0) { return; }
