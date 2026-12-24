@@ -624,6 +624,50 @@ extern "C-unwind" fn corner_rounded(frame: &AnyObject, cmd: Sel) -> Bool {
     unsafe { std::mem::transmute::<objc2::runtime::Imp, CornerRounded>(*before)(frame, cmd) }
 }
 
+type CornerMask = unsafe extern "C-unwind" fn(&AnyObject, Sel) -> *mut AnyObject;
+
+/// What `_cornerMask` of the frame views of CEF's windows answered before
+/// `corner_mask` took its place.
+static CORNER_MASK: std::sync::OnceLock<objc2::runtime::Imp> = std::sync::OnceLock::new();
+
+/// `_cornerMask` of a window's frame view, the picture macOS 14 cuts the
+/// window with whatever `corner_rounded` says: one that cuts nothing for the
+/// window of a square page, else what the class answered before.
+extern "C-unwind" fn corner_mask(frame: &AnyObject, cmd: Sel) -> *mut AnyObject {
+    use objc2_app_kit::{NSImage, NSImageResizingMode, NSRectFill};
+    use objc2_foundation::{NSEdgeInsets, NSSize};
+    thread_local! {
+        static WHOLE: Retained<NSImage> = {
+            let fill = block2::RcBlock::new(|rect: NSRect| {
+                NSColor::blackColor().set();
+                NSRectFill(rect);
+                Bool::YES
+            });
+            let mask = NSImage::imageWithSize_flipped_drawingHandler(
+                NSSize::new(3.0, 3.0),
+                false,
+                &fill,
+            );
+            mask.setCapInsets(NSEdgeInsets { top: 1.0, left: 1.0, bottom: 1.0, right: 1.0 });
+            mask.setResizingMode(NSImageResizingMode::Stretch);
+            mask
+        };
+    }
+    // SAFETY: reads what `set_system_corner` stored, or null.
+    let square = unsafe {
+        objc2::ffi::objc_getAssociatedObject(std::ptr::from_ref(frame).cast(), square_key())
+    };
+    if !square.is_null() {
+        // Alive as long as the thread, which is the main one.
+        return WHOLE.with(|mask| Retained::as_ptr(mask).cast_mut().cast());
+    }
+    let Some(before) = CORNER_MASK.get() else {
+        return std::ptr::null_mut();
+    };
+    // SAFETY: the implementation this one took the place of, with its type.
+    unsafe { std::mem::transmute::<objc2::runtime::Imp, CornerMask>(*before)(frame, cmd) }
+}
+
 /// The key a square window's mark is kept under (its address is the key).
 fn square_key() -> *const std::ffi::c_void {
     static KEY: u8 = 0;
@@ -675,6 +719,18 @@ fn teach_frames_corners(frame: &objc2_app_kit::NSView) -> bool {
         )
         .as_bool()
     });
+    if let Some(mask) = class.instance_method(sel!(_cornerMask)) {
+        CORNER_MASK.get_or_init(|| mask.implementation());
+        // SAFETY: as above.
+        unsafe {
+            objc2::ffi::class_addMethod(
+                std::ptr::from_ref(class).cast_mut(),
+                sel!(_cornerMask),
+                std::mem::transmute::<CornerMask, Imp>(corner_mask),
+                objc2::ffi::method_getTypeEncoding(mask),
+            );
+        }
+    }
     added == [true, true]
 }
 
