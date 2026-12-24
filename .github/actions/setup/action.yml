@@ -32,6 +32,18 @@ runs:
         command -v cmake >/dev/null || brew install cmake
         command -v ninja >/dev/null || brew install ninja
 
+    # Our own Mac has a newer Xcode. macOS picks an app's look and behaviour
+    # by the SDK it was linked with, so a new one must be a decision of its
+    # own: this is the SDK of GitHub's macos-15 image, which releases were
+    # always built with.
+    - name: macOS SDK
+      if: runner.os == 'macOS' && runner.environment == 'self-hosted'
+      shell: bash
+      run: |
+        sdk=/Library/Developer/SDKs/MacOSX15.5.sdk
+        [[ -d $sdk ]] || { echo "::error::no $sdk on this Mac: see 'Our Mac' in docs/development/release.md"; exit 1; }
+        echo "SDKROOT=$sdk" >>"$GITHUB_ENV"
+
     # cl.exe, cmake and Ninja for CEF's C++ wrapper library, for the
     # runner's own CPU.
     - name: MSVC environment
@@ -69,7 +81,7 @@ runs:
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/cef/*/*.tar.bz2
-        key: cef-${{ runner.os }}-${{ runner.arch }}-${{ steps.cef.outputs.version }}-${{ hashFiles('scripts/cef.sh') }}
+        key: cef-${{ runner.os }}-${{ runner.arch }}${{ env.CARGO_BUILD_TARGET }}-${{ steps.cef.outputs.version }}-${{ hashFiles('scripts/cef.sh') }}
 
     # Every runner builds with Magnetite's own CEF build (codecs, patches).
     - name: Magnetite's CEF build

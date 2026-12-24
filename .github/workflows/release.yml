@@ -39,13 +39,17 @@ jobs:
     strategy:
       matrix:
         include:
-          - { os: macos-15, target: macos-aarch64 }
-          - { os: macos-15-intel, target: macos-x86_64 }
+          - { os: macos-15, target: macos-aarch64, rust: aarch64-apple-darwin }
+          - { os: macos-15-intel, target: macos-x86_64, rust: x86_64-apple-darwin }
           - { os: ubuntu-24.04, target: linux-x86_64 }
           - { os: ubuntu-24.04-arm, target: linux-aarch64 }
           - { os: windows-latest, target: windows-x86_64 }
           - { os: windows-11-arm, target: windows-aarch64 }
-    runs-on: ${{ matrix.os }}
+    # Both Mac packages are built on our Mac, one after the other: the
+    # repository variable MAC_RELEASE_RUNNER holds the label of its runner for
+    # releases, and without it they are built at GitHub. Not the runner that
+    # builds pull requests: this one gets the signing certificate.
+    runs-on: ${{ startsWith(matrix.os, 'macos') && vars.MAC_RELEASE_RUNNER || matrix.os }}
     # Notarization can take a while; a stuck build must not run for hours.
     timeout-minutes: 120
     # Release secrets live in this environment, limited to v* tags.
@@ -72,7 +76,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Names the CPU to build for: our Mac builds the Intel package too.
+      - if: runner.os == 'macOS'
+        run: echo "CARGO_BUILD_TARGET=${{ matrix.rust }}" >>"$GITHUB_ENV"
       - uses: ./.github/actions/setup
+      - if: runner.os == 'macOS'
+        run: rustup target add ${{ matrix.rust }}
 
       # Everything that runs other people's code (crate build scripts and
       # macros, npm's build tools, uBlock Origin's scriptlet modules) runs
@@ -107,6 +116,15 @@ jobs:
 
       - name: Package and sign
         run: scripts/build.sh --release --skip-ui
+
+      # The SDK decides how macOS draws the app (.github/actions/setup).
+      - name: Check the app's SDK and CPU
+        if: runner.os == 'macOS' && runner.environment == 'self-hosted'
+        run: |
+          app=dist/Magnetite.app/Contents/MacOS/magnetite
+          built="$(lipo -archs "$app") $(otool -l "$app" | awk '$1 == "sdk" { print $2 }')"
+          echo "$built"
+          [[ $built == "${{ matrix.target == 'macos-aarch64' && 'arm64' || 'x86_64' }} 15.5" ]]
 
       # Without Inno Setup the package step makes the zip alone.
       - name: Require the Windows installer
@@ -147,6 +165,13 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+      # Our Mac is not thrown away after the job.
+      - name: Remove the certificate
+        if: always() && runner.os == 'macOS'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/magnetite-signing.keychain-db" || true
+          rm -f "$RUNNER_TEMP"/magnetite-signing.p12 "$RUNNER_TEMP"/magnetite.provisionprofile
 
   publish:
     name: Draft release

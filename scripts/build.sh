@@ -11,6 +11,8 @@
 # Needs Rust (rust-toolchain.toml), cmake, Ninja, git, Node 22 and pnpm 10. The
 # first build downloads CEF (350 MB and more; set CEF_PATH to keep it outside
 # target/) and the ad blocker's scriptlets (scripts/scriptlets.sh).
+# macOS for the other CPU: CARGO_BUILD_TARGET=x86_64-apple-darwin (needs
+# Rosetta, for the check that the app starts).
 # macOS signing: MACOS_SIGN_IDENTITY, default "-" (ad hoc, for this computer).
 # macOS passkeys: MACOS_PROVISIONING_PROFILE, a Developer ID provisioning
 # profile for the app; with it the app is entitled to keep passkeys behind
