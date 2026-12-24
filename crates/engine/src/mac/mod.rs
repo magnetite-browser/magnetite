@@ -634,7 +634,7 @@ static CORNER_MASK: std::sync::OnceLock<objc2::runtime::Imp> = std::sync::OnceLo
 /// window with whatever `corner_rounded` says: one that cuts nothing for the
 /// window of a square page, else what the class answered before.
 extern "C-unwind" fn corner_mask(frame: &AnyObject, cmd: Sel) -> *mut AnyObject {
-    use objc2_app_kit::{NSImage, NSImageResizingMode, NSRectFill};
+    use objc2_app_kit::{NSImage, NSRectFill};
     use objc2_foundation::{NSEdgeInsets, NSSize};
     thread_local! {
         static WHOLE: Retained<NSImage> = {
@@ -649,7 +649,8 @@ extern "C-unwind" fn corner_mask(frame: &AnyObject, cmd: Sel) -> *mut AnyObject 
                 &fill,
             );
             mask.setCapInsets(NSEdgeInsets { top: 1.0, left: 1.0, bottom: 1.0, right: 1.0 });
-            mask.setResizingMode(NSImageResizingMode::Stretch);
+            // It stretches, as AppKit insists, which is the default: the
+            // bindings have the values of the two modes swapped.
             mask
         };
     }
@@ -767,6 +768,13 @@ fn set_system_corner(window: &NSWindow, round: bool) {
         // AppKit asks the frame view about its corners only when told
         // that they changed (`teach_frames_corners` saw that it can be).
         let _: () = msg_send![&*frame, windowCornerMaskChanged];
+        // On macOS 14 the window keeps the old picture (`corner_mask`) until
+        // it is told itself.
+        let sel = sel!(_cornerMaskChanged);
+        let has: bool = msg_send![window, respondsToSelector: sel];
+        if has {
+            let _: () = msg_send![window, _cornerMaskChanged];
+        }
     }
 }
 
@@ -1136,9 +1144,14 @@ pub fn keep_page_fullscreen_in_window() {
             unsafe { before(this, cmd, sender) };
             return;
         }
+        let enters = flip(&window);
+        if let Some(content) = this.contentView() {
+            let handle = Retained::as_ptr(&content).cast_mut().cast();
+            Engine::global().page_window_toggles(handle, enters);
+        }
         // SAFETY: AppKit's notification names.
         let (will, did) = unsafe {
-            if flip(&window) {
+            if enters {
                 (
                     NSWindowWillEnterFullScreenNotification,
                     NSWindowDidEnterFullScreenNotification,

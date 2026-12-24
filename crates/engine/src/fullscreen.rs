@@ -37,7 +37,10 @@ impl Engine {
             let toggle = {
                 let mut inner = self.lock();
                 let win = &mut inner.win;
-                if fullscreen {
+                if fullscreen && win.fullscreen_page == Some(id) {
+                    // Known already (`page_window_toggles`).
+                    false
+                } else if fullscreen {
                     win.fullscreen_page = Some(id);
                     let take = covers_main_window_only()
                         && frame.as_ref().is_some_and(|f| f.is_fullscreen() == 0);
@@ -93,12 +96,37 @@ impl Engine {
         });
     }
 
+    /// Chromium asked the page window with the content view `handle` into
+    /// full screen or out of it (`mac::keep_page_fullscreen_in_window`). The
+    /// page takes its new place at once, before Chromium goes on: its
+    /// renderer hears of the size and the full screen together then, and
+    /// draws the page once and not in between, wide and without the sidebar.
+    #[cfg(target_os = "macos")]
+    pub(crate) fn page_window_toggles(
+        &self,
+        handle: cef::sys::cef_window_handle_t,
+        fullscreen: bool,
+    ) {
+        let windows: Vec<(ContentId, Window)> = (self.lock().contents.iter())
+            .filter_map(|(id, c)| Some((*id, c.window.clone()?)))
+            .collect();
+        let page = windows.iter().find(|(_, w)| w.window_handle() == handle);
+        if let Some((id, _)) = page
+            && !self.is_mini(*id)
+        {
+            self.page_window_fullscreen(*id, fullscreen);
+        }
+    }
+
     /// Take the current window into full screen for its page or out of it
     /// again, once the page had the time to draw itself at its new size.
     #[cfg(target_os = "macos")]
     fn follow_page(&self) {
-        const DRAW_MS: i64 = 120;
+        /// On the way in the page draws much more than it did.
+        const DRAW_IN_MS: i64 = 120;
+        const DRAW_OUT_MS: i64 = 40;
         let win = self.current_window();
+        let entering = self.lock().win.fullscreen_page.is_some();
         Self::post_delayed(
             Box::new(move || {
                 let engine = Self::global();
@@ -120,7 +148,7 @@ impl Engine {
                     }
                 });
             }),
-            DRAW_MS,
+            if entering { DRAW_IN_MS } else { DRAW_OUT_MS },
         );
     }
 
@@ -175,9 +203,8 @@ impl Engine {
     /// screen it leaves that, and the window with it if it went for the page.
     #[cfg(target_os = "macos")]
     pub(crate) fn end_fullscreen_of(&self, id: ContentId) {
-        if self.lock().win.fullscreen_page == Some(id)
-            && let Some(host) = self.content_browser_host(id)
-        {
+        let covers = self.lock().win.fullscreen_page == Some(id);
+        if let Some(host) = self.content_browser_host(id).filter(|_| covers) {
             host.exit_fullscreen(1);
         }
     }
