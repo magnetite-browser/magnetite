@@ -557,8 +557,7 @@ impl Engine {
     /// Run `f` on the CEF UI thread (from any thread). Used by background
     /// workers to hand results back to the application.
     pub fn post(f: Box<dyn FnOnce() + Send>) {
-        let mut task = Closure::new(Arc::new(Mutex::new(Some(f))));
-        post_task(ThreadId::UI, Some(&mut task));
+        post_to(ThreadId::UI, f);
     }
 
     /// Whether the page of browser `id`, one of ours whose renderer just
@@ -1027,7 +1026,13 @@ fn tick() {
     schedule_tick(500);
 }
 
-/// A closure `Engine::post` or `Engine::post_delayed` runs once on the UI thread.
+/// Run `f` on CEF's thread `thread` of this process (from any thread).
+pub(crate) fn post_to(thread: ThreadId, f: Box<dyn FnOnce() + Send>) {
+    let mut task = Closure::new(Arc::new(Mutex::new(Some(f))));
+    post_task(thread, Some(&mut task));
+}
+
+/// A closure `post_to` or `Engine::post_delayed` runs once.
 type PostedFn = Arc<Mutex<Option<Box<dyn FnOnce() + Send>>>>;
 
 wrap_task! {
