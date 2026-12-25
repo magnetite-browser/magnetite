@@ -277,7 +277,7 @@ impl Engine {
     /// screen: the window stays for it, as it comes back for one once it is
     /// hidden (`menubar.rs`).
     #[cfg(target_os = "macos")]
-    pub(crate) fn keep_window_for(&self, shortcut: Shortcut) {
+    pub fn keep_window_for(&self, shortcut: Shortcut) {
         self.lock().win.keep_for(shortcut);
     }
 

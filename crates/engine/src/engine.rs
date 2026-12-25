@@ -549,12 +549,6 @@ impl Engine {
     /// The delegate hears of it in the window that is current now: an event
     /// from a window in the background is handled there.
     pub(crate) fn emit(&self, event: EngineEvent) {
-        #[cfg(target_os = "macos")]
-        if let EngineEvent::Shortcut { from, shortcut } = &event
-            && !from.is_some_and(|id| self.is_mini(id))
-        {
-            self.keep_window_for(*shortcut);
-        }
         let win = self.current_window();
         Self::post(Box::new(move || {
             let engine = Engine::global();
