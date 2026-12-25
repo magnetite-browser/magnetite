@@ -14,8 +14,10 @@ screen. Magnetite runs on without one:
   stay open.
 - The state is saved at that moment, as it is before quitting.
 - A window in full screen leaves it first, so no empty space stays behind.
-  It comes back at the size it had before full screen. A command given
-  meanwhile keeps it on screen, but a private space of its own is over.
+  It comes back at the size it had before full screen. A command for
+  the window given meanwhile (a new tab, Settings, a library view) keeps it
+  on screen, but a private space of its own is over. Closing again, a new
+  mini window and commands for the page alone (Reload, Find) do not.
 - The window comes back as it was with a click on the Dock icon and with a
   command from the menu bar or its keys (`Cmd+T`, `Cmd+N`, Settings and the
   others). "New Window", "Close Window" and "Close Tab" then only bring the
