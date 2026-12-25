@@ -2956,6 +2956,16 @@ impl MagnetiteApp {
                     });
                     if let Some(id) = open {
                         self.activate_tab(engine, &id);
+                        // The list is meant, not one extension's details,
+                        // which the same tab may show.
+                        let elsewhere = matches!(page, EnginePage::Extensions)
+                            && self.with_state(|s| {
+                                (s.find_tab(&id))
+                                    .is_some_and(|(_, t)| t.url.trim_end_matches('/') != page.url())
+                            });
+                        if elsewhere {
+                            self.load_in_tab(engine, &id, page.url());
+                        }
                         return Ok(json!({"ok": true}));
                     }
                     let source = url_policy::Source::User;
