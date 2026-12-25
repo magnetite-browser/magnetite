@@ -1841,12 +1841,16 @@ impl Engine {
                     return;
                 };
                 let mut matched = None;
+                let mut discarded = false;
                 {
                     let mut inner = self.lock();
                     let mut target = View::from(&view);
                     for (id, c) in &mut inner.contents {
                         if c.view.is(&mut target) {
-                            c.browser = Some(browser.clone());
+                            // A second browser in the same view: Chromium
+                            // discarded the page (`chrome.tabs.discard`) and
+                            // put an empty one in its place.
+                            discarded = c.browser.replace(browser.clone()).is_some();
                             matched = Some(*id);
                             break;
                         }
@@ -1866,6 +1870,11 @@ impl Engine {
                     self.tell_pinned_on_create(id, &browser);
                 }
                 match matched {
+                    // Not at once: Chromium is still at it, and the answer
+                    // closes the page.
+                    Some(id) if discarded => Self::post(Box::new(move || {
+                        Self::global().emit(EngineEvent::ContentDiscarded { id });
+                    })),
                     Some(id) => self.emit(EngineEvent::ContentCreated { id }),
                     // None of our pages: a page's popup window.
                     None => {

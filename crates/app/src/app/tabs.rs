@@ -1844,6 +1844,36 @@ impl MagnetiteApp {
         self.push_state(engine);
     }
 
+    /// An extension discarded page `id` (`chrome.tabs.discard`), which leaves
+    /// it empty. A tab out of sight is unloaded like one unloaded here, so
+    /// it loads again when it is opened. A page on screen, and one without a
+    /// row to open it from (a peek, a phone), loads again at once.
+    pub(super) fn page_discarded(&self, engine: &Engine, id: ContentId) {
+        let on_screen = self.on_screen().contains(&id);
+        let (unloaded, again) = self.with_state(|s| {
+            if let Some(page) = s.page_outside_mut(id) {
+                return (None, Some(page.url.clone()));
+            }
+            let Some(tab) = s.content_to_tab.get(&id).cloned() else {
+                return (None, None);
+            };
+            let open_panel = (s.views.values().map(|v| &v.web_panel))
+                .chain([&s.web_panel])
+                .any(|panel| panel.as_ref() == Some(&tab));
+            if on_screen || open_panel {
+                return (None, s.find_tab(&tab).map(|(_, t)| t.url.clone()));
+            }
+            (s.detach_content(&tab), None)
+        });
+        if let Some(url) = again {
+            engine.remake_content(id, &url);
+        }
+        if let Some(content) = unloaded {
+            engine.close_content(content);
+            self.push_state(engine);
+        }
+    }
+
     /// Once a minute: archive stale Today tabs, prune the archive and the
     /// history (and save the history), unload long-hidden content windows,
     /// keep locks in sync with pin state.

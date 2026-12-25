@@ -203,6 +203,14 @@ impl Engine {
         self.emit(EngineEvent::ContentCreated { id });
     }
 
+    /// Make page `id` again under its id and load `url` in it, where it is on
+    /// screen (`EngineEvent::ContentDiscarded`). Not one in a mini window.
+    pub fn remake_content(&self, id: ContentId, url: &str) {
+        if !self.is_mini(id) {
+            self.change_engine(id, url);
+        }
+    }
+
     /// Page `id` gets the other engine, the one `url` belongs in, and loads
     /// `url` there: where it was on screen, with the lock, the mute and the
     /// profile it had. What the old page played, shared or had asked is
