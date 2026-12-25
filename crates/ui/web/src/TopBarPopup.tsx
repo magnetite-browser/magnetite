@@ -9,7 +9,7 @@ import { EmulationPanel, TimezonePanel } from "./DevBar";
 import { ExtensionsPanel } from "./ExtensionsPanel";
 import { extensionMenu, MAX_PINS } from "./PinnedExtensions";
 import { SitePanel } from "./SitePanel";
-import { accentCss, applyAppearance, findTab, send, subscribe, type LinkVariant, type MenuData, type MenuRowData, type UiState } from "./bridge";
+import { accentCss, applyAppearance, pageZoom, findTab, send, subscribe, type LinkVariant, type MenuData, type MenuRowData, type UiState } from "./bridge";
 import { t } from "./i18n";
 
 const params = new URLSearchParams(location.search);
@@ -66,9 +66,10 @@ export function TopBarPopup() {
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
-    // The grid scrolls once the window can grow no more: its content counts, not its box.
+    // The grid scrolls once the window can grow no more: its content counts,
+    // not its box. `scrollHeight` leaves the text size out.
     const grid = el.querySelector(".ext-panel");
-    const fit = () => void send({ cmd: "palette_resize", height: grid ? grid.scrollHeight : Math.ceil(el.getBoundingClientRect().height) });
+    const fit = () => void send({ cmd: "palette_resize", height: Math.ceil(grid ? grid.scrollHeight * pageZoom() : el.getBoundingClientRect().height) });
     const watch = new ResizeObserver(fit);
     watch.observe(el);
     for (const part of grid?.children ?? []) watch.observe(part);

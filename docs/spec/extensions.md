@@ -53,9 +53,9 @@ Settings.
 - The sidebar's address row shows the first three pinned extensions, fewer
   only in a narrow sidebar or with large text, then the puzzle button and the
   copy button. An address too long for the rest of the row fades out where
-  the icons begin. An open peek (`peek.md`) keeps the
-  puzzle button beside its controls. Without an extension installed the row
-  has neither icons nor the button.
+  the icons begin. An open peek (`peek.md`) keeps the puzzle button beside
+  its controls; with the extension bar on, the button stays in that bar.
+  Without an extension installed the row has neither icons nor the button.
 - The grid shows all extensions of the lists above, by name, pinned or not.
   It opens below the button's row, over the sidebar; below the top bar it is
   a small window. A click on an extension closes it and opens the extension
@@ -64,8 +64,8 @@ Settings.
   the grid open. While three are pinned, the other pins do nothing and say
   why, except in the extension bar's grid: that row has room for more. "Manage
   extensions" opens `chrome://extensions` as a tab in the profile the grid is
-  about, or goes to the one that is open.
-  Esc or a click outside closes the grid.
+  about, or goes to the one that is open, back to the list if it shows one
+  extension. Esc or a click outside closes the grid.
 - The top bar shows as many pinned icons as fit beside the address. The
   puzzle button after them takes one of the places. The address comes first:
   in a window too narrow for a single place the bar shows neither icons nor

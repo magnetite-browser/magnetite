@@ -339,7 +339,7 @@ html[data-window] .menu { position: static; width: auto; max-width: none; max-he
 .site-panel:focus-visible { outline: none; }
 /* the grid of extensions (ExtensionsPanel.tsx) */
 .ext-panel { overflow: hidden auto; }
-html[data-window] .ext-panel { max-height: 100vh; }
+html[data-window] .ext-panel { max-height: calc(100vh / var(--zoom, 1)); }
 .ext-bar .ext-panel { left: 8px; right: 8px; top: 36px; }
 .ext-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; padding: 10px; }
 .ext-tile { position: relative; height: 46px; }
