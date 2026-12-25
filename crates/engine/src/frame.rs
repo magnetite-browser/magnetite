@@ -271,7 +271,11 @@ impl Engine {
             ..panel
         };
         #[cfg(target_os = "macos")]
-        crate::mac::set_grab_strip(self.current_window(), window.window_handle(), &strip);
+        if self.page_covers_window() {
+            crate::mac::remove_grab_strip(self.current_window());
+        } else {
+            crate::mac::set_grab_strip(self.current_window(), window.window_handle(), &strip);
+        }
         #[cfg(not(target_os = "macos"))]
         let _ = (window, strip);
         self.update_edge_zone();
@@ -851,7 +855,13 @@ impl Engine {
     /// its pages as they are, and Magnetite runs on without a window until
     /// `show_frame`. `EngineEvent::FrameHidden` follows.
     #[cfg(target_os = "macos")]
-    fn hide_frame(&self) {
+    pub(crate) fn hide_frame(&self) {
+        if self.leave_fullscreen_to_hide() {
+            // Closed as of now, whatever becomes of the window: a private
+            // space ends with it.
+            self.emit(EngineEvent::FrameHidden);
+            return;
+        }
         let Some(window) = self.frame_window() else {
             return;
         };
@@ -865,9 +875,17 @@ impl Engine {
         self.lock().frame_hidden
     }
 
+    /// Whether the last window is closed but still leaving full screen before
+    /// it hides (`leave_fullscreen_to_hide`).
+    #[cfg(target_os = "macos")]
+    pub(crate) fn frame_closing(&self) -> bool {
+        self.lock().win.hide_after_fullscreen
+    }
+
     /// Take the current window out of sight without closing it, with its
     /// pages, until `show_frame`: the private space's window of its own,
-    /// hidden with the space.
+    /// hidden with the space. At once, also in full screen, where macOS
+    /// keeps its space: what is private does not wait for an animation.
     pub fn hide_window(&self) {
         if let Some(w) = self.frame_window() {
             w.hide();
@@ -876,7 +894,15 @@ impl Engine {
 
     /// Show the frame window, also after its close hid it (`hide_frame`).
     pub fn show_frame(&self) {
-        self.lock().frame_hidden = false;
+        {
+            let mut inner = self.lock();
+            inner.frame_hidden = false;
+            // Wanted again while still on its way out of full screen.
+            #[cfg(target_os = "macos")]
+            {
+                inner.win.hide_after_fullscreen = false;
+            }
+        }
         if let Some(w) = self.frame_window() {
             w.show();
         }
@@ -1614,9 +1640,24 @@ wrap_window_delegate! {
             engine.emit(EngineEvent::FrameFullscreen { win: self.win, fullscreen });
             if is_completed != 0 {
                 engine.in_window(self.win, || {
+                    #[cfg(target_os = "macos")]
+                    {
+                        engine.lock().win.fullscreen_arriving = false;
+                    }
                     engine.frame_fullscreen_changed();
                     engine.apply_page_frame();
+                    #[cfg(target_os = "macos")]
+                    engine.focus_fullscreen_page();
                 });
+                // Posted: macOS is still at the end of its way out here.
+                #[cfg(target_os = "macos")]
+                {
+                    let win = self.win;
+                    Engine::post(Box::new(move || {
+                        let engine = Engine::global();
+                        engine.in_window(win, || engine.hide_after_fullscreen());
+                    }));
+                }
             }
         }
 

@@ -217,6 +217,8 @@ impl MagnetiteApp {
     }
 
     pub(super) fn handle_shortcut(&self, engine: &Engine, shortcut: Shortcut) {
+        #[cfg(target_os = "macos")]
+        engine.keep_window_for(shortcut);
         match shortcut {
             Shortcut::ToggleDevTools => self.toggle_devtools(engine, None),
             Shortcut::Settings => {

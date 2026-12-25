@@ -122,10 +122,14 @@ impl Engine {
                     crate::mac::DividerKey::WebPanel,
                 )
             }));
+            let covered = self.page_covers_window();
+            if covered {
+                wanted.clear();
+            }
             if let Some(frame) = frame {
                 crate::mac::set_dividers(frame.window_handle(), &wanted);
                 // Not over a peek and the dimmed pages behind it.
-                let button = panel.as_ref().filter(|_| !peek);
+                let button = panel.as_ref().filter(|_| !peek && !covered);
                 crate::mac::set_panel_close(frame.window_handle(), button, side);
             }
         }

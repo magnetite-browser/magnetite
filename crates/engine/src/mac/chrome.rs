@@ -91,6 +91,17 @@ pub fn set_grab_strip(win: WindowId, frame_handle: cef::sys::cef_window_handle_t
     });
 }
 
+/// Take window `win`'s drag strip away, until `set_grab_strip` makes it again.
+pub fn remove_grab_strip(win: WindowId) {
+    let strip = GRAB_STRIPS.with(|strips| strips.borrow_mut().remove(&win));
+    if let Some(strip) = strip {
+        if let Some(parent) = strip.parentWindow() {
+            parent.removeChildWindow(&strip);
+        }
+        strip.orderOut(None);
+    }
+}
+
 define_class!(
     /// Covers the page area behind a peek: dims it, closes the peek when
     /// clicked, and receives the actions of the peek's buttons.
