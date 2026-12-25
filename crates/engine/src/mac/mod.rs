@@ -1200,15 +1200,15 @@ pub fn announce_fullscreen(handle: cef::sys::cef_window_handle_t, win: crate::Wi
     extern "C-unwind" fn toggle(this: &NSWindow, _cmd: Sel, sender: *mut AnyObject) {
         let win = ANNOUNCING.with(|w| w.borrow().get(&std::ptr::from_ref(this).addr()).copied());
         let entering = !this.styleMask().contains(NSWindowStyleMask::FullScreen);
-        if entering && win.is_none() {
+        if entering {
+            if win.is_some_and(|win| crate::Engine::global().announce_fullscreen(win)) {
+                return;
+            }
+            // No frame: a page's window. It may have the address of a frame
+            // that is gone.
             allow_fullscreen(this);
         }
-        // The address of a frame that is gone may be another window's now.
-        let announced =
-            entering && win.is_some_and(|win| crate::Engine::global().announce_fullscreen(win));
-        if !announced {
-            toggle_full_screen(this, sender);
-        }
+        toggle_full_screen(this, sender);
     }
 
     if handle.is_null() || MainThreadMarker::new().is_none() {
@@ -1272,6 +1272,30 @@ pub fn toggle_fullscreen_now(handle: cef::sys::cef_window_handle_t) {
     let view: &objc2_app_kit::NSView = unsafe { &*handle.cast() };
     if let Some(window) = view.window() {
         toggle_full_screen(&window, std::ptr::null_mut());
+    }
+}
+
+/// Tell Chromium that the window holding the view `handle` does not go into
+/// full screen after all, as AppKit does when it fails. If Chromium asked for
+/// it, it would wait for the end of the way in, and not close the window.
+pub fn fullscreen_cancelled(handle: cef::sys::cef_window_handle_t) {
+    if handle.is_null() || MainThreadMarker::new().is_none() {
+        return;
+    }
+    // SAFETY: CEF hands us a live NSView; we are on the main thread.
+    let view: &objc2_app_kit::NSView = unsafe { &*handle.cast() };
+    let Some(window) = view.window() else { return };
+    let Some(delegate) = window.delegate() else {
+        return;
+    };
+    let failed = sel!(windowDidFailToEnterFullScreen:);
+    // SAFETY: an optional method of `NSWindowDelegate`, sent only where the
+    // delegate has it, with the window it takes.
+    unsafe {
+        let has: bool = msg_send![&*delegate, respondsToSelector: failed];
+        if has {
+            let _: () = msg_send![&*delegate, windowDidFailToEnterFullScreen: &*window];
+        }
     }
 }
 

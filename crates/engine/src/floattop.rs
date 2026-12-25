@@ -175,13 +175,26 @@ impl Engine {
         Self::post_delayed(
             Box::new(move || {
                 let engine = Self::global();
-                engine.in_window(win, || {
-                    // Not if it was closed meanwhile, which only hides the
-                    // last window.
-                    if let Some(frame) = engine.frame_window().filter(|f| f.is_visible() != 0) {
+                let cancelled = engine.in_window(win, || {
+                    let Some(frame) = engine.frame_window() else {
+                        return false;
+                    };
+                    if frame.is_visible() != 0 {
                         crate::mac::toggle_fullscreen_now(frame.window_handle());
+                        return false;
                     }
+                    // Closed meanwhile, which only hides the last window: it
+                    // can be asked again once it is back.
+                    engine.lock().win.fullscreen_announced = None;
+                    crate::mac::fullscreen_cancelled(frame.window_handle());
+                    true
                 });
+                if cancelled == Some(true) {
+                    engine.emit(crate::EngineEvent::FrameFullscreen {
+                        win,
+                        fullscreen: false,
+                    });
+                }
             }),
             DRAW_MS,
         );

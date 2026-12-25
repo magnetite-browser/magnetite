@@ -827,6 +827,14 @@ impl Engine {
     /// Enter full screen, or leave it.
     pub fn toggle_fullscreen_frame(&self) {
         if let Some(w) = self.frame_window() {
+            // On macOS the UI draws the window's buttons before the way in
+            // starts, as with the green button. A window still moving is
+            // Chromium's to queue.
+            #[cfg(target_os = "macos")]
+            if w.is_fullscreen() == 0 && !self.lock().win.fullscreen_moving {
+                self.announce_fullscreen(self.current_window());
+                return;
+            }
             w.set_fullscreen((w.is_fullscreen() == 0).into());
         }
     }

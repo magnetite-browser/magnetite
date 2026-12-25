@@ -2108,8 +2108,9 @@ wrap_window_delegate! {
         fn with_standard_window_buttons(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { has_system_buttons(self.mini.is_some()).into() }
         fn titlebar_height(&self, _window: Option<&mut Window>, height: Option<&mut f32>) -> ::std::os::raw::c_int {
             let Some(h) = height.filter(|_| has_system_buttons(self.mini.is_some())) else { return 0 };
-            // The height of its row (`mini::ROW_HEIGHT`).
-            *h = 42.0;
+            #[allow(clippy::cast_precision_loss)] // a small whole number
+            let row = crate::mini::ROW_HEIGHT as f32;
+            *h = row;
             1
         }
         fn can_close(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { 1 }

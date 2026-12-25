@@ -48,7 +48,7 @@ pub(crate) struct MiniChrome {
 }
 
 /// Height of the row (DIP).
-const ROW_HEIGHT: i32 = 42;
+pub(crate) const ROW_HEIGHT: i32 = 42;
 /// Room at the row's left end: for the system's window buttons on macOS, as
 /// the sidebar's title band keeps it (DIP).
 const ROW_START: i32 = if cfg!(target_os = "macos") { 80 } else { 6 };
