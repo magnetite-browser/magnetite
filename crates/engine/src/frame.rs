@@ -6,8 +6,6 @@ use cef::*;
 use serde::{Deserialize, Serialize};
 
 use crate::client::MagnetiteClient;
-#[cfg(target_os = "macos")]
-use crate::engine::HideWindow;
 use crate::engine::{Engine, WindowId, WindowState};
 use crate::events::{ContentId, EngineEvent};
 use crate::placement::WindowPlacement;
@@ -858,7 +856,10 @@ impl Engine {
     /// `show_frame`. `EngineEvent::FrameHidden` follows.
     #[cfg(target_os = "macos")]
     pub(crate) fn hide_frame(&self) {
-        if self.leave_fullscreen_to_hide(HideWindow::Closed) {
+        if self.leave_fullscreen_to_hide() {
+            // Closed as of now, whatever becomes of the window: a private
+            // space ends with it.
+            self.emit(EngineEvent::FrameHidden);
             return;
         }
         let Some(window) = self.frame_window() else {
@@ -869,25 +870,23 @@ impl Engine {
         self.emit(EngineEvent::FrameHidden);
     }
 
-    /// Whether the last window is closed while Magnetite runs on, also while
-    /// it is still leaving full screen for that.
+    /// Whether the last window is closed while Magnetite runs on.
     pub fn frame_hidden(&self) -> bool {
-        let inner = self.lock();
-        #[cfg(target_os = "macos")]
-        if inner.win.hide_after_fullscreen == Some(HideWindow::Closed) {
-            return true;
-        }
-        inner.frame_hidden
+        self.lock().frame_hidden
+    }
+
+    /// Whether the last window is closed but still leaving full screen before
+    /// it hides (`leave_fullscreen_to_hide`).
+    #[cfg(target_os = "macos")]
+    pub(crate) fn frame_closing(&self) -> bool {
+        self.lock().win.hide_after_fullscreen
     }
 
     /// Take the current window out of sight without closing it, with its
     /// pages, until `show_frame`: the private space's window of its own,
-    /// hidden with the space.
+    /// hidden with the space. At once, also in full screen, where macOS
+    /// keeps its space: what is private does not wait for an animation.
     pub fn hide_window(&self) {
-        #[cfg(target_os = "macos")]
-        if self.leave_fullscreen_to_hide(HideWindow::OutOfSight) {
-            return;
-        }
         if let Some(w) = self.frame_window() {
             w.hide();
         }
@@ -901,7 +900,7 @@ impl Engine {
             // Wanted again while still on its way out of full screen.
             #[cfg(target_os = "macos")]
             {
-                inner.win.hide_after_fullscreen = None;
+                inner.win.hide_after_fullscreen = false;
             }
         }
         if let Some(w) = self.frame_window() {

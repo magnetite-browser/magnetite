@@ -13,7 +13,7 @@
 //! which goes into full screen for it unless it was already, and leaves it
 //! with the page. A mini window is a window of its own and goes itself.
 //!
-//! A main window in full screen does not hide but leaves full screen first:
+//! The last main window, closed in full screen, leaves that before it hides:
 //! macOS would keep its space, black.
 //!
 //! Under Wayland a page's window is a subsurface of the main window, which
@@ -28,7 +28,7 @@ use cef::*;
 use crate::engine::{Engine, WindowState};
 use crate::events::ContentId;
 #[cfg(target_os = "macos")]
-use crate::{engine::HideWindow, events::Shortcut};
+use crate::events::Shortcut;
 
 impl WindowState {
     /// Page `id` went into full screen or left it. Returns whether the main
@@ -77,8 +77,7 @@ impl WindowState {
             shortcut,
             Shortcut::CloseWindow | Shortcut::CloseTab | Shortcut::NewMini
         ) {
-            self.hide_after_fullscreen
-                .take_if(|hide| *hide == HideWindow::Closed);
+            self.hide_after_fullscreen = false;
         }
     }
 }
@@ -115,6 +114,9 @@ impl Engine {
                 self.update_focus_ring(focus);
             }
             if fullscreen {
+                // It may be out already.
+                #[cfg(target_os = "macos")]
+                self.show_float_sidebar(false);
                 // Over the other pages of a split, a peek and a web panel.
                 if let Some(w) = self.page_window(id) {
                     w.bring_to_top();
@@ -160,9 +162,17 @@ impl Engine {
                 engine.in_window(win, || {
                     let follow = engine.lock().win.follow_fullscreen_page();
                     let Some(fullscreen) = follow else { return };
-                    if let Some(f) = engine.frame_window()
-                        && (f.is_fullscreen() != 0) != fullscreen
-                    {
+                    let Some(f) = engine.frame_window() else {
+                        return;
+                    };
+                    if fullscreen && f.is_visible() == 0 {
+                        // Closed meanwhile: it stays out of sight, and its
+                        // page leaves its full screen.
+                        let page = engine.lock().win.fullscreen_page;
+                        if let Some(id) = page {
+                            engine.end_fullscreen_of(id);
+                        }
+                    } else if (f.is_fullscreen() != 0) != fullscreen {
                         f.set_fullscreen(i32::from(fullscreen));
                     }
                 });
@@ -228,12 +238,12 @@ impl Engine {
         }
     }
 
-    /// Before the current window hides: if it is in full screen, take it out
-    /// first and call `hide` afterwards. macOS keeps the space of a full
-    /// screen window that only goes out of sight, black. `false` if the
-    /// window can hide now.
+    /// Before the current window, the last one, hides (`hide_frame`): if it is
+    /// in full screen, take it out first and hide it afterwards. macOS keeps
+    /// the space of a full screen window that only goes out of sight, black.
+    /// `false` if the window can hide now.
     #[cfg(target_os = "macos")]
-    pub(crate) fn leave_fullscreen_to_hide(&self, hide: HideWindow) -> bool {
+    pub(crate) fn leave_fullscreen_to_hide(&self) -> bool {
         let Some(frame) = self.frame_window() else {
             return false;
         };
@@ -245,7 +255,7 @@ impl Engine {
             if !(stays || there || win.fullscreen_moving) {
                 return false;
             }
-            win.hide_after_fullscreen = Some(hide);
+            win.hide_after_fullscreen = true;
         }
         if stays {
             frame.set_fullscreen(0);
@@ -257,11 +267,9 @@ impl Engine {
     /// waited for that.
     #[cfg(target_os = "macos")]
     pub(crate) fn hide_after_fullscreen(&self) {
-        let hide = self.lock().win.hide_after_fullscreen.take();
-        match hide {
-            Some(HideWindow::Closed) => self.hide_frame(),
-            Some(HideWindow::OutOfSight) => self.hide_window(),
-            None => {}
+        let hide = std::mem::take(&mut self.lock().win.hide_after_fullscreen);
+        if hide {
+            self.hide_frame();
         }
     }
 
@@ -352,13 +360,10 @@ mod tests {
     #[test]
     fn a_closed_window_still_leaving_full_screen_stays_for_a_command() {
         let mut win = WindowState::new();
-        win.hide_after_fullscreen = Some(HideWindow::Closed);
+        win.hide_after_fullscreen = true;
         win.keep_for(Shortcut::CloseTab);
-        assert_eq!(win.hide_after_fullscreen, Some(HideWindow::Closed));
+        assert!(win.hide_after_fullscreen);
         win.keep_for(Shortcut::NewTab);
-        assert_eq!(win.hide_after_fullscreen, None);
-        win.hide_after_fullscreen = Some(HideWindow::OutOfSight);
-        win.keep_for(Shortcut::NewTab);
-        assert_eq!(win.hide_after_fullscreen, Some(HideWindow::OutOfSight));
+        assert!(!win.hide_after_fullscreen);
     }
 }

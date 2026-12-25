@@ -89,6 +89,11 @@ impl Engine {
         if show && self.sidebar_visible() {
             return;
         }
+        // Nor over a page in full screen.
+        #[cfg(target_os = "macos")]
+        if show && self.page_covers_window() {
+            return;
+        }
         let Some(bounds) = self.float_bounds() else {
             return;
         };

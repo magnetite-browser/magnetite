@@ -677,7 +677,10 @@ impl Engine {
     /// Bring the main window to the front (and the app with it), also when
     /// its close hid it.
     pub fn activate_frame(&self) {
-        if self.frame_hidden() {
+        let gone = self.frame_hidden();
+        #[cfg(target_os = "macos")]
+        let gone = gone || self.frame_closing();
+        if gone {
             self.show_frame();
         }
         if let Some(w) = self.frame_window() {

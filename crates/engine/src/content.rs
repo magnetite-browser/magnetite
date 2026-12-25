@@ -1203,11 +1203,14 @@ impl Engine {
 
     /// The dividers were put above everything (`show_dividers`): the web
     /// panel goes above them again, so that only its own grip, which lies
-    /// beside it, is in reach. Not under a peek, which is above them all.
+    /// beside it, is in reach. Not under a peek, which is above them all, nor
+    /// over another page in full screen.
     pub(crate) fn web_panel_above_dividers(&self) {
         let panel = {
             let inner = self.lock();
-            inner.win.web_panel.filter(|_| inner.win.peek.is_none())
+            let covering = inner.win.fullscreen_page;
+            (inner.win.web_panel)
+                .filter(|id| inner.win.peek.is_none() && covering.is_none_or(|page| page == *id))
         };
         let Some(id) = panel else { return };
         // Only the window: `show_docked` shows the dividers, and so comes

@@ -152,10 +152,10 @@ pub(crate) struct WindowState {
     /// The window is still on its way into full screen for that page.
     #[cfg(target_os = "macos")]
     pub fullscreen_arriving: bool,
-    /// The window hides once it is out of full screen
-    /// (`leave_fullscreen_to_hide`).
+    /// The window, the last one, was closed and hides once it is out of full
+    /// screen (`leave_fullscreen_to_hide`).
     #[cfg(target_os = "macos")]
-    pub hide_after_fullscreen: Option<HideWindow>,
+    pub hide_after_fullscreen: bool,
     /// The window is on its way into full screen or out of it.
     #[cfg(target_os = "macos")]
     pub fullscreen_moving: bool,
@@ -163,16 +163,6 @@ pub(crate) struct WindowState {
     /// yet (`Engine::announce_fullscreen`).
     #[cfg(target_os = "macos")]
     pub fullscreen_announced: Option<std::time::Instant>,
-}
-
-/// Which way a window hides that has to leave full screen first.
-#[cfg(target_os = "macos")]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum HideWindow {
-    /// The last window was closed (`Engine::hide_frame`).
-    Closed,
-    /// Only out of sight, with the private space (`Engine::hide_window`).
-    OutOfSight,
 }
 
 impl WindowState {
@@ -225,7 +215,7 @@ impl WindowState {
             #[cfg(target_os = "macos")]
             fullscreen_arriving: false,
             #[cfg(target_os = "macos")]
-            hide_after_fullscreen: None,
+            hide_after_fullscreen: false,
             #[cfg(target_os = "macos")]
             fullscreen_moving: false,
             #[cfg(target_os = "macos")]
@@ -560,7 +550,9 @@ impl Engine {
     /// from a window in the background is handled there.
     pub(crate) fn emit(&self, event: EngineEvent) {
         #[cfg(target_os = "macos")]
-        if let EngineEvent::Shortcut { shortcut, .. } = &event {
+        if let EngineEvent::Shortcut { from, shortcut } = &event
+            && !from.is_some_and(|id| self.is_mini(id))
+        {
             self.keep_window_for(*shortcut);
         }
         let win = self.current_window();

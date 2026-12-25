@@ -54,6 +54,13 @@ define_class!(
                     engine.emit(EngineEvent::Shortcut { from: Some(mini), shortcut });
                     return;
                 }
+                // The last window is on its way out: closed is closed. Any
+                // other command keeps it (`Engine::keep_window_for`).
+                if engine.frame_closing()
+                    && matches!(shortcut, Shortcut::CloseWindow | Shortcut::CloseTab)
+                {
+                    return;
+                }
                 // The last window is closed: a command brings it back, and
                 // that is all a new window or a close asks for.
                 if engine.frame_hidden() {
