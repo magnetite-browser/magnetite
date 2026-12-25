@@ -280,6 +280,8 @@ export interface UiState {
   active_tab: Id | null;
   runtime: Record<Id, TabRuntime>;
   sidebar_visible: boolean;
+  /** The window is in full screen, where macOS takes its buttons away. */
+  fullscreen: boolean;
   archive_count: number;
   /** Tabs open on other devices of the sync chain; a click takes one over. */
   device_tabs: DeviceTab[];

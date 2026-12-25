@@ -272,6 +272,13 @@
     "pretty": "整形して表示",
     "no_match": "一致する項目がありません",
     "more": "さらに表示",
+    "jq_button": "jq",
+    "jq_filter": "jqフィルター",
+    "jq_no_result": "結果がありません",
+    "jq_too_long": "停止しました：フィルターの実行に10秒以上かかりました。",
+    "jq_too_deep": "停止しました：フィルターの再帰が深すぎます。",
+    "jq_too_large": "停止しました：結果が大きすぎて表示できません。",
+    "jq_not_json": "結果がJSONではありません。",
     "console": "このページのJSONは $json.data、元のテキストは $json.text で参照できます。"
   }
 }

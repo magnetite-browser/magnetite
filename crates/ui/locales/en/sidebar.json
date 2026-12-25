@@ -7,7 +7,8 @@
   },
   "window": {
     "minimize": "Minimize",
-    "full_screen": "Full screen"
+    "full_screen": "Full screen",
+    "exit_full_screen": "Exit full screen"
   },
   "peek": {
     "label": "Peek",

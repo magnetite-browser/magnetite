@@ -57,6 +57,8 @@ pub struct UiState<'a> {
     pub active_tab: Option<&'a str>,
     pub runtime: &'a HashMap<Id, TabRuntime>,
     pub sidebar_visible: bool,
+    /// The window is in full screen, where macOS takes its buttons away.
+    pub fullscreen: bool,
     pub archive_count: usize,
     /// Tabs open on other devices of the sync chain; a click takes one over.
     pub device_tabs: &'a [crate::devices::RemoteTab],
@@ -299,6 +301,9 @@ pub struct AppState {
     /// it (`set_folder_open`). `Ctrl+Tab` skips their tabs. In memory only.
     pub closed_folders: HashSet<Id>,
     pub sidebar_visible: bool,
+    /// The window is in full screen (`EngineEvent::FrameFullscreen`). In
+    /// memory only: a window opens outside it.
+    pub fullscreen: bool,
     /// Where the window is (`EngineEvent::FramePlaced`), or was at the last
     /// run until it reports: it opens there at the next start.
     pub placement: Option<WindowPlacement>,
@@ -412,6 +417,7 @@ impl AppState {
             active_tab: self.active_tab.get(&self.active_space).map(String::as_str),
             runtime: &self.runtime,
             sidebar_visible: self.sidebar_visible,
+            fullscreen: self.fullscreen,
             archive_count: self.archive.len(),
             device_tabs: &self.device_tabs,
             history_counts: self.history_counts(),

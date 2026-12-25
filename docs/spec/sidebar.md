@@ -599,6 +599,13 @@ the sidebar is hidden, so the sidebar that slides out has them, in its title
 band. With the top bar on they stay in the top bar. The gap above the pages
 still drags the window.
 
+In full screen macOS moves the window's buttons into the strip that comes
+down with the menu bar. The docked sidebar's title band, or the top bar,
+then draws them in their place: close, minimize (grey, as a window in full
+screen does not minimize) and leaving full screen. They take the place of
+the system's from the start of the way into full screen to the end of the way
+out, so neither moves, goes missing or shows twice.
+
 Dragging the sidebar's edge towards the pages sets its width (220 to 360 points, 264 by
 default; double-click resets). Settings → Appearance has the width too: the
 sidebar takes it when the slider is let go (following it would move the

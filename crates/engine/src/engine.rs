@@ -156,6 +156,13 @@ pub(crate) struct WindowState {
     /// (`leave_fullscreen_to_hide`).
     #[cfg(target_os = "macos")]
     pub hide_after_fullscreen: Option<fn(&Engine)>,
+    /// The window is on its way into full screen or out of it.
+    #[cfg(target_os = "macos")]
+    pub fullscreen_moving: bool,
+    /// When the window was asked into full screen, while it has not started
+    /// yet (`Engine::announce_fullscreen`).
+    #[cfg(target_os = "macos")]
+    pub fullscreen_announced: Option<std::time::Instant>,
 }
 
 impl WindowState {
@@ -209,6 +216,10 @@ impl WindowState {
             fullscreen_arriving: false,
             #[cfg(target_os = "macos")]
             hide_after_fullscreen: None,
+            #[cfg(target_os = "macos")]
+            fullscreen_moving: false,
+            #[cfg(target_os = "macos")]
+            fullscreen_announced: None,
         }
     }
 }
@@ -568,8 +579,7 @@ impl Engine {
     /// Run `f` on the CEF UI thread (from any thread). Used by background
     /// workers to hand results back to the application.
     pub fn post(f: Box<dyn FnOnce() + Send>) {
-        let mut task = Closure::new(Arc::new(Mutex::new(Some(f))));
-        post_task(ThreadId::UI, Some(&mut task));
+        post_to(ThreadId::UI, f);
     }
 
     /// Whether the page of browser `id`, one of ours whose renderer just
@@ -1038,7 +1048,13 @@ fn tick() {
     schedule_tick(500);
 }
 
-/// A closure `Engine::post` or `Engine::post_delayed` runs once on the UI thread.
+/// Run `f` on CEF's thread `thread` of this process (from any thread).
+pub(crate) fn post_to(thread: ThreadId, f: Box<dyn FnOnce() + Send>) {
+    let mut task = Closure::new(Arc::new(Mutex::new(Some(f))));
+    post_task(thread, Some(&mut task));
+}
+
+/// A closure `post_to` or `Engine::post_delayed` runs once.
 type PostedFn = Arc<Mutex<Option<Box<dyn FnOnce() + Send>>>>;
 
 wrap_task! {

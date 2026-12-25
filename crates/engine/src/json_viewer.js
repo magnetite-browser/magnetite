@@ -1,49 +1,58 @@
 // The JSON viewer. Chromium shows a JSON document (`application/json`,
 // `text/json`, any `…+json` type) as its plain text. Run in the page's main
 // world once it has loaded (`json_viewer.rs`), this replaces that text with a
-// tree that folds, a filter, the raw text (pretty printed on request) and a
-// copy button. Any other page, and JSON that does not parse, stays as it is.
+// tree that folds, a filter, jq, the raw text (pretty printed on request) and
+// a copy button. Any other page, and JSON that does not parse, stays as it is.
 // The data is `$json.data` in the DevTools console, the text `$json.text`.
-// Called with the texts in the user's language.
-(texts) => {
+// Called with the texts in the user's language, as JSON, and `jq(filter, text,
+// done)`, which runs a jq filter on a JSON text and calls `done(kind, text)`.
+((textsJson, jq) => {
   "use strict";
   const JSON_TYPE = /^(?:application\/(?:[\w.-]+\+)?json|text\/json)$/i;
   if (!JSON_TYPE.test(document.contentType) || !document.body || "$json" in window) return;
+  const texts = JSON.parse(textsJson);
   const text = (document.body.querySelector(":scope > pre") ?? document.body).textContent ?? "";
 
   // The text of numbers that would not show as written (big integers, `1.0`,
   // `1e3`), by the object or array that holds them and their key there.
   const sources = new WeakMap();
   const isContainer = (v) => typeof v === "object" && v !== null;
-  // In an array, so that the top value has a holder too.
-  let root;
-  try {
-    root = JSON.parse(`[${text}]`, function (key, value, context) {
-      if (typeof value === "number" && context && String(value) !== context.source) {
-        let keys = sources.get(this);
-        if (!keys) sources.set(this, (keys = new Map()));
-        keys.set(key, context.source);
-      }
-      return value;
-    });
-  } catch {
-    return;
-  }
-  if (root.length !== 1) return;
-  const data = root[0];
-  window.$json = { data, text };
+  /** The values in `list`, the text of a JSON array; null if it is none. */
+  const parse = (list) => {
+    try {
+      return JSON.parse(list, function (key, value, context) {
+        if (typeof value === "number" && context && String(value) !== context.source) {
+          let keys = sources.get(this);
+          if (!keys) sources.set(this, (keys = new Map()));
+          keys.set(key, context.source);
+        }
+        return value;
+      });
+    } catch {
+      return null;
+    }
+  };
+  // The document in an array, so that the top value has a holder too.
+  const page = parse(`[${text}]`);
+  if (page?.length !== 1) return;
+  window.$json = { data: page[0], text };
+  // What the tree shows, and the array that holds it: the document, or what
+  // jq made of it.
+  let root = page;
+  let data = page[0];
 
-  const pretty = () =>
-    isContainer(data)
+  /** The only value of `holder`, indented. */
+  const pretty = (holder) =>
+    isContainer(holder[0])
       ? JSON.stringify(
-          data,
+          holder[0],
           function (key, value) {
             const source = sources.get(this)?.get(key);
             return source === undefined ? value : JSON.rawJSON(source);
           },
           2,
         )
-      : (sources.get(root)?.get("0") ?? JSON.stringify(data));
+      : (sources.get(holder)?.get("0") ?? JSON.stringify(holder[0]));
 
   const el = (tag, className, content) => {
     const e = document.createElement(tag);
@@ -125,8 +134,11 @@
     walk(value);
     return n;
   };
-  const small = count(data, 3000) <= 3000;
-  let opens = () => small;
+  const opensSmall = () => {
+    const small = count(data, 3000) <= 3000;
+    return () => small;
+  };
+  let opens = opensSmall();
 
   // Rows go in at most this many at a time, also at the top: a "Show more"
   // row after them puts in the next ones.
@@ -259,6 +271,10 @@
     .bar input[type="checkbox"] { margin: 0; }
     .bar label { display: flex; align-items: center; gap: 4px; }
     .bar .gap { flex: 1; }
+    .bar .jq { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; }
+    .bar .jq input { width: auto; font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+    .bar .jq [role="alert"] { color: var(--literal); overflow-wrap: anywhere; }
+    .bar .jq [role="alert"]:empty { display: none; }
     .bar [hidden] { display: none; }
     .tree { padding: 8px 10px 24px; }
     .children { padding-left: 16px; }
@@ -295,6 +311,17 @@
   filter.type = "search";
   filter.placeholder = texts.filter;
   filter.setAttribute("aria-label", texts.filter);
+  const jqButton = button(texts.jq_button);
+  const jqField = el("input");
+  jqField.type = "search";
+  jqField.placeholder = ".[] | select(.id == 1)";
+  jqField.spellcheck = false;
+  jqField.setAttribute("autocapitalize", "off");
+  jqField.setAttribute("aria-label", texts.jq_filter);
+  const jqError = el("div");
+  jqError.setAttribute("role", "alert");
+  const jqRow = el("div", "jq");
+  jqRow.append(jqField, jqError);
   const expand = button(texts.expand_all);
   const collapse = button(texts.collapse_all);
   const prettyLabel = el("label");
@@ -303,7 +330,7 @@
   prettyLabel.append(prettyBox, texts.pretty);
   const copyButton = button(texts.copy);
   const bar = el("div", "bar");
-  bar.append(showTree, showRaw, filter, expand, collapse, prettyLabel, el("span", "gap"), copyButton);
+  bar.append(showTree, showRaw, filter, jqButton, expand, collapse, prettyLabel, el("span", "gap"), copyButton, jqRow);
   const tree = el("div", "tree");
   const raw = el("pre", "raw");
 
@@ -311,6 +338,10 @@
     inside = new WeakMap();
     own = new WeakMap();
     tree.replaceChildren();
+    if (root.length === 0) {
+      tree.append(el("div", "nothing", texts.jq_no_result));
+      return;
+    }
     // A document that is one value, or an empty object or array: one row,
     // without a key.
     const single = !isContainer(data) || empty(data);
@@ -326,15 +357,18 @@
       fill(tree, data, false);
     }
   };
+  let jqOpen = false;
   const view = (inTree) => {
     showTree.setAttribute("aria-pressed", String(inTree));
     showRaw.setAttribute("aria-pressed", String(!inTree));
     tree.hidden = !inTree;
     raw.hidden = inTree;
-    for (const e of [filter, expand, collapse]) e.hidden = !inTree;
+    for (const e of [filter, jqButton, expand, collapse]) e.hidden = !inTree;
+    jqButton.setAttribute("aria-pressed", String(jqOpen));
+    jqRow.hidden = !inTree || !jqOpen;
     prettyLabel.hidden = inTree;
   };
-  const showRawText = () => (raw.textContent = prettyBox.checked ? pretty() : text);
+  const showRawText = () => (raw.textContent = prettyBox.checked ? pretty(page) : text);
 
   showTree.addEventListener("click", () => view(true));
   showRaw.addEventListener("click", () => view(false));
@@ -354,6 +388,41 @@
   collapse.addEventListener("click", () => {
     opens = () => false;
     draw();
+  });
+
+  /** The tree of `values`: one as itself, several as a list. */
+  const show = (values) => {
+    if (values === root) return;
+    root = values.length > 1 ? [values] : values;
+    data = root[0];
+    opens = opensSmall();
+    draw();
+  };
+  // Only the answer to the last filter counts.
+  let run = 0;
+  const runJq = () => {
+    const mine = ++run;
+    jqError.textContent = "";
+    const wanted = jqField.value.trim();
+    if (!wanted || !jqOpen) return show(page);
+    jq(wanted, text, (kind, answer) => {
+      if (mine !== run) return;
+      const values = kind === "results" ? parse(answer) : null;
+      if (values) show(values);
+      else jqError.textContent = kind === "error" ? answer : (texts[kind] ?? texts.jq_not_json);
+    });
+  };
+  // `search` fires on Enter and on the field's own clear button.
+  jqField.addEventListener("search", runJq);
+  // Emptied by typing, it fires no `search`.
+  jqField.addEventListener("input", () => {
+    if (!jqField.value) runJq();
+  });
+  jqButton.addEventListener("click", () => {
+    jqOpen = !jqOpen;
+    view(true);
+    if (jqOpen) jqField.focus();
+    runJq();
   });
 
   // Not every page may use the clipboard API (only secure ones, with
@@ -376,7 +445,7 @@
   };
   let reset = 0;
   copyButton.addEventListener("click", async () => {
-    const copied = await copyText(raw.hidden ? pretty() : raw.textContent);
+    const copied = await copyText(raw.hidden ? (root.length ? pretty(root) : "") : raw.textContent);
     copyButton.textContent = copied ? texts.copied : texts.copy_failed;
     clearTimeout(reset);
     reset = setTimeout(() => (copyButton.textContent = texts.copy), 1500);
@@ -389,4 +458,4 @@
   draw();
   view(true);
   console.info(texts.console);
-}
+})

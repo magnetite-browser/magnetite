@@ -55,6 +55,7 @@ mod floattop;
 mod frame;
 mod fullscreen;
 mod glyphs;
+mod jq;
 mod json_viewer;
 mod keymap;
 mod keys;

@@ -7,7 +7,8 @@
   },
   "window": {
     "minimize": "最小化",
-    "full_screen": "フルスクリーン"
+    "full_screen": "フルスクリーン",
+    "exit_full_screen": "フルスクリーンを解除"
   },
   "peek": {
     "label": "プレビュー",

@@ -1280,6 +1280,161 @@ pub fn show_window_buttons(handle: cef::sys::cef_window_handle_t, shown: bool) {
     }
 }
 
+type ToggleFullScreen = unsafe extern "C-unwind" fn(&NSWindow, Sel, *mut AnyObject);
+
+/// What `toggleFullScreen:` of the frames' class did before
+/// `announce_fullscreen` took its place.
+static TOGGLE_FULL_SCREEN: std::sync::OnceLock<objc2::runtime::Imp> = std::sync::OnceLock::new();
+
+thread_local! {
+    /// The windows that say when they are about to go into full screen, by
+    /// address.
+    static ANNOUNCING: std::cell::RefCell<std::collections::HashMap<usize, crate::WindowId>> =
+        std::cell::RefCell::default();
+}
+
+/// Tell `Engine::announce_fullscreen` before window `win`, holding the view
+/// `handle`, goes into full screen, whatever asks for it: its green button,
+/// the menu bar and our own command all send `toggleFullScreen:`. The first
+/// word AppKit gives (`windowWillEnterFullScreen:`) is too late for a page:
+/// the picture of the window it animates is taken right after.
+pub fn announce_fullscreen(handle: cef::sys::cef_window_handle_t, win: crate::WindowId) {
+    use objc2::runtime::{AnyClass, Imp};
+    use objc2_app_kit::{NSView, NSWindowStyleMask};
+
+    extern "C-unwind" fn toggle(this: &NSWindow, _cmd: Sel, sender: *mut AnyObject) {
+        let win = ANNOUNCING.with(|w| w.borrow().get(&std::ptr::from_ref(this).addr()).copied());
+        let entering = !this.styleMask().contains(NSWindowStyleMask::FullScreen);
+        if entering {
+            if win.is_some_and(|win| crate::Engine::global().announce_fullscreen(win)) {
+                return;
+            }
+            // No frame: a page's window. It may have the address of a frame
+            // that is gone.
+            allow_fullscreen(this);
+        }
+        toggle_full_screen(this, sender);
+    }
+
+    if handle.is_null() || MainThreadMarker::new().is_none() {
+        return;
+    }
+    // SAFETY: CEF hands us a live NSView; we are on the main thread.
+    let view: &NSView = unsafe { &*handle.cast::<NSView>() };
+    let Some(window) = view.window() else { return };
+    let ours = toggle as ToggleFullScreen;
+    // SAFETY: same calling convention; called only through the runtime.
+    let ours: Imp = unsafe { std::mem::transmute::<ToggleFullScreen, Imp>(ours) };
+    // SAFETY: `class` returns the class the window was made with, not the
+    // one key-value observing put in front of it.
+    let class: &AnyClass = unsafe { msg_send![&*window, class] };
+    let Some(method) = class.instance_method(sel!(toggleFullScreen:)) else {
+        return;
+    };
+    let before = method.implementation();
+    if !std::ptr::fn_addr_eq(before, ours) {
+        // One class of windows only: what it did before is kept once.
+        if !std::ptr::fn_addr_eq(*TOGGLE_FULL_SCREEN.get_or_init(|| before), before) {
+            crate::trace("full screen: a second window class, left as it is");
+            return;
+        }
+        // SAFETY: the replacement has the type of the method it replaces, on
+        // the main thread, where AppKit sends it.
+        unsafe {
+            objc2::ffi::class_replaceMethod(
+                std::ptr::from_ref(class).cast_mut(),
+                sel!(toggleFullScreen:),
+                ours,
+                objc2::ffi::method_getTypeEncoding(method),
+            );
+        }
+    }
+    ANNOUNCING.with(|w| w.borrow_mut().insert(Retained::as_ptr(&window).addr(), win));
+}
+
+/// `toggleFullScreen:` as it was before `announce_fullscreen`.
+fn toggle_full_screen(window: &NSWindow, sender: *mut AnyObject) {
+    let Some(before) = TOGGLE_FULL_SCREEN.get() else {
+        return;
+    };
+    // SAFETY: the implementation ours took the place of, with its type.
+    unsafe {
+        std::mem::transmute::<objc2::runtime::Imp, ToggleFullScreen>(*before)(
+            window,
+            sel!(toggleFullScreen:),
+            sender,
+        );
+    }
+}
+
+/// Take the window holding the view `handle` into full screen or out of it,
+/// without announcing it.
+pub fn toggle_fullscreen_now(handle: cef::sys::cef_window_handle_t) {
+    if handle.is_null() || MainThreadMarker::new().is_none() {
+        return;
+    }
+    // SAFETY: CEF hands us a live NSView; we are on the main thread.
+    let view: &objc2_app_kit::NSView = unsafe { &*handle.cast() };
+    if let Some(window) = view.window() {
+        toggle_full_screen(&window, std::ptr::null_mut());
+    }
+}
+
+/// Tell Chromium that the window holding the view `handle` does not go into
+/// full screen after all, as AppKit does when it fails. If Chromium asked for
+/// it, it would wait for the end of the way in, and not close the window.
+pub fn fullscreen_cancelled(handle: cef::sys::cef_window_handle_t) {
+    if handle.is_null() || MainThreadMarker::new().is_none() {
+        return;
+    }
+    // SAFETY: CEF hands us a live NSView; we are on the main thread.
+    let view: &objc2_app_kit::NSView = unsafe { &*handle.cast() };
+    let Some(window) = view.window() else { return };
+    let Some(delegate) = window.delegate() else {
+        return;
+    };
+    let failed = sel!(windowDidFailToEnterFullScreen:);
+    // SAFETY: an optional method of `NSWindowDelegate`, sent only where the
+    // delegate has it, with the window it takes.
+    unsafe {
+        let has: bool = msg_send![&*delegate, respondsToSelector: failed];
+        if has {
+            let _: () = msg_send![&*delegate, windowDidFailToEnterFullScreen: &*window];
+        }
+    }
+}
+
+/// Let `window` go into full screen although `zoom_without_fullscreen` keeps
+/// its green button from it: its page asks for it (a video's button).
+fn allow_fullscreen(window: &NSWindow) {
+    use objc2_app_kit::NSWindowCollectionBehavior as Behavior;
+    let mut behavior = window.collectionBehavior();
+    if behavior.contains(Behavior::FullScreenAuxiliary) {
+        behavior.remove(Behavior::FullScreenAuxiliary);
+        behavior.insert(Behavior::FullScreenPrimary);
+        window.setCollectionBehavior(behavior);
+    }
+}
+
+/// The green button of the window holding the view `handle` zooms it instead
+/// of taking it into full screen: a mini window, which can become a page of
+/// the main window at any time and stays over that one's full screen. Its
+/// page can still go into full screen (`allow_fullscreen`).
+pub fn zoom_without_fullscreen(handle: cef::sys::cef_window_handle_t) {
+    use objc2_app_kit::{NSView, NSWindowCollectionBehavior as Behavior};
+    if handle.is_null() || MainThreadMarker::new().is_none() {
+        return;
+    }
+    // SAFETY: CEF hands us a live NSView; we are on the main thread.
+    let view: &NSView = unsafe { &*handle.cast::<NSView>() };
+    if let Some(window) = view.window() {
+        let mut behavior = window.collectionBehavior();
+        behavior.remove(Behavior::FullScreenPrimary);
+        behavior.insert(Behavior::FullScreenAuxiliary);
+        window.setCollectionBehavior(behavior);
+    }
+}
+
 /// Let the pointer that is pressed now move the window holding the view
 /// `handle`, as a press on its title bar would: the press went to one of
 /// the frame's own windows over it (the floating top bar).

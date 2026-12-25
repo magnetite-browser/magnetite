@@ -140,6 +140,7 @@ export function TopBar() {
   // end of the icons. Lengths on the page grow with the text size: the one
   // this render's state asks for, which `applyAppearance` sets after it.
   const zoom = state.settings.appearance.text_scale / 100;
+  const drawsButtons = IS_MAC && (FLOAT || state.fullscreen);
   const room = Math.max(0, Math.floor((width / zoom - RESERVED - ADDRESS_MIN) / SLOT));
   return (
     <div
@@ -154,9 +155,9 @@ export function TopBar() {
       // window of its own, as the floating sidebar, which says nothing either.
       onPointerDownCapture={() => IS_LINUX && !FLOAT && send({ cmd: "bar_pressed" })}
     >
-      {/* The floating bar's window has no buttons of the system's: it draws them, as the floating sidebar does. */}
+      {/* The floating bar's window has no buttons of the system's, and in full screen the main window has none either: the bar draws them, as the sidebar does. */}
       <div className={`flex shrink-0 items-center gap-0.5 ${IS_MAC && !FLOAT ? "pl-[86px]" : "pl-2"}`}>
-        {FLOAT && IS_MAC && <WindowButtons hide={hideFloat} />}
+        {drawsButtons && <WindowButtons fullscreen={state.fullscreen} hide={FLOAT ? hideFloat : null} />}
         <button className="ib no-drag" onClick={() => send({ cmd: "toggle_sidebar" })} title={`${state.sidebar_visible ? t("page.top_bar.hide_sidebar") : t("page.top_bar.show_sidebar")}${keysHint(state.keys, "toggle_sidebar")}`}><SidebarIcon /></button>
         <button className="ib no-drag" disabled={!frontRt?.can_go_back} onClick={() => send({ cmd: "go_back" })} onAuxClick={(e) => e.button === 1 && send({ cmd: "open_history_tab", step: -1 })} onContextMenu={(e) => openHistoryMenu(e, false, openInWindow)} title={t("page.top_bar.back", { keys: keyLabel("⌘[", "Alt+←") })}><Back /></button>
         <button className="ib no-drag" disabled={!frontRt?.can_go_forward} onClick={() => send({ cmd: "go_forward" })} onAuxClick={(e) => e.button === 1 && send({ cmd: "open_history_tab", step: 1 })} onContextMenu={(e) => openHistoryMenu(e, true, openInWindow)} title={t("page.top_bar.forward", { keys: keyLabel("⌘]", "Alt+→") })}><Forward /></button>

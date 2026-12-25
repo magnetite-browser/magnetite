@@ -30,6 +30,10 @@ psl = "2"
 # Brave's filter engine (MPL-2.0). Without "single-thread": CEF checks
 # requests on its IO thread while the app compiles lists on another.
 adblock = { version = "0.13", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
+# `jq` filters in the JSON viewer (`jq.rs`).
+jaq-core = "3.1"
+jaq-std = "3"
+jaq-json = "2"
 
 # The system clipboard on Linux, X11 and Wayland (`clipboard.rs`). It takes
 # images as pixels: `image` decodes the PNGs we copy.
