@@ -62,7 +62,7 @@ Settings.
   as its icon would. A pinned extension always shows its pin, the others
   while the pointer is over them or they have the keyboard; pinning leaves
   the grid open. While three are pinned, the other pins do nothing and say
-  why, except with the extension bar on, which has room for more. "Manage
+  why, except in the extension bar's grid: that row has room for more. "Manage
   extensions" opens `chrome://extensions` as a tab in the profile the grid is
   about, or goes to the one that is open.
   Esc or a click outside closes the grid.
