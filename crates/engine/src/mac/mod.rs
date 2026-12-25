@@ -320,8 +320,9 @@ pub fn pin_window(handle: cef::sys::cef_window_handle_t) {
     mark_as_part(handle);
 }
 
-/// Tell accessibility that the window holding the view `handle` is a part of
-/// the window it is a child of, not a window of its own:
+/// Mark the window holding the view `handle` as a part of the window it is a
+/// child of, not a window of its own. AppKit then leaves it where Magnetite
+/// puts it (`teach_windows_parts`), and accessibility is told:
 ///
 /// - AppKit calls a frameless window that can take the keyboard a dialog,
 ///   which window switchers (`AltTab`) list next to the frame: one more
@@ -429,9 +430,11 @@ fn appkit_methods() -> &'static WindowMethods {
 ///
 /// And leave a marked window where it is put. AppKit moves a window it shows
 /// clear of the menu bar, and shortens one that can be resized to end above
-/// the Dock. It counts both in while the frame is in full screen and another
-/// app is in front (a link opened from there): the page then stood off its
-/// place, with a gap below it.
+/// the Dock. Chromium stops it for a window with a parent, but a page is
+/// shown before it is attached to the frame, so here the mark alone counts.
+/// Seen with the frame in full screen and another app in front (a link
+/// opened from there): AppKit counts the menu bar and the Dock in, and the
+/// page stood off its place, with a gap below it.
 ///
 /// On `NSWindow` and by a mark, not by AppKit's setters or a subclass of the
 /// window's class: the parent has to be asked for each time (a page window
