@@ -6,6 +6,8 @@ use cef::*;
 use serde::{Deserialize, Serialize};
 
 use crate::client::MagnetiteClient;
+#[cfg(target_os = "macos")]
+use crate::engine::HideWindow;
 use crate::engine::{Engine, WindowId, WindowState};
 use crate::events::{ContentId, EngineEvent};
 use crate::placement::WindowPlacement;
@@ -855,8 +857,8 @@ impl Engine {
     /// its pages as they are, and Magnetite runs on without a window until
     /// `show_frame`. `EngineEvent::FrameHidden` follows.
     #[cfg(target_os = "macos")]
-    fn hide_frame(&self) {
-        if self.leave_fullscreen_to_hide(Self::hide_frame) {
+    pub(crate) fn hide_frame(&self) {
+        if self.leave_fullscreen_to_hide(HideWindow::Closed) {
             return;
         }
         let Some(window) = self.frame_window() else {
@@ -867,9 +869,15 @@ impl Engine {
         self.emit(EngineEvent::FrameHidden);
     }
 
-    /// Whether the last window is closed while Magnetite runs on.
+    /// Whether the last window is closed while Magnetite runs on, also while
+    /// it is still leaving full screen for that.
     pub fn frame_hidden(&self) -> bool {
-        self.lock().frame_hidden
+        let inner = self.lock();
+        #[cfg(target_os = "macos")]
+        if inner.win.hide_after_fullscreen == Some(HideWindow::Closed) {
+            return true;
+        }
+        inner.frame_hidden
     }
 
     /// Take the current window out of sight without closing it, with its
@@ -877,7 +885,7 @@ impl Engine {
     /// hidden with the space.
     pub fn hide_window(&self) {
         #[cfg(target_os = "macos")]
-        if self.leave_fullscreen_to_hide(Self::hide_window) {
+        if self.leave_fullscreen_to_hide(HideWindow::OutOfSight) {
             return;
         }
         if let Some(w) = self.frame_window() {
@@ -1639,6 +1647,8 @@ wrap_window_delegate! {
                     }
                     engine.frame_fullscreen_changed();
                     engine.apply_page_frame();
+                    #[cfg(target_os = "macos")]
+                    engine.focus_fullscreen_page();
                 });
                 // Posted: macOS is still at the end of its way out here.
                 #[cfg(target_os = "macos")]

@@ -152,10 +152,10 @@ pub(crate) struct WindowState {
     /// The window is still on its way into full screen for that page.
     #[cfg(target_os = "macos")]
     pub fullscreen_arriving: bool,
-    /// How to hide the window once it is out of full screen
+    /// The window hides once it is out of full screen
     /// (`leave_fullscreen_to_hide`).
     #[cfg(target_os = "macos")]
-    pub hide_after_fullscreen: Option<fn(&Engine)>,
+    pub hide_after_fullscreen: Option<HideWindow>,
     /// The window is on its way into full screen or out of it.
     #[cfg(target_os = "macos")]
     pub fullscreen_moving: bool,
@@ -163,6 +163,16 @@ pub(crate) struct WindowState {
     /// yet (`Engine::announce_fullscreen`).
     #[cfg(target_os = "macos")]
     pub fullscreen_announced: Option<std::time::Instant>,
+}
+
+/// Which way a window hides that has to leave full screen first.
+#[cfg(target_os = "macos")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum HideWindow {
+    /// The last window was closed (`Engine::hide_frame`).
+    Closed,
+    /// Only out of sight, with the private space (`Engine::hide_window`).
+    OutOfSight,
 }
 
 impl WindowState {
@@ -549,6 +559,10 @@ impl Engine {
     /// The delegate hears of it in the window that is current now: an event
     /// from a window in the background is handled there.
     pub(crate) fn emit(&self, event: EngineEvent) {
+        #[cfg(target_os = "macos")]
+        if let EngineEvent::Shortcut { shortcut, .. } = &event {
+            self.keep_window_for(*shortcut);
+        }
         let win = self.current_window();
         Self::post(Box::new(move || {
             let engine = Engine::global();

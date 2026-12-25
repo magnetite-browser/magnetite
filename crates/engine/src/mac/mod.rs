@@ -1765,6 +1765,18 @@ fn screen_rect(mtm: MainThreadMarker, at: &cef::Rect) -> Option<NSRect> {
     ))
 }
 
+/// Whether the window holding the view `handle` is in full screen for AppKit,
+/// also on its way out.
+pub fn in_fullscreen(handle: cef::sys::cef_window_handle_t) -> bool {
+    use objc2_app_kit::{NSView, NSWindowStyleMask};
+    if handle.is_null() || MainThreadMarker::new().is_none() {
+        return false;
+    }
+    // SAFETY: CEF hands us a live content NSView; we are on the main thread.
+    let view: &NSView = unsafe { &*handle.cast::<NSView>() };
+    (view.window()).is_some_and(|w| w.styleMask().contains(NSWindowStyleMask::FullScreen))
+}
+
 /// Where the window holding the view `handle` will lie in full screen (CEF
 /// screen coordinates): over its whole screen, but below the menu bar's place
 /// if that is beside a camera.

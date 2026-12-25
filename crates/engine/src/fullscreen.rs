@@ -25,8 +25,63 @@
 
 use cef::*;
 
-use crate::engine::Engine;
+use crate::engine::{Engine, WindowState};
 use crate::events::ContentId;
+#[cfg(target_os = "macos")]
+use crate::{engine::HideWindow, events::Shortcut};
+
+impl WindowState {
+    /// Page `id` went into full screen or left it. Returns whether the main
+    /// window has to follow: on the way in if it `goes_along`, and back out
+    /// if it did.
+    fn page_fullscreen(&mut self, id: ContentId, fullscreen: bool, goes_along: bool) -> bool {
+        // Known already (`page_window_toggles`), or of a page that is not
+        // the one in full screen.
+        if fullscreen == (self.fullscreen_page == Some(id)) {
+            return false;
+        }
+        self.fullscreen_page = fullscreen.then_some(id);
+        #[cfg(target_os = "macos")]
+        {
+            self.fullscreen_arriving = fullscreen && goes_along;
+        }
+        if fullscreen {
+            self.fullscreen_for_page |= goes_along;
+            goes_along
+        } else if cfg!(target_os = "macos") {
+            // Until the window leaves (`follow_page`).
+            self.fullscreen_for_page
+        } else {
+            std::mem::take(&mut self.fullscreen_for_page)
+        }
+    }
+
+    /// The main window goes now, if it still has to: into full screen
+    /// (`Some(true)`) or out of it. The page may have changed its mind
+    /// meanwhile, or the user took the window out.
+    #[cfg(target_os = "macos")]
+    fn follow_fullscreen_page(&mut self) -> Option<bool> {
+        if !self.fullscreen_for_page {
+            return None;
+        }
+        self.fullscreen_for_page = self.fullscreen_page.is_some();
+        Some(self.fullscreen_for_page)
+    }
+
+    /// The last window, closed while in full screen, stays for `shortcut`
+    /// (`Engine::keep_window_for`).
+    #[cfg(target_os = "macos")]
+    fn keep_for(&mut self, shortcut: Shortcut) {
+        // Closing more does not need the window, nor does a mini window.
+        if !matches!(
+            shortcut,
+            Shortcut::CloseWindow | Shortcut::CloseTab | Shortcut::NewMini
+        ) {
+            self.hide_after_fullscreen
+                .take_if(|hide| *hide == HideWindow::Closed);
+        }
+    }
+}
 
 impl Engine {
     /// The window of page `id` went into full screen or left it, Chromium
@@ -34,38 +89,10 @@ impl Engine {
     pub(crate) fn page_window_fullscreen(&self, id: ContentId, fullscreen: bool) {
         self.at_home(id, || {
             let frame = self.frame_window();
-            let toggle = {
-                let mut inner = self.lock();
-                let win = &mut inner.win;
-                if fullscreen && win.fullscreen_page == Some(id) {
-                    // Known already (`page_window_toggles`).
-                    false
-                } else if fullscreen {
-                    win.fullscreen_page = Some(id);
-                    let take = covers_main_window_only()
-                        && frame.as_ref().is_some_and(|f| f.is_fullscreen() == 0);
-                    win.fullscreen_for_page |= take;
-                    #[cfg(target_os = "macos")]
-                    {
-                        win.fullscreen_arriving = take;
-                    }
-                    take
-                } else if win.fullscreen_page == Some(id) {
-                    win.fullscreen_page = None;
-                    #[cfg(target_os = "macos")]
-                    {
-                        win.fullscreen_arriving = false;
-                    }
-                    // On macOS only once the window leaves (`follow_page`).
-                    if cfg!(target_os = "macos") {
-                        win.fullscreen_for_page
-                    } else {
-                        std::mem::take(&mut win.fullscreen_for_page)
-                    }
-                } else {
-                    false
-                }
-            };
+            // On macOS and under Wayland the main window goes along.
+            let goes_along =
+                covers_main_window_only() && frame.as_ref().is_some_and(|f| f.is_fullscreen() == 0);
+            let toggle = (self.lock().win).page_fullscreen(id, fullscreen, goes_along);
             // The page first, at its new size: macOS animates a picture of
             // the window as it is when it is asked.
             #[cfg(target_os = "macos")]
@@ -131,16 +158,8 @@ impl Engine {
             Box::new(move || {
                 let engine = Self::global();
                 engine.in_window(win, || {
-                    let fullscreen = {
-                        let win = &mut engine.lock().win;
-                        // The page may have changed its mind meanwhile, or
-                        // the user took the window out.
-                        if !win.fullscreen_for_page {
-                            return;
-                        }
-                        win.fullscreen_for_page = win.fullscreen_page.is_some();
-                        win.fullscreen_for_page
-                    };
+                    let follow = engine.lock().win.follow_fullscreen_page();
+                    let Some(fullscreen) = follow else { return };
                     if let Some(f) = engine.frame_window()
                         && (f.is_fullscreen() != 0) != fullscreen
                     {
@@ -214,12 +233,23 @@ impl Engine {
     /// screen window that only goes out of sight, black. `false` if the
     /// window can hide now.
     #[cfg(target_os = "macos")]
-    pub(crate) fn leave_fullscreen_to_hide(&self, hide: fn(&Self)) -> bool {
-        let Some(frame) = self.frame_window().filter(|f| f.is_fullscreen() != 0) else {
+    pub(crate) fn leave_fullscreen_to_hide(&self, hide: HideWindow) -> bool {
+        let Some(frame) = self.frame_window() else {
             return false;
         };
-        self.lock().win.hide_after_fullscreen = Some(hide);
-        frame.set_fullscreen(0);
+        // Chromium says where a moving window goes, not where it is.
+        let stays = frame.is_fullscreen() != 0;
+        let there = crate::mac::in_fullscreen(frame.window_handle());
+        {
+            let win = &mut self.lock().win;
+            if !(stays || there || win.fullscreen_moving) {
+                return false;
+            }
+            win.hide_after_fullscreen = Some(hide);
+        }
+        if stays {
+            frame.set_fullscreen(0);
+        }
         true
     }
 
@@ -228,8 +258,33 @@ impl Engine {
     #[cfg(target_os = "macos")]
     pub(crate) fn hide_after_fullscreen(&self) {
         let hide = self.lock().win.hide_after_fullscreen.take();
-        if let Some(hide) = hide {
-            hide(self);
+        match hide {
+            Some(HideWindow::Closed) => self.hide_frame(),
+            Some(HideWindow::OutOfSight) => self.hide_window(),
+            None => {}
+        }
+    }
+
+    /// A command came while the last window, closed, is still leaving full
+    /// screen: the window stays for it, as it comes back for one once it is
+    /// hidden (`menubar.rs`).
+    #[cfg(target_os = "macos")]
+    pub(crate) fn keep_window_for(&self, shortcut: Shortcut) {
+        self.lock().win.keep_for(shortcut);
+    }
+
+    /// The current window is in full screen for its page now: the keyboard
+    /// goes to the page if macOS gave it to the window, or Escape and Space
+    /// would not reach a video. Not if another window or app has it.
+    #[cfg(target_os = "macos")]
+    pub(crate) fn focus_fullscreen_page(&self) {
+        let page = self.lock().win.fullscreen_page;
+        if let Some(id) = page
+            && self
+                .frame_window()
+                .is_some_and(|f| f.is_fullscreen() != 0 && f.is_active() != 0)
+        {
+            self.focus_content(id);
         }
     }
 
@@ -252,4 +307,58 @@ fn covers_main_window_only() -> bool {
 #[cfg(not(target_os = "linux"))]
 fn covers_main_window_only() -> bool {
     cfg!(target_os = "macos")
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_window_follows_its_page_in_and_out() {
+        let mut win = WindowState::new();
+        assert!(win.page_fullscreen(1, true, true));
+        assert!(win.fullscreen_arriving);
+        // Chromium says it a second time.
+        assert!(!win.page_fullscreen(1, true, true));
+        assert_eq!(win.follow_fullscreen_page(), Some(true));
+        assert!(win.page_fullscreen(1, false, false));
+        assert_eq!(win.follow_fullscreen_page(), Some(false));
+        assert_eq!(win.follow_fullscreen_page(), None);
+    }
+
+    #[test]
+    fn a_window_in_full_screen_before_stays_there() {
+        let mut win = WindowState::new();
+        assert!(!win.page_fullscreen(1, true, false));
+        assert!(!win.page_fullscreen(1, false, false));
+        assert_eq!(win.follow_fullscreen_page(), None);
+    }
+
+    #[test]
+    fn a_page_that_leaves_at_once_takes_the_window_back() {
+        let mut win = WindowState::new();
+        assert!(win.page_fullscreen(1, true, true));
+        assert!(win.page_fullscreen(1, false, true));
+        assert!(!win.fullscreen_arriving);
+        // Both ways are waiting: the first finds the page out already.
+        assert_eq!(win.follow_fullscreen_page(), Some(false));
+        assert_eq!(win.follow_fullscreen_page(), None);
+        // Another page's word changes nothing.
+        assert!(win.page_fullscreen(1, true, true));
+        assert!(!win.page_fullscreen(2, false, false));
+        assert_eq!(win.fullscreen_page, Some(1));
+    }
+
+    #[test]
+    fn a_closed_window_still_leaving_full_screen_stays_for_a_command() {
+        let mut win = WindowState::new();
+        win.hide_after_fullscreen = Some(HideWindow::Closed);
+        win.keep_for(Shortcut::CloseTab);
+        assert_eq!(win.hide_after_fullscreen, Some(HideWindow::Closed));
+        win.keep_for(Shortcut::NewTab);
+        assert_eq!(win.hide_after_fullscreen, None);
+        win.hide_after_fullscreen = Some(HideWindow::OutOfSight);
+        win.keep_for(Shortcut::NewTab);
+        assert_eq!(win.hide_after_fullscreen, Some(HideWindow::OutOfSight));
+    }
 }
