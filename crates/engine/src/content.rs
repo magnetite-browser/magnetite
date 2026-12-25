@@ -1887,6 +1887,13 @@ wrap_browser_view_delegate! {
     }
 }
 
+/// Whether a page's window has the system's own close, minimize and zoom
+/// buttons: a mini window (`mini`) on macOS. Elsewhere its row has a close
+/// button, and a tab's page window has none at all.
+const fn has_system_buttons(mini: bool) -> bool {
+    mini && cfg!(target_os = "macos")
+}
+
 wrap_window_delegate! {
     pub(crate) struct ContentWindowDelegate {
         id: ContentId,
@@ -1966,7 +1973,10 @@ wrap_window_delegate! {
                 crate::mini::colour_window(window);
                 window.set_bounds(Some(bounds));
                 #[cfg(target_os = "macos")]
-                crate::mac::round_window_corners(window.window_handle(), 10.0, true);
+                {
+                    crate::mac::round_window_corners(window.window_handle(), 10.0, true);
+                    crate::mac::zoom_without_fullscreen(window.window_handle());
+                }
                 #[cfg(target_os = "windows")]
                 crate::win::round_window_corners(window.window_handle(), true);
                 window.show();
@@ -2040,14 +2050,29 @@ wrap_window_delegate! {
         // and back; the page then takes its place again, and under Wayland
         // the main window follows (`fullscreen.rs`). Posted: on macOS
         // Chromium is still putting the window back here, at the size it had
-        // in full screen. A mini window is a window of its own.
+        // in full screen. A mini window is a window of its own, until its
+        // page becomes a tab's.
         fn on_window_fullscreen_transition(&self, window: Option<&mut Window>, is_completed: ::std::os::raw::c_int) {
-            if is_completed == 0 || self.mini.is_some() {
+            // A mini window's green button zooms again after its page's own
+            // full screen, which had to change that.
+            #[cfg(target_os = "macos")]
+            if let Some(window) = window.as_ref().filter(|w| w.is_fullscreen() == 0)
+                && is_completed != 0
+                && self.mini.is_some()
+            {
+                crate::mac::zoom_without_fullscreen(window.window_handle());
+            }
+            if is_completed == 0 {
                 return;
             }
             let Some(window) = window else { return };
             let (id, fullscreen) = (self.id, window.is_fullscreen() != 0);
-            Engine::post(Box::new(move || Engine::global().page_window_fullscreen(id, fullscreen)));
+            Engine::post(Box::new(move || {
+                let engine = Engine::global();
+                if !engine.is_mini(id) {
+                    engine.page_window_fullscreen(id, fullscreen);
+                }
+            }));
         }
         // A web panel's strip stays along the window's far edge, and a peek's
         // dim covers the window, also when the window manager chose the
@@ -2077,8 +2102,17 @@ wrap_window_delegate! {
             let _ = active;
         }
         fn can_minimize(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { self.mini.is_some().into() }
+        // On macOS a mini window has the system's buttons, in its row.
+        fn can_maximize(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { has_system_buttons(self.mini.is_some()).into() }
         fn is_frameless(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { 1 }
-        fn with_standard_window_buttons(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { 0 }
+        fn with_standard_window_buttons(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { has_system_buttons(self.mini.is_some()).into() }
+        fn titlebar_height(&self, _window: Option<&mut Window>, height: Option<&mut f32>) -> ::std::os::raw::c_int {
+            let Some(h) = height.filter(|_| has_system_buttons(self.mini.is_some())) else { return 0 };
+            #[allow(clippy::cast_precision_loss)] // a small whole number
+            let row = crate::mini::ROW_HEIGHT as f32;
+            *h = row;
+            1
+        }
         fn can_close(&self, _window: Option<&mut Window>) -> ::std::os::raw::c_int { 1 }
         fn on_key_event(&self, _window: Option<&mut Window>, event: Option<&KeyEvent>) -> ::std::os::raw::c_int {
             let Some(shortcut) = event.and_then(crate::keys::any_shortcut) else { return 0 };

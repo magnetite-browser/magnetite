@@ -21,6 +21,7 @@ pub struct View {
     pub active_tab: HashMap<Id, Id>,
     pub web_panel: Option<Id>,
     pub sidebar_visible: bool,
+    pub fullscreen: bool,
     pub placement: Option<WindowPlacement>,
 }
 
@@ -49,6 +50,7 @@ impl AppState {
         std::mem::swap(&mut self.active_tab, &mut view.active_tab);
         std::mem::swap(&mut self.web_panel, &mut view.web_panel);
         std::mem::swap(&mut self.sidebar_visible, &mut view.sidebar_visible);
+        std::mem::swap(&mut self.fullscreen, &mut view.fullscreen);
         std::mem::swap(&mut self.placement, &mut view.placement);
     }
 
@@ -94,11 +96,21 @@ impl AppState {
             active_tab: HashMap::new(),
             web_panel: None,
             sidebar_visible: true,
+            fullscreen: false,
             placement: None,
         };
         self.swap_view(&mut view);
         let before = std::mem::replace(&mut self.window, win);
         self.views.insert(before, view);
+    }
+
+    /// Window `win` went into full screen or left it.
+    pub fn set_fullscreen(&mut self, win: WindowId, fullscreen: bool) {
+        if win == self.window {
+            self.fullscreen = fullscreen;
+        } else if let Some(view) = self.views.get_mut(&win) {
+            view.fullscreen = fullscreen;
+        }
     }
 
     /// Window `win` closed. If it was the current one, `next` is now.
@@ -241,6 +253,21 @@ mod tests {
         // The first window kept its tab.
         assert!(s.enter(1));
         assert!(s.active_tab_id().is_some());
+    }
+
+    #[test]
+    fn full_screen_belongs_to_its_window() {
+        let mut s = state();
+        s.set_fullscreen(1, true);
+        assert!(s.fullscreen);
+        s.open_window(2);
+        assert!(!s.fullscreen, "a new window opens outside full screen");
+        // The first window leaves it while the second is the current one.
+        s.set_fullscreen(1, false);
+        s.set_fullscreen(2, true);
+        assert!(s.fullscreen);
+        assert!(s.enter(1));
+        assert!(!s.fullscreen);
     }
 
     #[test]

@@ -7,7 +7,8 @@
   },
   "window": {
     "minimize": "Minimieren",
-    "full_screen": "Vollbild"
+    "full_screen": "Vollbild",
+    "exit_full_screen": "Vollbild beenden"
   },
   "peek": {
     "label": "Vorschau",

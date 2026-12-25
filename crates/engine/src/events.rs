@@ -349,6 +349,12 @@ pub enum EngineEvent {
         win: crate::WindowId,
         placement: crate::WindowPlacement,
     },
+    /// Window `win` is in full screen from now on, or no longer. On its way
+    /// in or out it is.
+    FrameFullscreen {
+        win: crate::WindowId,
+        fullscreen: bool,
+    },
     ContentCreated {
         id: ContentId,
     },
@@ -572,6 +578,7 @@ impl EngineEvent {
             Self::WindowClosed { .. } => "WindowClosed",
             Self::SidebarLoaded => "SidebarLoaded",
             Self::FramePlaced { .. } => "FramePlaced",
+            Self::FrameFullscreen { .. } => "FrameFullscreen",
             Self::ContentCreated { .. } => "ContentCreated",
             Self::ContentClosed { .. } => "ContentClosed",
             Self::TitleChanged { .. } => "TitleChanged",

@@ -666,14 +666,19 @@ button:disabled, select:disabled, [aria-disabled="true"] { cursor: default; }
 .sf-source { display: flex; align-items: center; gap: 8px; }
 .sf-source select { flex: 1; }
 
-/* The floating sidebar's window buttons on macOS: the system's three
-   colours, their signs showing while the pointer is over the group. */
+/* The window buttons Magnetite draws on macOS (floating sidebar and top bar,
+   full screen): the system's three colours, their signs showing while the
+   pointer is over the group; grey for one that does nothing now. */
 .window-buttons { display: flex; align-items: center; gap: 8px; padding: 0 12px 0 6px; }
+/* docked: over the place of the system's, in window points whatever the text size */
+.window-buttons[data-docked] { position: absolute; left: 21px; top: 15px; padding: 0; zoom: calc(1 / var(--zoom, 1)); }
 .window-buttons button { width: 12px; height: 12px; border-radius: 50%; cursor: default; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.2); }
 .window-buttons button[data-kind="close"] { background: #ff5f57; }
 .window-buttons button[data-kind="minimize"] { background: #febc2e; }
 .window-buttons button[data-kind="fullscreen"] { background: #28c840; }
-.window-buttons button:active { filter: brightness(0.8); }
+.window-buttons button:disabled { background: rgb(var(--ink) / 0.2); }
+.window-buttons button:disabled svg { visibility: hidden; }
+.window-buttons button:active:not(:disabled) { filter: brightness(0.8); }
 .window-buttons svg { display: block; width: 12px; height: 12px; opacity: 0; fill: none; stroke: rgba(0, 0, 0, 0.6); stroke-width: 1.2; stroke-linecap: round; }
 .window-buttons svg .fill { fill: rgba(0, 0, 0, 0.6); stroke: none; }
 .window-buttons:hover svg { opacity: 1; }

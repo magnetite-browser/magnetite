@@ -135,6 +135,93 @@ impl Engine {
         true
     }
 
+    /// The system's buttons of the current window show unless Magnetite
+    /// draws them: the floating top bar does (the system's would lie over
+    /// the sidebar, or half under a page), and the UI on the way into full
+    /// screen and out of it.
+    #[cfg(target_os = "macos")]
+    pub(crate) fn sync_frame_buttons(&self) {
+        let shown = !self.top_bar_hides() && !self.lock().win.fullscreen_moving;
+        if let Some(frame) = self.frame_window() {
+            crate::mac::show_window_buttons(frame.window_handle(), shown);
+        }
+    }
+
+    /// Window `win` was asked into full screen (`mac::announce_fullscreen`):
+    /// let the UI draw the window's buttons first, under the system's, so
+    /// they are in the picture of the window that macOS animates. `false` if
+    /// there is no such window, and nothing happens.
+    #[cfg(target_os = "macos")]
+    pub(crate) fn announce_fullscreen(&self, win: crate::WindowId) -> bool {
+        /// Time for the UI to draw them: a few frames, too short to notice.
+        const DRAW_MS: i64 = 60;
+        /// By then macOS has started, or will not.
+        const GIVE_UP_MS: i64 = 2000;
+        let asked = std::time::Instant::now();
+        let first = self.in_window(win, || {
+            let mut inner = self.lock();
+            let first = inner.win.fullscreen_announced.is_none();
+            inner.win.fullscreen_announced.get_or_insert(asked);
+            first
+        });
+        // Asked twice, it goes once.
+        if first != Some(true) {
+            return first.is_some();
+        }
+        self.emit(crate::EngineEvent::FrameFullscreen {
+            win,
+            fullscreen: true,
+        });
+        Self::post_delayed(
+            Box::new(move || {
+                let engine = Self::global();
+                let cancelled = engine.in_window(win, || {
+                    let Some(frame) = engine.frame_window() else {
+                        return false;
+                    };
+                    if frame.is_visible() != 0 {
+                        crate::mac::toggle_fullscreen_now(frame.window_handle());
+                        return false;
+                    }
+                    // Closed meanwhile, which only hides the last window: it
+                    // can be asked again once it is back.
+                    engine.lock().win.fullscreen_announced = None;
+                    crate::mac::fullscreen_cancelled(frame.window_handle());
+                    true
+                });
+                if cancelled == Some(true) {
+                    engine.emit(crate::EngineEvent::FrameFullscreen {
+                        win,
+                        fullscreen: false,
+                    });
+                }
+            }),
+            DRAW_MS,
+        );
+        Self::post_delayed(
+            Box::new(move || {
+                let engine = Self::global();
+                // Not a later request's, which has its own time to give up.
+                let refused = engine.in_window(win, || {
+                    let mut inner = engine.lock();
+                    inner
+                        .win
+                        .fullscreen_announced
+                        .take_if(|at| *at == asked)
+                        .is_some()
+                });
+                if refused == Some(true) {
+                    engine.emit(crate::EngineEvent::FrameFullscreen {
+                        win,
+                        fullscreen: false,
+                    });
+                }
+            }),
+            GIVE_UP_MS,
+        );
+        true
+    }
+
     /// The current window's floating top bar follows the setting: there,
     /// hidden, while the bar hides itself; gone from the screen otherwise.
     /// And it follows the window: its place, and whether the window is in a
@@ -142,11 +229,7 @@ impl Engine {
     pub(crate) fn sync_float_top_bar(&self) {
         let hides = self.top_bar_hides();
         #[cfg(target_os = "macos")]
-        if let Some(frame) = self.frame_window() {
-            // The floating bar draws the window's buttons itself: the
-            // system's would lie over the sidebar, or half under a page.
-            crate::mac::show_window_buttons(frame.window_handle(), !hides);
-        }
+        self.sync_frame_buttons();
         if !hides || self.lock().win.fullscreen_page.is_some() {
             self.show_float_top_bar(false);
             return;

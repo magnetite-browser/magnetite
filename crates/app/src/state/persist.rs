@@ -268,6 +268,7 @@ impl AppState {
             phones: Vec::new(),
             settings,
             sidebar_visible: true,
+            fullscreen: false,
             placement,
             window: 1,
             views: HashMap::new(),
