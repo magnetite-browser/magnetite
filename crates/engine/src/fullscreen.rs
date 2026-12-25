@@ -71,12 +71,6 @@ impl Engine {
             #[cfg(target_os = "macos")]
             let toggle = {
                 if toggle {
-                    if fullscreen && let (Some(f), Some(p)) = (&frame, self.page_window(id)) {
-                        crate::mac::hide_zooming_page(f.window_handle(), p.window_handle());
-                    } else if !crate::mac::page_zoom_runs() {
-                        // It left before the window went.
-                        crate::mac::end_page_zoom();
-                    }
                     self.follow_page();
                 }
                 false
@@ -98,28 +92,6 @@ impl Engine {
                 if let Some(w) = self.page_window(id) {
                     w.bring_to_top();
                 }
-            }
-        });
-    }
-
-    /// Page `id` asks for full screen. Its window hears of that later, and
-    /// the page may have drawn itself anew by then: the picture for the way
-    /// (`mac::begin_page_zoom`) is taken now, if the main window will go.
-    #[cfg(target_os = "macos")]
-    pub(crate) fn page_asks_fullscreen(&self, id: ContentId) {
-        if self.is_mini(id) {
-            return;
-        }
-        self.at_home(id, || {
-            let stays = self.lock().win.fullscreen_page.is_some();
-            if let Some(frame) = self.frame_window()
-                && let Some(page) = self.page_window(id)
-                && !stays
-                && frame.is_fullscreen() == 0
-                && frame.is_visible() != 0
-                && page.is_visible() != 0
-            {
-                crate::mac::begin_page_zoom(frame.window_handle(), page.window_handle());
             }
         });
     }

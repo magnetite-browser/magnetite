@@ -38,7 +38,6 @@ mod pressure;
 mod quit;
 mod share;
 pub(crate) mod webkit;
-mod zoom;
 
 pub use chrome::{
     DividerKey, hide_peek_backdrop, remove_grab_strip, set_dividers, set_grab_strip,
@@ -52,9 +51,6 @@ pub use pill::{hide_status_pill, set_status_pill};
 pub use pressure::watch_memory_pressure;
 pub use quit::set_ask_before_quitting;
 pub use share::{copy_file, copy_png, copy_text, save_png, share_png, show_share_picker};
-pub use zoom::{
-    animate_page_fullscreen, begin_page_zoom, end_page_zoom, hide_zooming_page, page_zoom_runs,
-};
 
 use crate::engine::Engine;
 use crate::events::EngineEvent;

@@ -456,8 +456,6 @@ wrap_browser_process_handler! {
             #[cfg(target_os = "macos")]
             crate::mac::keep_page_fullscreen_in_window();
             #[cfg(target_os = "macos")]
-            crate::mac::animate_page_fullscreen();
-            #[cfg(target_os = "macos")]
             crate::mac::watch_memory_pressure();
             engine.emit(EngineEvent::Ready);
         }
