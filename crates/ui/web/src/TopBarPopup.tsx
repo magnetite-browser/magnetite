@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { ContextMenu, type MenuItem, type MenuLeaf } from "./ContextMenu";
 import { EmulationPanel, TimezonePanel } from "./DevBar";
 import { ExtensionsPanel } from "./ExtensionsPanel";
-import { extensionMenu } from "./PinnedExtensions";
+import { extensionMenu, MAX_PINS } from "./PinnedExtensions";
 import { SitePanel } from "./SitePanel";
 import { accentCss, applyAppearance, findTab, send, subscribe, type LinkVariant, type MenuData, type MenuRowData, type UiState } from "./bridge";
 import { t } from "./i18n";
@@ -66,9 +66,12 @@ export function TopBarPopup() {
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
-    const fit = () => void send({ cmd: "palette_resize", height: Math.ceil(el.getBoundingClientRect().height) });
+    // The grid scrolls once the window can grow no more: its content counts, not its box.
+    const grid = el.querySelector(".ext-panel");
+    const fit = () => void send({ cmd: "palette_resize", height: grid ? grid.scrollHeight : Math.ceil(el.getBoundingClientRect().height) });
     const watch = new ResizeObserver(fit);
     watch.observe(el);
+    for (const part of grid?.children ?? []) watch.observe(part);
     return () => watch.disconnect();
   }, [state !== null]);
 
@@ -95,7 +98,7 @@ export function TopBarPopup() {
   if (KIND === "extensions") {
     return (
       <div ref={root}>
-        <ExtensionsPanel state={state} onClose={close} inWindow />
+        <ExtensionsPanel state={state} limit={MAX_PINS} onClose={close} inWindow />
       </div>
     );
   }

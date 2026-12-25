@@ -18,8 +18,8 @@ const OPENING_MS = 5000;
 
 /** Room per icon in the top bar and the extension bar (button plus gap), in points. */
 export const SLOT = 30;
-/** Most pinned icons in the sidebar's address row. */
-export const ADDRESS_PINS = 3;
+/** Most icons the grid pins beside the address, and most the sidebar's address row shows. */
+export const MAX_PINS = 3;
 /** Room per icon in the address row. */
 const ADDRESS_SLOT = 24;
 /** What the address row keeps for the rest: the sidebar's padding and the row's (23), the site, puzzle and copy buttons and a stretch of the address. */
@@ -36,7 +36,7 @@ function pinnedOf(state: UiState): ExtensionInfo[] {
 }
 
 /**
- * Before the copy button of the sidebar's address row: up to `ADDRESS_PINS` pinned icons
+ * Before the copy button of the sidebar's address row: up to `MAX_PINS` pinned icons
  * (fewer in a narrow sidebar with large text), then the puzzle button.
  * `pins` off leaves the button alone, beside a peek's controls. Nothing shows
  * while no extension is installed.
@@ -46,7 +46,7 @@ export function AddressExtensions({ state, openMenu, pins = true }: { state: UiS
   // The row grows with the text size, the sidebar's width in points does not.
   const { sidebar_width, text_scale } = state.settings.appearance;
   const fit = Math.floor((sidebar_width / (text_scale / 100) - ADDRESS_RESERVED) / ADDRESS_SLOT);
-  const shown = pins ? pinnedOf(state).slice(0, Math.max(0, Math.min(ADDRESS_PINS, fit))) : [];
+  const shown = pins ? pinnedOf(state).slice(0, Math.max(0, Math.min(MAX_PINS, fit))) : [];
   return (
     <div className="addr-ext">
       {shown.map((e) => (
@@ -119,7 +119,7 @@ function ExtensionsButton({ state, popups = false, className = "ib no-drag", sma
       >
         <PuzzleIcon size={small ? 15 : 16} />
       </button>
-      {open && <ExtensionsPanel state={state} limit={state.settings.appearance.extension_bar ? undefined : ADDRESS_PINS} onClose={() => { setOpen(false); button.current?.focus(); }} />}
+      {open && <ExtensionsPanel state={state} limit={state.settings.appearance.extension_bar ? undefined : MAX_PINS} onClose={() => { setOpen(false); button.current?.focus(); }} />}
     </>
   );
 }

@@ -61,9 +61,10 @@ Settings.
   a small window. A click on an extension closes it and opens the extension
   as its icon would. A pinned extension always shows its pin, the others
   while the pointer is over them or they have the keyboard; pinning leaves
-  the grid open. While three are pinned in the address row, the other pins
-  do nothing and say why. "Manage extensions" opens `chrome://extensions` as
-  a tab in the profile the grid is about, or goes to the one that is open.
+  the grid open. While three are pinned, the other pins do nothing and say
+  why, except with the extension bar on, which has room for more. "Manage
+  extensions" opens `chrome://extensions` as a tab in the profile the grid is
+  about, or goes to the one that is open.
   Esc or a click outside closes the grid.
 - The top bar shows as many pinned icons as fit beside the address. The
   puzzle button after them takes one of the places. The address comes first:
