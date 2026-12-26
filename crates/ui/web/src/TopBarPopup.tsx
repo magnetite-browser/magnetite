@@ -1,14 +1,15 @@
 // The top bar's pop-ups (magnetite://ui/popup?kind=…): the site panel, the
-// copy menu, an extension's menu, the list of extensions without an icon and the developer tools' panels, each in a window just below the top bar,
+// copy menu, an extension's menu, the grid of all extensions and the developer tools' panels, each in a window just below the top bar,
 // which is too short to hold them; and the menus of the slim sidebar and of
 // the top bar's back and forward (kind "menu", `menuWindow.tsx`). Closes on
 // Esc, on a pick or when it loses the keyboard.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ContextMenu, type MenuItem, type MenuLeaf } from "./ContextMenu";
 import { EmulationPanel, TimezonePanel } from "./DevBar";
-import { extensionMenu, moreExtensionsMenu } from "./PinnedExtensions";
+import { ExtensionsPanel } from "./ExtensionsPanel";
+import { extensionMenu, MAX_PINS } from "./PinnedExtensions";
 import { SitePanel } from "./SitePanel";
-import { accentCss, applyAppearance, findTab, send, subscribe, type LinkVariant, type MenuData, type MenuRowData, type UiState } from "./bridge";
+import { accentCss, applyAppearance, pageZoom, findTab, send, subscribe, type LinkVariant, type MenuData, type MenuRowData, type UiState } from "./bridge";
 import { t } from "./i18n";
 
 const params = new URLSearchParams(location.search);
@@ -65,9 +66,13 @@ export function TopBarPopup() {
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
-    const fit = () => void send({ cmd: "palette_resize", height: Math.ceil(el.getBoundingClientRect().height) });
+    // The grid scrolls once the window can grow no more: its content counts,
+    // not its box. `scrollHeight` leaves the text size out.
+    const grid = el.querySelector(".ext-panel");
+    const fit = () => void send({ cmd: "palette_resize", height: Math.ceil(grid ? grid.scrollHeight * pageZoom() : el.getBoundingClientRect().height) });
     const watch = new ResizeObserver(fit);
     watch.observe(el);
+    for (const part of grid?.children ?? []) watch.observe(part);
     return () => watch.disconnect();
   }, [state !== null]);
 
@@ -91,11 +96,16 @@ export function TopBarPopup() {
       </div>
     );
   }
+  if (KIND === "extensions") {
+    return (
+      <div ref={root}>
+        <ExtensionsPanel state={state} limit={MAX_PINS} onClose={close} inWindow />
+      </div>
+    );
+  }
   const extension = KIND === "extension" ? state.extensions.find((e) => e.id === ID) : undefined;
-  // The top bar names the extensions its button lists, in its order.
-  const rest = KIND === "extensions" ? (ID?.split(",") ?? []).flatMap((id) => state.extensions.find((e) => e.id === id) ?? []) : [];
   if (KIND === "menu" && !menu) return null;
-  const items = KIND === "menu" && menu ? menuItems(menu) : KIND === "copy" ? COPY_ITEMS : KIND === "extensions" ? moreExtensionsMenu(rest) : extension ? extensionMenu(extension, "Top Bar") : [];
+  const items = KIND === "menu" && menu ? menuItems(menu) : KIND === "copy" ? COPY_ITEMS : extension ? extensionMenu(extension, "Top Bar") : [];
   return (
     <div ref={root}>
       <ContextMenu x={0} y={0} items={items} onClose={close} />

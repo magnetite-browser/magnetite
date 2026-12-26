@@ -16,7 +16,7 @@ import { MediaBar, type MediaEntry } from "./MediaBar";
 import { NewMenu } from "./NewMenu";
 import { openMenuWindow } from "./menuWindow";
 import { openHistoryMenu } from "./historyMenu";
-import { ExtensionBar, PinnedExtensions } from "./PinnedExtensions";
+import { AddressExtensions, ExtensionBar } from "./PinnedExtensions";
 import { DeviceTabRow, FavoriteLists, NodeList, RenameInput, SplitRow, TabRow, countFolders, countTabs, dropAmongPinned, movedUnder, otherProfile, ProfileBadge, type RowContext } from "./Rows";
 import { windowBackground } from "./backgrounds";
 import { IS_LINUX, IS_MAC, SLIM_ICON_PX, accentCss, applyAppearance, dockedSide, favoriteShows, keyLabel, lookOf, pageZoom, findTab, findTabInSpace, hostOf, onHoverDistance, onOpenArchive, onOpenBookmarks, onOpenDownloads, onOpenHistory, onRecord, send, splitIds, subscribe, type LibraryView, type SidebarNode, type Space, type SplitNode, type TabItem, type UiState } from "./bridge";
@@ -372,25 +372,25 @@ export function App() {
       <div className={`titlebar-drag hdr flex h-[42px] shrink-0 items-center gap-0.5 ${FLOAT || !IS_MAC ? "pl-2" : "pl-[86px]"} pr-2`}>
         {windowButtons}
         <button className="ib no-drag" onClick={() => send({ cmd: "toggle_sidebar" })} title={`${FLOAT ? t("sidebar.header.keep_open") : t("sidebar.header.hide")}${keysHint(state.keys, "toggle_sidebar")}`}><SidebarIcon /></button>
-        {!extensionBar && <PinnedExtensions state={state} openMenu={openMenu} />}
         <span className="flex-1" />
-        <button className="ib nav no-drag" disabled={!frontRt?.can_go_back} onClick={() => send({ cmd: "go_back" })} onAuxClick={(e) => e.button === 1 && send({ cmd: "open_history_tab", step: -1 })} onContextMenu={(e) => openHistoryMenu(e, false, openMenu)} title={`${t("common.back")} (${keyLabel("⌘[", "Alt+←")})`}><Back /></button>
-        <button className="ib nav no-drag" disabled={!frontRt?.can_go_forward} onClick={() => send({ cmd: "go_forward" })} onAuxClick={(e) => e.button === 1 && send({ cmd: "open_history_tab", step: 1 })} onContextMenu={(e) => openHistoryMenu(e, true, openMenu)} title={`${t("sidebar.header.forward")} (${keyLabel("⌘]", "Alt+→")})`}><Forward /></button>
+        <button className="ib no-drag" disabled={!frontRt?.can_go_back} onClick={() => send({ cmd: "go_back" })} onAuxClick={(e) => e.button === 1 && send({ cmd: "open_history_tab", step: -1 })} onContextMenu={(e) => openHistoryMenu(e, false, openMenu)} title={`${t("common.back")} (${keyLabel("⌘[", "Alt+←")})`}><Back /></button>
+        <button className="ib no-drag" disabled={!frontRt?.can_go_forward} onClick={() => send({ cmd: "go_forward" })} onAuxClick={(e) => e.button === 1 && send({ cmd: "open_history_tab", step: 1 })} onContextMenu={(e) => openHistoryMenu(e, true, openMenu)} title={`${t("sidebar.header.forward")} (${keyLabel("⌘]", "Alt+→")})`}><Forward /></button>
         <button className="ib no-drag" disabled={!activeItem && !state.peek} onClick={() => send({ cmd: "reload" })} onAuxClick={(e) => e.button === 1 && send({ cmd: "open_history_tab", step: 0 })} title={`${t("sidebar.header.reload")} (${keyLabel("⌘R")})`}><Reload /></button>
       </div>
 
       {/* Address field, or the peek pill in the same slot so nothing moves */}
       <div className="shrink-0 px-2">
         {state.peek ? (
-          <div className="urlbar no-drag" data-peek>
+          <div className="urlbar relative no-drag" data-peek>
             <span className="min-w-0 flex-1 truncate"><span className="text-[var(--muted)]">{t("sidebar.peek.label")} · </span>{state.peek.title || hostOf(state.peek.url)}</span>
             <PeekProfile state={state} />
             <button className="h-6 shrink-0 rounded-md bg-ink/10 px-2 text-[12px] font-medium hover:bg-ink/15" title={`${t("sidebar.peek.keep_as_tab")} (${keyLabel("⌘O")})`} onClick={() => send({ cmd: "peek_to_tab" })}>{t("sidebar.peek.keep")}</button>
             <button className="ib sm shrink-0" title={t("sidebar.peek.open_in_split")} aria-label={t("sidebar.peek.open_in_split")} onClick={() => send({ cmd: "peek_to_split" })}><SplitIcon width={14} height={14} /></button>
             <button className="ib sm shrink-0" title={`${t("common.close")} (Esc)`} onClick={() => send({ cmd: "close_peek" })}><Close width={14} height={14} /></button>
+            {!extensionBar && <AddressExtensions state={state} openMenu={openMenu} pins={false} />}
           </div>
         ) : (
-          <AddressRow state={state} item={activeItem} rt={activeRt} onEdit={() => send({ cmd: "open_palette", mode: activeItem ? "navigate" : "new" })} openMenu={openMenu} />
+          <AddressRow state={state} item={activeItem} rt={activeRt} onEdit={() => send({ cmd: "open_palette", mode: activeItem ? "navigate" : "new" })} openMenu={openMenu} extensions={!extensionBar && state.extensions.length > 0 && <AddressExtensions state={state} openMenu={openMenu} />} />
         )}
       </div>
       {extensionBar && <ExtensionBar state={state} openMenu={openMenu} />}

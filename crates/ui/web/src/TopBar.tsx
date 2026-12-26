@@ -136,8 +136,8 @@ export function TopBar() {
   const activeItem = state.active_tab ? findTab(state, state.active_tab) : null;
   // Focus rings take the active space's colour, as in the sidebar.
   const space = state.sidebar.spaces.find((s) => s.id === state.active_space);
-  // Extensions that would squeeze the address wait behind the button at the
-  // end of the icons. Lengths on the page grow with the text size: the one
+  // Extensions that would squeeze the address are in the grid of the button
+  // at the end of the icons only. Lengths on the page grow with the text size: the one
   // this render's state asks for, which `applyAppearance` sets after it.
   const zoom = state.settings.appearance.text_scale / 100;
   const drawsButtons = IS_MAC && (FLOAT || state.fullscreen);

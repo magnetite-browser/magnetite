@@ -236,7 +236,9 @@
   },
   "extensions": {
     "title": "Extensions",
-    "more": "More extensions",
+    "pin": "Pin {name}",
+    "unpin": "Unpin {name}",
+    "pins_full": "At most {max} extensions fit beside the address. Unpin one first.",
     "manage": "Manage extensions",
     "options": "Options",
     "manage_extension": "Manage extension",

@@ -236,7 +236,9 @@
   },
   "extensions": {
     "title": "Erweiterungen",
-    "more": "Weitere Erweiterungen",
+    "pin": "{name} anheften",
+    "unpin": "{name} lösen",
+    "pins_full": "Neben die Adresse passen höchstens {max} Erweiterungen. Löse zuerst eine.",
     "manage": "Erweiterungen verwalten",
     "options": "Optionen",
     "manage_extension": "Erweiterung verwalten",

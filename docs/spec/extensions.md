@@ -10,9 +10,10 @@ Settings.
 
 | Place | What it offers |
 |---|---|
-| Sidebar, top row | Pinned extensions, after the sidebar button. Click: open the extension. Right-click: "Options" (if it has some), "Manage extension", "Remove from Sidebar" ("Remove from Top Bar" while the top bar holds the icons) |
-| Sidebar, extension bar | With Settings → Appearance → "Extension bar" on: the same icons in a row of their own below the address, not in the top row. A button at its right edge lists the extensions without an icon |
-| Top bar | The same icons, after the address. A button after them lists the extensions without an icon |
+| Sidebar, address row | Up to three pinned extensions after the address, then a puzzle button that opens the grid of all extensions; the copy button stays at the end. Click: open the extension. Right-click: "Options" (if it has some), "Manage extension", "Remove from Sidebar" ("Remove from Top Bar" while the top bar holds the icons) |
+| Sidebar, extension bar | With Settings → Appearance → "Extension bar" on: the same icons in a row of their own below the address, not beside it. The puzzle button is at its right edge |
+| Top bar | The same icons, after the address, then the puzzle button |
+| Grid of extensions | Opens from the puzzle button: every extension as an icon. Click: open the extension. The pin at an icon's lower right corner pins or unpins it. "Manage extensions" below the grid opens `chrome://extensions` |
 | Menu bar → Extensions (macOS) | Every extension (click opens it), "Show in Sidebar" to pin or unpin each, "Manage Extensions…", "Chrome Web Store…" |
 | Settings → Extensions | With more than one lasting profile, the profile the page is about; its extensions with a switch for the sidebar; what only other profiles have, with "Add to <profile>"; "Chrome Web Store", "Manage extensions", "Show the Chrome toolbar inside pages", "Keep unpacked extensions on when Developer mode is off" |
 
@@ -49,22 +50,31 @@ Settings.
   run there. Such an extension works on its own data as everywhere else: a
   password manager stays unlocked. It sees the pages of every private tab it
   runs in.
-- The sidebar shows as many pinned icons as fit: on macOS, where the row
-  keeps room for the window's buttons, two at the default width and five
-  at the widest; elsewhere four and eight. The menu bar has them all.
-- The top bar shows as many pinned icons as fit beside the address. A
-  button after them (a puzzle piece) shows while an extension has no icon
-  there, and takes one of the places. Its menu lists the pinned extensions
-  that did not fit, then the unpinned ones; a click opens the extension as
-  its icon would. "Manage extensions" opens Settings → Extensions.
-  The address comes first: in a window too narrow for a single place the
-  bar shows neither icons nor the button. On macOS the menu bar still has
-  them all.
+- The sidebar's address row shows the first three pinned extensions, fewer
+  only in a narrow sidebar or with large text, then the puzzle button and the
+  copy button. An address too long for the rest of the row fades out where
+  the icons begin. An open peek (`peek.md`) keeps the puzzle button beside
+  its controls; with the extension bar on, the button stays in that bar.
+  Without an extension installed the row has neither icons nor the button.
+- The grid shows all extensions of the lists above, by name, pinned or not.
+  It opens below the button's row, over the sidebar; below the top bar it is
+  a small window. A click on an extension closes it and opens the extension
+  as its icon would. A pinned extension always shows its pin, the others
+  while the pointer is over them or they have the keyboard; pinning leaves
+  the grid open. While three are pinned, the other pins do nothing and say
+  why, except in the extension bar's grid: that row has room for more. "Manage
+  extensions" opens `chrome://extensions` as a tab in the profile the grid is
+  about, or goes to the one that is open, back to the list if it shows one
+  extension. Esc or a click outside closes the grid.
+- The top bar shows as many pinned icons as fit beside the address. The
+  puzzle button after them takes one of the places. The address comes first:
+  in a window too narrow for a single place the bar shows neither icons nor
+  the button. On macOS the menu bar still has them all.
 - The extension bar (Settings → Appearance → "Extension bar", off by
   default, offered while the layout is "Sidebar") moves the sidebar's
   icons into one row below the address: as many pinned icons as fit, seven
-  at the default width and ten at the widest. The button at its right edge
-  (a puzzle piece) always shows and opens the same menu as the top bar's.
+  at the default width and ten at the widest, with the puzzle button at its
+  right edge.
   The row is hidden while no extension is installed.
 - Installing happens on the Chrome Web Store page; removing, turning off
   and site access on Chromium's own page, `chrome://extensions`. Both open
