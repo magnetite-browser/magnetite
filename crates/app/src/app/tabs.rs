@@ -477,12 +477,13 @@ impl MagnetiteApp {
         // once: it would load again and lose what it had, or take the user
         // to another desktop.
         let hands_over = || {
-            let (front, peek) = self.with_state(|s| (s.visible_panes(), s.peek().is_some()));
-            let front = front.first().and_then(|t| self.content_of(t));
-            let other = self.content_of(tab_id).map(|c| engine.content_window(c));
-            front
-                .zip(other)
-                .is_some_and(|(page, win)| engine.can_hand_over(page, win, peek))
+            let front = self.with_state(|s| s.visible_panes().into_iter().next());
+            let alone = self.with_state(|s| {
+                s.peek().is_none() && !s.phones.iter().any(|p| Some(&p.tab) == front.as_ref())
+            });
+            (front.and_then(|t| self.content_of(&t)))
+                .zip(self.content_of(tab_id))
+                .is_some_and(|(page, other)| engine.can_hand_over(page, other, alone))
         };
         let swapped = (swap && hands_over())
             .then(|| self.with_state(|s| s.swap_front(tab_id)))

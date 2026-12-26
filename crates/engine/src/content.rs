@@ -551,21 +551,23 @@ impl Engine {
         crate::cef_app::can_reparent()
     }
 
-    /// Whether page `id` can go to window `win` in exchange for the page
-    /// that one shows, without the user leaving the current window. On macOS
+    /// Whether page `id` can go to the window of page `other` in exchange
+    /// for that one, without the user leaving the current window. On macOS
     /// a window on another desktop gets it only if Chromium alone attaches
     /// it (`show_page_window`): not a page from a mini window, whose frame
-    /// Chromium does not know, or one with something of its own attached
-    /// (`peek`: it has a peek open; docked `DevTools`).
-    pub fn can_hand_over(&self, id: ContentId, win: crate::WindowId, peek: bool) -> bool {
-        // Still waiting for its profile's context, it would show later, as a
-        // page the user asked for (`context_ready`).
-        if !self.can_move_pages() || self.page_window(id).is_none() {
+    /// Chromium does not know, or one that shows with more than itself
+    /// (`alone` false: a peek, a responsive phone; docked `DevTools`).
+    pub fn can_hand_over(&self, id: ContentId, other: ContentId, alone: bool) -> bool {
+        // A page still waiting for its profile's context shows later, as
+        // one the user asked for (`context_ready`), and its window is not
+        // known here yet.
+        let made = |id| self.page_window(id).is_some();
+        if !self.can_move_pages() || !made(id) || !made(other) {
             return false;
         }
         #[cfg(target_os = "macos")]
         {
-            let here = self.in_window(win, || {
+            let here = self.in_window(self.content_window(other), || {
                 (self.frame_window())
                     .is_some_and(|f| crate::mac::on_this_desktop(f.window_handle()))
             });
@@ -574,13 +576,13 @@ impl Engine {
             }
             let inner = self.lock();
             crate::cef_app::moves_windows()
-                && !peek
+                && alone
                 && !inner.docked.contains_key(&id)
                 && inner.contents.get(&id).is_some_and(|c| !c.adopted)
         }
         #[cfg(not(target_os = "macos"))]
         {
-            let _ = (win, peek);
+            let _ = alone;
             true
         }
     }
