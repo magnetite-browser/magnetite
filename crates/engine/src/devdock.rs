@@ -457,8 +457,17 @@ impl Engine {
         self.show_device_bar(id, show);
         if let Some(w) = window {
             if show {
-                crate::content::show_in_place(&w);
-                w.bring_to_top();
+                let present = || {
+                    crate::content::show_in_place(&w);
+                    w.bring_to_top();
+                };
+                // In a window that is not the user's, like its page
+                // (`show_page_window`).
+                #[cfg(target_os = "macos")]
+                if self.aside() {
+                    return crate::mac::without_taking_focus(present);
+                }
+                present();
             } else {
                 w.hide();
             }

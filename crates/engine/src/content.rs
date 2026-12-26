@@ -556,7 +556,8 @@ impl Engine {
     /// a window on another desktop gets it only if Chromium alone attaches
     /// it (`show_page_window`): not a page from a mini window, whose frame
     /// Chromium does not know, or one that shows with more than itself
-    /// (`alone` false: a peek, a responsive phone; docked `DevTools`).
+    /// (`alone` false: a peek, a responsive phone; docked `DevTools`, a
+    /// device bar).
     pub fn can_hand_over(&self, id: ContentId, other: ContentId, alone: bool) -> bool {
         // A page still waiting for its profile's context shows later, as
         // one the user asked for (`context_ready`), and its window is not
@@ -577,7 +578,7 @@ impl Engine {
             let inner = self.lock();
             crate::cef_app::moves_windows()
                 && alone
-                && !inner.docked.contains_key(&id)
+                && (inner.docked.get(&id)).is_none_or(|d| d.separate && d.device.is_none())
                 && inner.contents.get(&id).is_some_and(|c| !c.adopted)
         }
         #[cfg(not(target_os = "macos"))]
