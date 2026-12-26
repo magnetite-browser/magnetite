@@ -37,6 +37,9 @@ jobs:
     name: Package (${{ matrix.target }})
     needs: check
     strategy:
+      # A failed package does not cancel the others: re-running the failed
+      # jobs then builds only that one.
+      fail-fast: false
       matrix:
         include:
           - { os: macos-15, target: macos-aarch64, rust: aarch64-apple-darwin }
