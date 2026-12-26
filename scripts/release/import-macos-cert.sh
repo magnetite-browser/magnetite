@@ -23,13 +23,26 @@ security set-keychain-settings -lut 21600 "$keychain"
 security unlock-keychain -p "$password" "$keychain"
 security import "$p12" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
 rm -f "$p12"
+# Apple's intermediate that issued the certificate, for the signature's chain:
+# GitHub's Macs have it, our Mac does not. From
+# https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+security import "$(dirname "${BASH_SOURCE[0]}")/developer-id-g2.pem" -k "$keychain"
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
 # Search the new keychain first, keep the existing ones.
 # shellcheck disable=SC2046 # one word per keychain path
 security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
 
-identity="$(security find-identity -v -p codesigning "$keychain" | awk '/Developer ID Application/ { print $2; exit }')"
-[[ -n $identity ]] || die "no Developer ID Application identity in the certificate"
+# Without -v: on our Mac it left the certificate out without saying why. A
+# trial signature decides instead, and names the reason if it fails.
+identities="$(security find-identity -p codesigning "$keychain")"
+identity="$(awk '/Developer ID Application/ { print $2; exit }' <<<"$identities")"
+trial="$RUNNER_TEMP/magnetite-signing.trial"
+cp /usr/bin/true "$trial"
+if [[ -z $identity ]] || ! codesign --force --sign "$identity" --keychain "$keychain" "$trial"; then
+  printf '%s\n' "$identities" >&2
+  die "no usable Developer ID Application identity in the certificate"
+fi
+rm -f "$trial"
 echo "MACOS_SIGN_IDENTITY=$identity" >>"$GITHUB_ENV"
 log "signing identity $identity"
 
