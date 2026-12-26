@@ -67,9 +67,11 @@ A section's name has no "&": "Tabs and archive".
     spaces and tabs, a tab is on screen in one window at most (choosing it
     in another window moves it there; if both windows showed one tab alone
     in the same space, they swap tabs where a page can move to another
-    window as it is; the other window may be on another macOS desktop,
-    which stays out of sight, and does not take the keyboard), and the
-    windows open again at the next start (`closing-and-quitting.md`). On, everything stays in one
+    window as it is). The other window does not take the keyboard, and
+    macOS does not switch to its desktop if it is on another one: a tab
+    with an open peek or docked DevTools, or one that began as a mini
+    window, is not swapped to a window there. The windows open again at the
+    next start (`closing-and-quitting.md`). On, everything stays in one
     window: the keys for New Window open a new tab, and the macOS menu bar
     has no New Window item. Windows open at that moment stay
     until they are closed, and only one window opens at the next start.

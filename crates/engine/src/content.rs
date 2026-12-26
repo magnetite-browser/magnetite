@@ -551,6 +551,40 @@ impl Engine {
         crate::cef_app::can_reparent()
     }
 
+    /// Whether page `id` can go to window `win` in exchange for the page
+    /// that one shows, without the user leaving the current window. On macOS
+    /// a window on another desktop gets it only if Chromium alone attaches
+    /// it (`show_page_window`): not a page from a mini window, whose frame
+    /// Chromium does not know, or one with something of its own attached
+    /// (`peek`: it has a peek open; docked `DevTools`).
+    pub fn can_hand_over(&self, id: ContentId, win: crate::WindowId, peek: bool) -> bool {
+        // Still waiting for its profile's context, it would show later, as a
+        // page the user asked for (`context_ready`).
+        if !self.can_move_pages() || self.page_window(id).is_none() {
+            return false;
+        }
+        #[cfg(target_os = "macos")]
+        {
+            let here = self.in_window(win, || {
+                (self.frame_window())
+                    .is_some_and(|f| crate::mac::on_this_desktop(f.window_handle()))
+            });
+            if here == Some(true) {
+                return true;
+            }
+            let inner = self.lock();
+            crate::cef_app::moves_windows()
+                && !peek
+                && !inner.docked.contains_key(&id)
+                && inner.contents.get(&id).is_some_and(|c| !c.adopted)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = (win, peek);
+            true
+        }
+    }
+
     /// The window page `id` lives in.
     pub fn content_window(&self, id: ContentId) -> crate::WindowId {
         self.lock().home_of(id)
@@ -635,13 +669,11 @@ impl Engine {
         if self.aside() {
             // A frame on another desktop: macOS goes there once a child
             // window is attached to it. Chromium waits with that until the
-            // desktop shows, and `show` alone then puts nothing on screen.
-            // Not for a page from a mini window: Chromium does not know its
-            // frame.
-            let from_mini = (self.lock().contents.get(&id)).is_some_and(|c| c.adopted);
+            // desktop shows, and `show` alone then puts nothing on screen
+            // (`can_hand_over`).
             let elsewhere = (self.frame_window())
                 .is_some_and(|f| !crate::mac::on_this_desktop(f.window_handle()));
-            if elsewhere && !from_mini && crate::cef_app::moves_windows() {
+            if elsewhere {
                 window.show();
                 return;
             }
@@ -784,7 +816,9 @@ impl Engine {
         {
             self.lock().win.last_focused = Some(id);
         }
-        view.request_focus();
+        if !self.aside() {
+            view.request_focus();
+        }
     }
 
     /// Under Wayland, after the backdrop was put above everything
@@ -858,7 +892,9 @@ impl Engine {
         self.place_floats();
         #[cfg(target_os = "linux")]
         self.lift_over_peek_window(id, &window, backdrop);
-        view.request_focus();
+        if !self.aside() {
+            view.request_focus();
+        }
     }
 
     /// Dim the pages behind the open peek and show its buttons beside it.
