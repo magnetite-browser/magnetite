@@ -230,6 +230,8 @@ pub(crate) struct Inner {
     pub win: WindowState,
     /// The current window's id.
     pub current: WindowId,
+    /// The current window is one the user is not in (`in_window_aside`).
+    pub aside: bool,
     /// The other windows.
     pub parked: HashMap<WindowId, WindowState>,
     /// The id the next window gets.
@@ -461,6 +463,7 @@ impl Engine {
                 router: None,
                 quitting: false,
                 frame_hidden: false,
+                aside: false,
                 locks: HashMap::new(),
                 app_loads: HashMap::new(),
                 autofill: crate::AutofillPrefs::default(),

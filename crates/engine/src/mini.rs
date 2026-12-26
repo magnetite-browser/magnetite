@@ -655,13 +655,14 @@ impl Engine {
 
     /// Page window `id` was just shown: if it began as a mini window, make
     /// it the frame's child again (CEF knows it as a window of its own, so
-    /// hiding it lets go of the frame). On Windows the windows it owns that
-    /// hid with it show again (`win::show_owned`).
+    /// hiding it lets go of the frame). On macOS any page that is not this
+    /// frame's child yet: one from another window, too. On Windows the
+    /// windows it owns that hid with it show again (`win::show_owned`).
     pub(crate) fn keep_attached(&self, id: ContentId, window: &Window) {
         let adopted = self.lock().contents.get(&id).is_some_and(|c| c.adopted);
         let frame = self.frame_window();
         #[cfg(target_os = "macos")]
-        if let (true, Some(frame)) = (adopted, frame) {
+        if let Some(frame) = frame {
             crate::mac::attach_child(frame.window_handle(), window.window_handle());
         }
         #[cfg(target_os = "windows")]
@@ -670,8 +671,10 @@ impl Engine {
         }
         #[cfg(target_os = "windows")]
         crate::win::show_owned(window.window_handle());
+        #[cfg(not(target_os = "windows"))]
+        let _ = adopted;
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-        let _ = (adopted, frame, window);
+        let _ = (frame, window);
     }
 
     /// Bring the main window to the front (and the app with it), also when

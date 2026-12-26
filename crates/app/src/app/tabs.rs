@@ -641,7 +641,7 @@ impl MagnetiteApp {
         // window by being shown here.
         self.present_window(engine);
         for win in robbed {
-            engine.in_window(win, || self.present_window(engine));
+            engine.in_window_aside(win, || self.present_window(engine));
         }
         let shown = self.on_screen();
         // A page that leaves the screen was in use until now: its unload and

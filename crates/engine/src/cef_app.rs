@@ -100,7 +100,7 @@ const WAYLAND_PATCH: &str = "wayland-child-windows.patch";
 
 /// The patch to CEF that gives a window another parent when it is shown
 /// (Magnetite's CEF): a page moves to another window with it.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 const REPARENT_PATCH: &str = "window-reparent.patch";
 
 /// The patch to CEF that rounds a window's corners (Magnetite's CEF).
@@ -326,17 +326,22 @@ pub(crate) fn runs_on_x11() -> bool {
     })
 }
 
+/// Whether CEF itself gives a page window another parent when it is shown.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(crate) fn moves_windows() -> bool {
+    static PATCHED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *PATCHED
+        .get_or_init(|| cef_patches().is_some_and(|patches| lists_patch(&patches, REPARENT_PATCH)))
+}
+
 /// Whether a page window can get another window's frame as its parent
 /// (`Engine::can_move_pages`). macOS does it natively (`mac::attach_child`);
 /// Linux needs `REPARENT_PATCH` in the CEF in use; Windows is not built yet.
 pub(crate) fn can_reparent() -> bool {
-    // TODO(macos): untested, written without a Mac (not even compiled):
-    // check that a page moves between windows (`mac::attach_child`), and the
-    // New Window / Close Window menu items.
     #[cfg(target_os = "macos")]
     return true;
     #[cfg(target_os = "linux")]
-    return cef_patches().is_some_and(|patches| lists_patch(&patches, REPARENT_PATCH));
+    return moves_windows();
     // TODO(windows): untested, no Windows machine yet. `window-reparent.patch`
     // reparents on every platform; once Windows builds, check that a page
     // moves between windows there and return true.

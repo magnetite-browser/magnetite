@@ -1902,12 +1902,23 @@ pub fn attach_child(frame: cef::sys::cef_window_handle_t, child: cef::sys::cef_w
         && window.parentWindow().as_ref() != Some(&parent)
     {
         // A page that moves here from another of our windows leaves that one.
-        // TODO(macos): untested (see `cef_app::can_reparent`).
         if let Some(before) = window.parentWindow() {
             before.removeChildWindow(&window);
         }
         attach_above(&parent, &window);
     }
+}
+
+/// Whether the window holding the view `handle` is on a desktop (Space) that
+/// shows now.
+pub fn on_this_desktop(handle: cef::sys::cef_window_handle_t) -> bool {
+    use objc2_app_kit::NSView;
+    if handle.is_null() || MainThreadMarker::new().is_none() {
+        return false;
+    }
+    // SAFETY: CEF hands us a live content NSView; we are on the main thread.
+    let view: &NSView = unsafe { &*handle.cast::<NSView>() };
+    view.window().is_some_and(|w| w.isOnActiveSpace())
 }
 
 /// Whether Magnetite is the app in front.

@@ -169,6 +169,20 @@ impl Engine {
         Some(result)
     }
 
+    /// `in_window` for a window the user is not in: it shows its pages where
+    /// it is, on another desktop too, and leaves the keyboard alone.
+    pub fn in_window_aside<R>(&self, win: WindowId, f: impl FnOnce() -> R) -> Option<R> {
+        let before = std::mem::replace(&mut self.lock().aside, true);
+        let result = self.in_window(win, f);
+        self.lock().aside = before;
+        result
+    }
+
+    /// Whether `in_window_aside` is at work.
+    pub(crate) fn aside(&self) -> bool {
+        self.lock().aside
+    }
+
     /// The window whose sidebar, top bar, floating sidebar, empty page, web
     /// panel strip or hover zone is browser `id`, or whose page it is.
     pub(crate) fn window_of_browser(&self, id: i32) -> Option<WindowId> {
