@@ -141,10 +141,9 @@ Settings.
   Incognito", removing it and, for one from the Chrome Web Store, its page
   there.
 - Pages an extension opens itself (a welcome page, `chrome.tabs.create`, a
-  normal window) open as Magnetite tabs in the profile they came from (on
-  Linux, an options page meant to open in a tab stays a window, see
-  Limits). A pop-up window (Bitwarden's passkey window) opens as a small
-  window of its own, as in other browsers.
+  normal window) open as Magnetite tabs in the profile they came from. A
+  pop-up window (Bitwarden's passkey window) opens as a small window of its
+  own, as in other browsers.
 - A tab from `chrome.tabs.create` is the tab the extension got back: its id
   stays good for `chrome.tabs.get`, `update` and `remove`, and
   `active: false` opens it in the background, marked unread. `index`
@@ -311,10 +310,8 @@ Tried by hand:
   window): it is shown with the keyboard, as in other browsers, because
   the extension waits for it and gives up when it closes. On macOS a
   pop-up window is told apart by its window lacking a tab strip (no
-  full-size content view). On Linux, where CEF does not say what kind of
-  window Chromium made, every such window showing an extension's own page
-  (`chrome-extension://`) stays a window; a pop-up window showing a web
-  page still becomes a tab.
+  full-size content view), on Linux and Windows by Chromium's "Pin tab"
+  command, which only normal windows have (`stray.rs`).
 - **Engine patches:** every release builds with Magnetite's CEF
   ([magnetite-cef](https://github.com/magnetite-browser/magnetite-cef)),
   whose `extension-*.patch` files this relies on. With them Chromium
@@ -378,8 +375,7 @@ Tried by hand:
 - `chrome.tabs.update` with `active` on a tab of another space goes to that
   space, as a click on the tab's row does.
 - An extension's pop-up window is a plain Chromium window outside
-  Magnetite's layout. On Linux an options page meant to open in a tab
-  stays a window too.
+  Magnetite's layout.
 - Manifest V2 extensions were tried on macOS on Apple silicon only.
 - A `page_action` is off on a page until its extension shows it there.
   Opening such an extension then shows Chromium's menu for it instead of

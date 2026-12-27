@@ -8,9 +8,7 @@
 //! (`chrome.windows.create({type: "popup"})`) stays a window, as in other
 //! browsers: the extension keeps watching it, and closing it would end
 //! what it is for (Bitwarden's passkey window falls back to the browser's
-//! own dialog when its window goes). On Linux, where CEF does not say which
-//! kind of window Chromium made, every window showing an extension's own
-//! page stays a window.
+//! own dialog when its window goes).
 
 use cef::*;
 
@@ -33,14 +31,21 @@ fn set_shown(browser: &Browser, shown: bool) {
 }
 
 /// Whether an extension's pop-up window may load `url` as it is: its own
-/// pages, web pages and an empty page. Only macOS can tell such windows
-/// apart (see `adopt_stray` for Linux).
-#[cfg(any(target_os = "macos", test))]
+/// pages, web pages and an empty page.
 fn popup_may_show(url: &str) -> bool {
     ["chrome-extension://", "https://", "http://"]
         .iter()
         .any(|p| url.starts_with(p))
         || url == "about:blank"
+}
+
+/// Whether `host`'s page sits in a pop-up window. CEF does not say which
+/// kind of window Chromium made, but Chromium enables its commands for a
+/// window's tabs, such as "Pin tab", in normal windows only.
+#[cfg(not(target_os = "macos"))]
+fn is_popup_window(host: &BrowserHost) -> bool {
+    crate::keys::command_id_for("IDC_WINDOW_PIN_TAB")
+        .is_some_and(|pin| host.can_execute_chrome_command(pin) == 0)
 }
 
 /// Whether `url` is an empty page or Chromium's new tab page: a tab asked
@@ -110,14 +115,17 @@ impl Engine {
             crate::mac::focus_window_of(host.window_handle());
             return false;
         }
-        let blank = opens_nothing(browser.as_deref(), url);
-        // Linux has no tab strip to look for: an extension's own page keeps
-        // the window it was given (Chromium shows it focused). Its options
-        // page, when set to open in a tab, then opens as a window too.
-        #[cfg(target_os = "linux")]
-        if url.starts_with("chrome-extension://") && !blank {
+        // Chromium shows it with the keyboard by itself.
+        #[cfg(not(target_os = "macos"))]
+        if popup_may_show(url)
+            && browser
+                .as_deref()
+                .and_then(ImplBrowser::host)
+                .is_some_and(|host| is_popup_window(&host))
+        {
             return false;
         }
+        let blank = opens_nothing(browser.as_deref(), url);
         let mut context = None;
         if let Some(browser) = browser {
             hide(browser);
