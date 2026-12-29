@@ -81,6 +81,14 @@ The release runner is apart because it gets the signing certificate. It needs:
   sudo security add-certificates -k /Library/Keychains/System.keychain DeveloperIDG2CA.cer
   ```
 
+- a default keychain, empty and without a password: `security cms` reads the
+  provisioning profile only if the user has one. As the release user:
+
+  ```sh
+  security create-keychain -p '' login.keychain-db
+  security default-keychain -d user -s login.keychain-db
+  ```
+
 - Rosetta: the Intel package is cross built, then started once as a check.
 
 Both need `/Library/Developer/SDKs/MacOSX15.5.sdk`. macOS picks how an app
