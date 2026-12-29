@@ -736,6 +736,8 @@ impl Engine {
         }
         #[cfg(not(target_os = "linux"))]
         without_keyboard(quiet, || self.raise_web_panel(reshown));
+        #[cfg(target_os = "macos")]
+        self.raise_float_sidebar();
         self.raise_peek(reshown);
     }
 
@@ -787,6 +789,8 @@ impl Engine {
         }
         #[cfg(not(target_os = "linux"))]
         without_keyboard(quiet, || self.raise_web_panel(reshown));
+        #[cfg(target_os = "macos")]
+        self.raise_float_sidebar();
         self.raise_peek(reshown);
     }
 
