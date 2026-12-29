@@ -235,8 +235,9 @@ and archive → "New Tab opens" offers the extension's page instead.
 - A tab an extension asks for without an address (`chrome.tabs.create({})`)
   follows the choice: with the extension chosen it opens that page as a
   Today tab, with "Command bar", or where the profile has no such
-  extension, it opens nothing. An explicit `about:blank` opens nothing
-  either way.
+  extension, it opens nothing. An explicit `about:blank` opens a blank tab
+  either way, keeping its Chromium tab id so the extension can navigate it
+  later.
 - A space whose profile has no such extension, and the private space, keep
   the command bar: Chromium shows no extension's page as a private
   profile's new tab page either. `Cmd+L` and a click on the address open the

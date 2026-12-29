@@ -376,8 +376,9 @@ impl Engine {
     /// once (`adopt_extension_tab`). A tab without an address, which
     /// Chromium gives its new tab page, has one to show only where new tabs
     /// open an extension's page (`set_extension_new_tabs`): that page, which
-    /// Chromium loads in it. An empty page (`about:blank`) opens nothing. `index` (-1: none) and `pinned` are
-    /// what the extension asked for in `opener`'s window
+    /// Chromium loads in it. An explicit `about:blank` is taken as a tab,
+    /// so the extension can navigate the same Chromium tab later. `index`
+    /// (-1: none) and `pinned` are what the extension asked for in `opener`'s window
     /// (`extension_tab_wishes`).
     pub(crate) fn expect_extension_tab(
         &self,
@@ -394,7 +395,7 @@ impl Engine {
                 return false;
             };
             page.url
-        } else if crate::stray::opens_nothing(opener, &url) {
+        } else if extension_tab_opens_nothing(opener, &url) {
             return false;
         } else {
             url
@@ -2466,10 +2467,31 @@ wrap_navigation_entry_visitor! {
     }
 }
 
+/// An explicitly requested blank extension tab has a browser of its own,
+/// which the extension may navigate later. Do not change the blank-page
+/// policy for a page's popup or a stray window.
+fn extension_tab_opens_nothing(opener: Option<&Browser>, url: &str) -> bool {
+    url != "about:blank" && crate::stray::opens_nothing(opener, url)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::SidebarSide::{Left, Right};
+
+    #[test]
+    fn an_explicit_blank_extension_tab_is_kept() {
+        // The requested browser is adopted, rather than declined as empty.
+        assert!(!extension_tab_opens_nothing(None, "about:blank"));
+        assert!(!crate::stray::asks_new_tab_page(None, "about:blank"));
+        // Empty and implicit new-tab-page requests keep their old policy.
+        assert!(extension_tab_opens_nothing(None, ""));
+        assert!(extension_tab_opens_nothing(None, "chrome://newtab/"));
+        assert!(crate::stray::asks_new_tab_page(None, "chrome://newtab/"));
+        assert!(!extension_tab_opens_nothing(None, "https://example.org/"));
+        // The separate page-popup and stray-window policy remains unchanged.
+        assert!(crate::stray::opens_nothing(None, "about:blank"));
+    }
 
     #[test]
     fn a_peek_fits_a_narrow_area() {
