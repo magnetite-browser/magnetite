@@ -36,6 +36,8 @@ import { treePlaces } from "./trees";
  * the docked one is hidden. It leaves when the pointer does (or on Esc).
  */
 const FLOAT = new URLSearchParams(location.search).has("float");
+/** What scrolls in the floating sidebar: the lists under the space's title. */
+const FLOAT_LISTS = "[data-float] .space-list > .scroll";
 
 /** Pinned tab `id` among `nodes`, with its place: the list it is in (`among`, of folder `folderId`) and where. */
 function pinnedTab(nodes: SidebarNode[], id: string, folderId?: string): { tab: TabItem; among: SidebarNode[]; index: number; folderId?: string } | null {
@@ -85,9 +87,11 @@ export function App() {
 
   useEffect(() => subscribe(setState), []);
   const { shownAt, leaving } = useFloatLifecycle();
-  // The floating sidebar comes back as it left, with its scroll position or a library view's search: only its slide-in starts over.
+  // A library view in the floating sidebar keeps its search when the sidebar comes back: its slide-in starts over
+  // instead of the view being made anew, as the sidebar's own root is (`key`).
+  const libraryRoot = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const root = document.querySelector<HTMLElement>("[data-float]");
+    const root = libraryRoot.current;
     if (!root) return;
     root.style.animation = "none";
     void root.offsetWidth;
@@ -281,7 +285,7 @@ export function App() {
   // A library view leaves its top band empty: the window buttons lie over it, where the sidebar's own band has them.
   // Floating, it slides like the sidebar it stands in for.
   const library = (view: ReactNode) => (
-    <div className="relative h-full" style={spaceVars} data-float={FLOAT || undefined} data-leaving={leaving || undefined} data-side={side}>
+    <div className="relative h-full" style={spaceVars} ref={libraryRoot} data-float={FLOAT || undefined} data-leaving={leaving || undefined} data-side={side}>
       {view}
       {windowButtons && (FLOAT ? <div className="absolute left-2 top-[15px]">{windowButtons}</div> : windowButtons)}
       {edgeBox}
@@ -362,7 +366,7 @@ export function App() {
 
 
   return (
-    <div className="flex flex-col h-full" style={slimView ? { ...spaceVars, ["--slim-icon" as string]: `${SLIM_ICON_PX[state.settings.appearance.slim_icons] ?? SLIM_ICON_PX.medium}px` } : spaceVars} ref={swipe.ref} data-float={FLOAT || undefined} data-leaving={leaving || undefined} data-side={side} data-slim={slimView || undefined}>
+    <div className="flex flex-col h-full" style={slimView ? { ...spaceVars, ["--slim-icon" as string]: `${SLIM_ICON_PX[state.settings.appearance.slim_icons] ?? SLIM_ICON_PX.medium}px` } : spaceVars} ref={swipe.ref} data-float={FLOAT || undefined} data-leaving={leaving || undefined} data-side={side} data-slim={slimView || undefined} key={FLOAT ? shownAt : undefined}>
       {!FLOAT && !slim && <SidebarResizer side={side} />}
       {/* With the top bar on, it holds the band and the address (TopBar.tsx); the floating sidebar keeps its own, but for a slim one. */}
       {!topBar && !slim && (<>
@@ -546,7 +550,17 @@ export function WindowButtons({ fullscreen, hide = () => send({ cmd: "float_side
  */
 function useFloatLifecycle(): { shownAt: number; leaving: boolean } {
   const [shownAt, setShownAt] = useState(0);
-  const leaving = useFloatLeaving(FLOAT, () => setShownAt(Date.now()), () => void send({ cmd: "float_sidebar", show: true }));
+  // The sidebar is made anew at each appearance (`key`); its lists stay scrolled to where they were.
+  const scrolled = useRef(0);
+  const again = () => {
+    scrolled.current = document.querySelector(FLOAT_LISTS)?.scrollTop ?? 0;
+    setShownAt(Date.now());
+  };
+  useLayoutEffect(() => {
+    const lists = document.querySelector(FLOAT_LISTS);
+    if (lists) lists.scrollTop = scrolled.current;
+  }, [shownAt]);
+  const leaving = useFloatLeaving(FLOAT, again, () => void send({ cmd: "float_sidebar", show: true }));
   useEffect(() => {
     if (!FLOAT) return;
     let timer: number | undefined;
