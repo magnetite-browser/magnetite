@@ -131,6 +131,21 @@ impl Engine {
         }
     }
 
+    /// Pages were raised (`show_content`, `show_split`): the floating sidebar,
+    /// while it is out, goes back above them, and the keyboard stays where it
+    /// is. Under a page it would lose the pointer that is over it, and hide:
+    /// a tab archived in it brings the next page up. Linux:
+    /// `raise_hidden_sidebar`.
+    #[cfg(target_os = "macos")]
+    pub(crate) fn raise_float_sidebar(&self) {
+        let window = (self.lock().win.float_bar.as_ref())
+            .filter(|f| f.shown)
+            .and_then(|f| f.window.clone());
+        if let Some(window) = window {
+            crate::mac::without_taking_focus(|| window.bring_to_top());
+        }
+    }
+
     /// The floating sidebar and the floating top bar slide out before they
     /// hide (`true`, Settings → Appearance → Animations), or hide at once.
     pub fn set_float_animations(&self, on: bool) {
