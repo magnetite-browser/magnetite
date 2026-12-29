@@ -85,11 +85,9 @@ export function App() {
 
   useEffect(() => subscribe(setState), []);
   const { shownAt, leaving } = useFloatLifecycle();
-  // A library view in the floating sidebar keeps its search when the sidebar comes back: its slide-in starts over
-  // instead of the view being made anew, as the sidebar's own root is (`key`).
-  const libraryRoot = useRef<HTMLDivElement>(null);
+  // The floating sidebar comes back as it left, with its scroll position or a library view's search: only its slide-in starts over.
   useLayoutEffect(() => {
-    const root = libraryRoot.current;
+    const root = document.querySelector<HTMLElement>("[data-float]");
     if (!root) return;
     root.style.animation = "none";
     void root.offsetWidth;
@@ -283,7 +281,7 @@ export function App() {
   // A library view leaves its top band empty: the window buttons lie over it, where the sidebar's own band has them.
   // Floating, it slides like the sidebar it stands in for.
   const library = (view: ReactNode) => (
-    <div className="relative h-full" style={spaceVars} ref={libraryRoot} data-float={FLOAT || undefined} data-leaving={leaving || undefined} data-side={side}>
+    <div className="relative h-full" style={spaceVars} data-float={FLOAT || undefined} data-leaving={leaving || undefined} data-side={side}>
       {view}
       {windowButtons && (FLOAT ? <div className="absolute left-2 top-[15px]">{windowButtons}</div> : windowButtons)}
       {edgeBox}
@@ -364,7 +362,7 @@ export function App() {
 
 
   return (
-    <div className="flex flex-col h-full" style={slimView ? { ...spaceVars, ["--slim-icon" as string]: `${SLIM_ICON_PX[state.settings.appearance.slim_icons] ?? SLIM_ICON_PX.medium}px` } : spaceVars} ref={swipe.ref} data-float={FLOAT || undefined} data-leaving={leaving || undefined} data-side={side} data-slim={slimView || undefined} key={FLOAT ? shownAt : undefined}>
+    <div className="flex flex-col h-full" style={slimView ? { ...spaceVars, ["--slim-icon" as string]: `${SLIM_ICON_PX[state.settings.appearance.slim_icons] ?? SLIM_ICON_PX.medium}px` } : spaceVars} ref={swipe.ref} data-float={FLOAT || undefined} data-leaving={leaving || undefined} data-side={side} data-slim={slimView || undefined}>
       {!FLOAT && !slim && <SidebarResizer side={side} />}
       {/* With the top bar on, it holds the band and the address (TopBar.tsx); the floating sidebar keeps its own, but for a slim one. */}
       {!topBar && !slim && (<>

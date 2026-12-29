@@ -593,6 +593,7 @@ is gone; the top bar that hides itself does the same from the top ("Hiding
 the top bar"). Settings → Appearance → **Animations** (on by default) turns
 that off, and with it every other movement in Magnetite's own pages, as the
 system's setting for less motion does: both then come and go at once.
+The sidebar comes back as it left, with its lists scrolled to the same place.
 
 The pages cover the window's close, minimize and full screen buttons while
 the sidebar is hidden, so the sidebar that slides out has them, in its title
