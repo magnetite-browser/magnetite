@@ -42,16 +42,44 @@ pub fn reserve_devtools_pipe() {
     crate::devpipe::open();
 }
 
+/// macOS: the CEF framework, from [`load_framework`] until [`run`] takes it.
+#[cfg(target_os = "macos")]
+fn framework() -> std::sync::MutexGuard<'static, Option<library_loader::LibraryLoader>> {
+    static FRAMEWORK: std::sync::Mutex<Option<library_loader::LibraryLoader>> =
+        std::sync::Mutex::new(None);
+    FRAMEWORK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// macOS: load the CEF framework now. While it loads, Chromium's allocator
+/// takes the place of the system's for the whole process; a thread that
+/// allocates or frees memory at that moment can end the process. Call this
+/// in the browser process before starting a thread that works on its own.
+/// Without it [`run`] loads the framework. Other systems link CEF directly.
+///
+/// # Panics
+/// Where the framework cannot be loaded: nothing works without it.
+pub fn load_framework() {
+    #[cfg(target_os = "macos")]
+    {
+        let mut framework = framework();
+        if framework.is_none() {
+            let exe = std::env::current_exe().expect("exe path");
+            let loader = library_loader::LibraryLoader::new(&exe, false);
+            assert!(loader.load(), "failed to load the CEF framework");
+            *framework = Some(loader);
+        }
+    }
+}
+
 /// Run the browser process. Blocks until Magnetite quits.
 /// Returns the process exit code.
 pub fn run(config: EngineConfig, delegate: Arc<dyn EngineDelegate>) -> i32 {
+    load_framework();
+    // Unloaded when this function returns.
     #[cfg(target_os = "macos")]
-    let _loader = {
-        let loader =
-            library_loader::LibraryLoader::new(&std::env::current_exe().expect("exe path"), false);
-        assert!(loader.load(), "failed to load the CEF framework");
-        loader
-    };
+    let _loader = framework().take();
     let _ = api_hash(sys::CEF_API_VERSION_LAST, 0);
 
     #[cfg(target_os = "macos")]
