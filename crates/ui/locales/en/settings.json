@@ -636,7 +636,7 @@
     },
     "extension_bar": {
       "label": "Extension bar",
-      "hint": "A row of pinned extensions below the address, with a button that lists the rest. The icons leave the row above it."
+      "hint": "A row of pinned extensions below the address, with a button that shows them all. The icons leave the address."
     },
     "frame": {
       "label": "Frame around the page",

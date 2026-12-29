@@ -1,7 +1,7 @@
-// Address row: site chip, address (edits in place via the command bar) and
-// copy button, plus the site panel. What a copy did shows in the
+// Address row: site chip, address (edits in place via the command bar), in
+// the sidebar pinned extensions, and copy button, plus the site panel. What a copy did shows in the
 // notification panel, as every message does.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { MenuItem } from "./ContextMenu";
 import { Check, LinkIcon, LockAlert, SiteIcon, SpeakerOff } from "./Icons";
 import { SitePanel } from "./SitePanel";
@@ -44,7 +44,7 @@ const COPY_MENU = { width: 208, height: 8 + 3 * 28 };
 /** The site panel's width as a window below the top bar. */
 const SITE_POPUP_WIDTH = 320;
 
-export function AddressRow({ state, item, rt, onEdit, openMenu, popups = false }: {
+export function AddressRow({ state, item, rt, onEdit, openMenu, popups = false, extensions }: {
   state: UiState;
   item: TabItem | null;
   rt: TabRuntime | undefined;
@@ -53,6 +53,8 @@ export function AddressRow({ state, item, rt, onEdit, openMenu, popups = false }
   /** In the top bar: the site panel and the copy menu open as windows below
    * it, which its short page cannot hold. */
   popups?: boolean;
+  /** What stands before the copy button (the sidebar's pinned extensions). */
+  extensions?: ReactNode;
 }) {
   const [panel, setPanel] = useState(false);
   const chip = useRef<HTMLButtonElement>(null);
@@ -84,8 +86,11 @@ export function AddressRow({ state, item, rt, onEdit, openMenu, popups = false }
 
   if (!item) {
     return (
-      <div className="addr">
-        <button type="button" className="addr-text no-drag" onClick={onEdit}><span data-empty>{t("page.address.empty")}</span></button>
+      <div className="relative">
+        <div className="addr">
+          <button type="button" className="addr-text no-drag" onClick={onEdit}><span data-empty>{t("page.address.empty")}</span></button>
+          {extensions}
+        </div>
       </div>
     );
   }
@@ -107,8 +112,9 @@ export function AddressRow({ state, item, rt, onEdit, openMenu, popups = false }
         <button type="button" className="addr-text no-drag" onClick={onEdit} title={item.url} aria-label={t("page.address.label", { url: item.url, keys: keysHint(state.keys, "focus_address") })}>
           {/* The top bar has room for the whole address. */}
           {/* Magnetite's own pages and extensions' pages go by their names: their hosts (`ui`, an extension's id) say nothing. A page without a name yet, or without one at all, has its address for a title. */}
-          <span className="truncate">{(/^(magnetite|chrome-extension):/.test(item.url) && item.title !== item.url && item.title) || (popups ? shownAddress(item.url) : hostOf(item.url))}</span>
+          <span className={extensions ? "addr-fade" : "truncate"}>{(/^(magnetite|chrome-extension):/.test(item.url) && item.title !== item.url && item.title) || (popups ? shownAddress(item.url) : hostOf(item.url))}</span>
         </button>
+        {extensions}
         <button
           type="button"
           className="addr-copy no-drag"

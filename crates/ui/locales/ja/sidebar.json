@@ -218,7 +218,9 @@
   },
   "extensions": {
     "title": "拡張機能",
-    "more": "ほかの拡張機能",
+    "pin": "{name}を固定",
+    "unpin": "{name}の固定を解除",
+    "pins_full": "アドレスの横に並べられる拡張機能は{max}個までです。先にどれかの固定を解除してください。",
     "manage": "拡張機能を管理",
     "options": "オプション",
     "manage_extension": "この拡張機能を管理",

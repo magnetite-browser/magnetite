@@ -233,7 +233,7 @@ pub(super) enum TopBarPopup {
     Copy,
     /// A pinned extension's menu.
     Extension,
-    /// The extensions without an icon in the top bar.
+    /// The grid of all extensions.
     Extensions,
     /// What the page in front is shown as (the developer tools).
     Emulate,
@@ -353,9 +353,11 @@ pub(super) enum UiCommand {
         id: String,
     },
     /// Open an extension's details on Chromium's extensions page as a tab:
-    /// site access, permissions, removing it.
+    /// site access, permissions, removing it. Without an id, the page with
+    /// all of them.
     ManageExtension {
-        id: String,
+        #[serde(default)]
+        id: Option<String>,
     },
     /// Reload the active page, or the tab `id`.
     Reload {
@@ -1141,8 +1143,7 @@ pub(super) enum UiCommand {
     /// (`x`, `y`) in the top bar page's coordinates.
     TopBarPopup {
         popup: TopBarPopup,
-        /// The extension a menu is for, or those the list of extensions
-        /// names, separated by commas.
+        /// The extension a menu is for.
         #[serde(default)]
         id: Option<String>,
         x: i32,
@@ -2955,6 +2956,16 @@ impl MagnetiteApp {
                     });
                     if let Some(id) = open {
                         self.activate_tab(engine, &id);
+                        // The list is meant, not one extension's details,
+                        // which the same tab may show.
+                        let elsewhere = matches!(page, EnginePage::Extensions)
+                            && self.with_state(|s| {
+                                (s.find_tab(&id))
+                                    .is_some_and(|(_, t)| t.url.trim_end_matches('/') != page.url())
+                            });
+                        if elsewhere {
+                            self.load_in_tab(engine, &id, page.url());
+                        }
                         return Ok(json!({"ok": true}));
                     }
                     let source = url_policy::Source::User;
@@ -3162,7 +3173,7 @@ impl MagnetiteApp {
                 }
             }
             UiCommand::ManageExtension { id } => {
-                if !magnetite_engine::is_extension_id(&id) {
+                if (id.as_deref()).is_some_and(|id| !magnetite_engine::is_extension_id(id)) {
                     return Err(t!("app.errors.no_extension").into());
                 }
                 // In the profile it is installed in: that of the page in
@@ -3172,6 +3183,16 @@ impl MagnetiteApp {
                     .with_state(|s| s.front_context())
                     .filter(|c| !c.ephemeral)
                     .map_or_else(String::new, |c| c.id);
+                let Some(id) = id else {
+                    // One tab per profile, as "Manage extensions" in Settings.
+                    let page = EnginePage::Extensions;
+                    let profile = Some(self.with_state(|s| {
+                        s.profile_for_context(&context)
+                            .unwrap_or_else(|| s.default_profile_id())
+                    }));
+                    return self
+                        .handle_command(engine, UiCommand::OpenEnginePage { page, profile });
+                };
                 let url = format!("chrome://extensions/?id={id}");
                 let user = url_policy::Source::User;
                 self.open_url_from(engine, &url, false, user, Some(&context));

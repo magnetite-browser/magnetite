@@ -636,7 +636,7 @@
     },
     "extension_bar": {
       "label": "Erweiterungsleiste",
-      "hint": "Eine Zeile mit angehefteten Erweiterungen unter der Adresse, dazu eine Taste, die alle übrigen auflistet. Die Symbole wandern dafür aus der Zeile darüber hierher."
+      "hint": "Eine Zeile mit angehefteten Erweiterungen unter der Adresse, dazu eine Taste, die alle zeigt. Die Symbole wandern dafür aus der Adresszeile hierher."
     },
     "frame": {
       "label": "Rahmen um die Seite",
