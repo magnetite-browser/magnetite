@@ -73,6 +73,14 @@ The release runner is apart because it gets the signing certificate. It needs:
   `codesign` finds no identity in the temporary keychain;
 - `ACTIONS_RUNNER_HOOK_JOB_STARTED` in that daemon, naming the script that
   refuses other jobs. The script and the daemon belong to root;
+- Apple's intermediate certificate in the System keychain, as on GitHub's Macs.
+  Without it `codesign` stops with "unable to build chain to self-signed root":
+
+  ```sh
+  curl -fO https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
+  sudo security add-certificates -k /Library/Keychains/System.keychain DeveloperIDG2CA.cer
+  ```
+
 - Rosetta: the Intel package is cross built, then started once as a check.
 
 Both need `/Library/Developer/SDKs/MacOSX15.5.sdk`. macOS picks how an app

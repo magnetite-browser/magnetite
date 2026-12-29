@@ -23,17 +23,15 @@ security set-keychain-settings -lut 21600 "$keychain"
 security unlock-keychain -p "$password" "$keychain"
 security import "$p12" -k "$keychain" -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
 rm -f "$p12"
-# Apple's intermediate that issued the certificate, for the signature's chain:
-# GitHub's Macs have it, our Mac does not. From
-# https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
-security import "$(dirname "${BASH_SOURCE[0]}")/developer-id-g2.pem" -k "$keychain"
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
 # Search the new keychain first, keep the existing ones.
 # shellcheck disable=SC2046 # one word per keychain path
 security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
 
-# Without -v: on our Mac it left the certificate out without saying why. A
-# trial signature decides instead, and names the reason if it fails.
+# Without -v, which leaves the certificate out without saying why. A trial
+# signature decides instead. "unable to build chain" means that Apple's
+# intermediate is not in the System keychain; codesign does not find it in
+# this one (docs/development/release.md, "Our Mac").
 identities="$(security find-identity -p codesigning "$keychain")"
 identity="$(awk '/Developer ID Application/ { print $2; exit }' <<<"$identities")"
 trial="$RUNNER_TEMP/magnetite-signing.trial"
