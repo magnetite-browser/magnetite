@@ -358,6 +358,13 @@ pub enum EngineEvent {
     ContentCreated {
         id: ContentId,
     },
+    /// Chromium threw the page's contents away to save memory, as an
+    /// extension asked (`chrome.tabs.discard`). The page draws nothing from
+    /// here on, not even after a reload (CEF lets go of its view): close it,
+    /// or make it again (`Engine::remake_content`).
+    ContentDiscarded {
+        id: ContentId,
+    },
     ContentClosed {
         id: ContentId,
     },
@@ -580,6 +587,7 @@ impl EngineEvent {
             Self::FramePlaced { .. } => "FramePlaced",
             Self::FrameFullscreen { .. } => "FrameFullscreen",
             Self::ContentCreated { .. } => "ContentCreated",
+            Self::ContentDiscarded { .. } => "ContentDiscarded",
             Self::ContentClosed { .. } => "ContentClosed",
             Self::TitleChanged { .. } => "TitleChanged",
             Self::UrlChanged { .. } => "UrlChanged",

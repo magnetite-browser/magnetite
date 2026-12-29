@@ -59,6 +59,16 @@ impl DevState {
     pub fn note_error(&mut self) {
         self.errors = (self.errors + 1).min(MAX_ERRORS);
     }
+
+    /// The page's window was made anew (`Engine::remake_content`) and knows
+    /// nothing of what the old one was told: its errors are watched and a
+    /// phone is told that it is one at the next address, and nothing is
+    /// emulated.
+    pub fn page_remade(&mut self) {
+        self.watched = false;
+        self.phone_told = false;
+        self.emulation = Emulation::default();
+    }
 }
 
 /// What a page is shown as instead of this computer's own settings. All

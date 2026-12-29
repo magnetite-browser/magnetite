@@ -642,6 +642,7 @@ impl EngineDelegate for MagnetiteApp {
                     s.history.save();
                 });
             }
+            EngineEvent::ContentDiscarded { id } => self.page_discarded(engine, id),
             EngineEvent::MemoryPressure(level) => self.unload_under_pressure(engine, level),
             EngineEvent::Tick => {
                 // Installed or removed extensions show up in the sidebar.

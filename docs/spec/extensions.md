@@ -178,7 +178,11 @@ Settings.
   the first tab it names: a window shows one tab, the only one
   highlighted. `chrome.tabs.remove` closes a tab as the user's close does: a
   Today tab goes to the archive, a pinned tab or favorite is unloaded and
-  stays. `chrome.windows.remove` closes every page of the window that way
+  stays. `chrome.tabs.discard`, which tab suspenders use, unloads a tab
+  out of sight as Magnetite's own suspending does: it keeps its row, loads
+  again when it is opened, and is no tab to extensions until then. A page
+  on screen, a peek or a responsive view's phone loads again at once.
+  `chrome.windows.remove` closes every page of the window that way
   and leaves the window open.
 - The tabs of a window are in the sidebar's order: the favorites, then
   each space's pinned tabs (a folder's tabs where the folder is), then its
