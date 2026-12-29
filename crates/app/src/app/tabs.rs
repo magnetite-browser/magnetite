@@ -1866,6 +1866,11 @@ impl MagnetiteApp {
             (s.detach_content(&tab), None)
         });
         if let Some(url) = again {
+            self.with_state(|s| {
+                if let Some(rt) = s.page_runtime(id) {
+                    rt.dev.page_remade();
+                }
+            });
             engine.remake_content(id, &url);
         }
         if let Some(content) = unloaded {
