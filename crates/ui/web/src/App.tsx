@@ -36,6 +36,8 @@ import { treePlaces } from "./trees";
  * the docked one is hidden. It leaves when the pointer does (or on Esc).
  */
 const FLOAT = new URLSearchParams(location.search).has("float");
+/** What scrolls in the floating sidebar: the lists under the space's title. */
+const FLOAT_LISTS = "[data-float] .space-list > .scroll";
 
 /** Pinned tab `id` among `nodes`, with its place: the list it is in (`among`, of folder `folderId`) and where. */
 function pinnedTab(nodes: SidebarNode[], id: string, folderId?: string): { tab: TabItem; among: SidebarNode[]; index: number; folderId?: string } | null {
@@ -548,7 +550,17 @@ export function WindowButtons({ fullscreen, hide = () => send({ cmd: "float_side
  */
 function useFloatLifecycle(): { shownAt: number; leaving: boolean } {
   const [shownAt, setShownAt] = useState(0);
-  const leaving = useFloatLeaving(FLOAT, () => setShownAt(Date.now()), () => void send({ cmd: "float_sidebar", show: true }));
+  // The sidebar is made anew at each appearance (`key`); its lists stay scrolled to where they were.
+  const scrolled = useRef(0);
+  const again = () => {
+    scrolled.current = document.querySelector(FLOAT_LISTS)?.scrollTop ?? 0;
+    setShownAt(Date.now());
+  };
+  useLayoutEffect(() => {
+    const lists = document.querySelector(FLOAT_LISTS);
+    if (lists) lists.scrollTop = scrolled.current;
+  }, [shownAt]);
+  const leaving = useFloatLeaving(FLOAT, again, () => void send({ cmd: "float_sidebar", show: true }));
   useEffect(() => {
     if (!FLOAT) return;
     let timer: number | undefined;
