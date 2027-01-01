@@ -24,8 +24,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 # README, "Checking a release"). THIRD_PARTY_NOTICES.md and
 # docs/legal/license-compatibility.md name what is pinned here (the release,
 # its Chromium version, the CEF commit): change them with it.
-RELEASE=160.1.0-10
-NAME="cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.87"
+RELEASE=160.1.0-11
+NAME="cef_binary_160.1.0+g2ac1e63+chromium-160.0.8195.91"
 
 case ${1:-} in
   "" | -h | --help) sed -n '/^set -euo/q; 2,$p' "$0"; exit 0 ;;
@@ -33,27 +33,27 @@ esac
 case "$(host_os)-$(host_arch)" in
   macos-aarch64)
     ARCHIVE="${NAME}_macosarm64_minimal.tar.bz2"
-    SHA256=9e0009156ca8aa3dfb85373f2a85979ad6b3aad909180a34da3c70475e25a999
+    SHA256=83cd577d1b130059e223f56a01ec029fa3defe68e8c1dd504ee1ca93f6f4f5c5
     ;;
   macos-x86_64)
     ARCHIVE="${NAME}_macosx64_minimal.tar.bz2"
-    SHA256=c57685844b54323bdb70dd49db9a50344d9f5c7da5154c326edd2b1879af946b
+    SHA256=7df11d4cbda0fa13d660b1341c5b1afef5883b26518604f10a04b3604c76ec7c
     ;;
   linux-x86_64)
     ARCHIVE="${NAME}_linux64_minimal.tar.bz2"
-    SHA256=4e44ccea4ec3e4786de3ce2b10ebfd068f5f01d53a9eb1705f90b864b587639f
+    SHA256=62e36ac0d1bd608cd8c072356ec0196eeb0433ca078d5e9ec0182409a94ed174
     ;;
   linux-aarch64)
     ARCHIVE="${NAME}_linuxarm64_minimal.tar.bz2"
-    SHA256=ee051c157a9e9d5325a9df35341e1e5f96f2faf6a8c4f2112a71508c3b6a3694
+    SHA256=a131c5336280eb6b741a2f596141c735668a144437051980ade9179be2367fae
     ;;
   windows-x86_64)
     ARCHIVE="${NAME}_windows64_minimal.tar.bz2"
-    SHA256=01236b623250af5fa9736d6bc4c84c71ea6239be6daf13a1e3781fdddf21931f
+    SHA256=c4241f53ff7489eaf1018536fd305ae307527b8e8abd285b915482536abf4499
     ;;
   windows-aarch64)
     ARCHIVE="${NAME}_windowsarm64_minimal.tar.bz2"
-    SHA256=aecbd32032576daaf983513e4d7e44e86af13db7ea73361f435a333cee3ae067
+    SHA256=5a83d41c5ce32b4897a109def431da58cdf2e6a8dac76c62082bf599e06e6a4f
     ;;
   *) die "Magnetite's own CEF build is for macOS, Linux and Windows on x86_64 and arm64 only" ;;
 esac
