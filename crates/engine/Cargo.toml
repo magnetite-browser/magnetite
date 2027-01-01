@@ -29,7 +29,7 @@ libc = "0.2"
 psl = "2"
 # Brave's filter engine (MPL-2.0). Without "single-thread": CEF checks
 # requests on its IO thread while the app compiles lists on another.
-adblock = { version = "0.13", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
+adblock = { version = "0.14", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
 # `jq` filters in the JSON viewer (`jq.rs`).
 jaq-core = "3.1"
 jaq-std = "3"
